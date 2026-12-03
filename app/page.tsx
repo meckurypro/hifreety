@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutDashboard, PiggyBank, Wallet, ArrowLeftRight, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, Banknote, UserRound, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { BANKS } from '@/lib/banks';
 
 type Profile = { id: string; full_name: string; phone: string | null; role: 'member' | 'admin' | 'super_admin' };
 type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number };
@@ -13,7 +14,6 @@ type Note = { id: string; title: string; body: string; when: string };
 type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'withdrawals' | 'profile' | 'support';
 type Confirm = { title: string; body: string; label: string; run: () => Promise<void> };
 
-const BANKS: [string, string][] = [['044', 'Access Bank'], ['011', 'First Bank'], ['058', 'GTBank'], ['057', 'Zenith Bank'], ['033', 'UBA'], ['070', 'Fidelity Bank'], ['221', 'Stanbic IBTC'], ['232', 'Sterling Bank'], ['032', 'Union Bank'], ['035', 'Wema Bank'], ['076', 'Polaris Bank'], ['50211', 'Kuda'], ['999992', 'OPay'], ['999991', 'PalmPay'], ['50515', 'Moniepoint']];
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
 const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -37,7 +37,7 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [loadErr, setLoadErr] = useState('');
   const [drawer, setDrawer] = useState(false);
-  const [modal, setModal] = useState<'' | 'fund' | 'create' | 'admin' | 'confirm' | 'withdraw'>('');
+  const [modal, setModal] = useState<'' | 'fund' | 'create' | 'confirm' | 'withdraw'>('');
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [pick, setPick] = useState('');
   const [slotName, setSlotName] = useState('');
@@ -115,6 +115,10 @@ export default function App() {
     setConfirm({ title: 'Clear maturity', body: s.maturity_fee_kobo > 0 ? `A clearance fee of ${naira(s.maturity_fee_kobo)} will be taken from your wallet. Then you can request your withdrawal.` : 'There is no fee. Then you can request your withdrawal.', label: s.maturity_fee_kobo > 0 ? `Pay ${naira(s.maturity_fee_kobo)}` : 'Clear maturity', run: async () => { await act(() => supabase.rpc('clear_savings_maturity', { p_slot_id: s.id }), 'Maturity cleared. You can now request withdrawal.'); } });
     setModal('confirm');
   }
+  function askCancel(w: WdRow) {
+    setConfirm({ title: 'Cancel request', body: `Your ${naira(w.amount_kobo)} withdrawal request will be cancelled. You can submit a new one afterwards.`, label: 'Cancel request', run: async () => { await act(() => supabase.rpc('cancel_withdrawal_request', { p_withdrawal_id: w.id }), 'Withdrawal request cancelled.'); } });
+    setModal('confirm');
+  }
   function openWithdraw(s: SlotRow) { setWdSlot(s); setBank(''); setAcct(''); setAcctName(profile?.full_name ?? ''); setModal('withdraw'); }
   function submitWithdraw() {
     if (!wdSlot) return;
@@ -132,7 +136,7 @@ export default function App() {
     if (!profile) return;
     const phone = pPhone.replace(/[\s\-()]/g, '');
     if (pName.trim().length < 2) return say('Enter your full name.');
-    if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) return say('Enter a valid phone number.');
+    if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) return say('Enter a valid phone number, for example 08012345678.');
     await act(() => supabase.from('profiles').update({ full_name: pName.trim(), phone: phone || null }).eq('id', profile.id), 'Profile saved.');
   }
   async function signOut() { await supabase.auth.signOut(); window.location.assign('/login'); }
@@ -169,7 +173,7 @@ export default function App() {
     {st.hint && <p className="hint">{st.hint}</p>}
     {st.text && <button className={`btn ${st.tone}`} disabled={busy} onClick={st.run}>{st.text} <ArrowRight size={18} /></button>}
   </div>; };
-  const TxRow = ({ t }: { t: LedgerRow }) => { const cr = t.direction === 'credit'; return <div className="row"><div className={`ico ${cr ? 'in' : ''}`}>{cr ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}</div><div className="grow"><b>{KIND[t.kind] ?? t.kind}</b><small>{shortDate(t.created_at)}</small></div><strong className={cr ? 'pos' : ''}>{cr ? '+' : '−'}{naira(t.amount_kobo)}</strong></div>; };
+  const TxRow = ({ t }: { t: LedgerRow }) => { const cr = t.direction === 'credit'; return <div className="row"><div className={`ico ${cr ? 'in' : ''}`}>{cr ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}</div><div className="grow"><b>{KIND[t.kind] ?? t.kind}</b><small>{shortDate(t.created_at)}</small></div><strong className={cr ? 'pos' : 'neg'}>{cr ? '+' : '−'}{naira(t.amount_kobo)}</strong></div>; };
   const attention = slots.filter(s => ['Defaulted', 'Matured', 'Cleared'].includes(label(s)));
   const Info = ({ rows }: { rows: [string, string][] }) => <div className="card">{rows.map(([a, b]) => <div className="info" key={a}><b>{a}</b><p>{b}</p></div>)}</div>;
   const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin';
@@ -192,7 +196,7 @@ export default function App() {
         <div className="group">MORE</div>
         {MORE.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''}`} onClick={() => go(k)}><I size={22} /><span className="grow">{l}</span>{k === 'notifications' && unread > 0 && <em className="badge">{unread}</em>}<ChevronRight size={18} className="chev" /></button>)}
       </nav>
-      <div className="side-foot">{isAdmin && <button className="nav" onClick={() => { setDrawer(false); setModal('admin'); }}><Settings size={22} />Admin preview</button>}<button className="nav" onClick={signOut}><LogOut size={22} />Sign out</button></div>
+      <div className="side-foot">{isAdmin && <a className="nav" href="/admin"><Settings size={22} />Admin console</a>}<button className="nav" onClick={signOut}><LogOut size={22} />Sign out</button></div>
     </aside>
     {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
     <main className="main">
@@ -212,9 +216,9 @@ export default function App() {
           <div className="card"><div className="info"><b>Bank transfer funding</b></div><FundingBox /><div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is a savings ledger, not a bank account.</p></div></div></div>
           <section><div className="sec"><h2>Latest wallet activity</h2><button className="link" onClick={() => go('activity')}>See all</button></div><div className="card">{ledger.length ? ledger.slice(0, 4).map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No activity yet.</p>}</div></section></>}
         {view === 'activity' && <div className="card">{ledger.length ? ledger.map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No transactions yet.</p>}</div>}
-        {view === 'notifications' && (notes.length ? <>{unread > 0 && <button className="link end" onClick={markRead}>Mark all as read</button>}<div className="card">{notes.map(n => <div className={`note ${readIds.includes(n.id) ? '' : 'new'}`} key={n.id}><div className="grow"><b>{n.title}</b><p>{n.body}</p></div><small>{n.when}</small></div>)}</div></> : <p className="empty">You’re all caught up.</p>)}
+        {view === 'notifications' && (notes.length ? <>{unread > 0 && <button className="link end" onClick={markRead}>Mark all as read</button>}<div className="card">{notes.map(n => <div className={`note ${readIds.includes(n.id) ? '' : 'new'}`} key={n.id}><div className="grow"><b>{n.title}</b><p>{n.body}</p></div><small className={n.when === 'Action needed' ? 'neg' : ''}>{n.when}</small></div>)}</div></> : <p className="empty">You’re all caught up.</p>)}
         {view === 'packages' && <>{pkgs.length ? pkgs.map(p => <div className="card pkg" key={p.id}><b>{p.name}</b>{p.description && <p>{p.description}</p>}<p>{naira(p.weekly_amount_kobo)} a week for {p.duration_weeks} weeks</p><p>Fixed maturity amount: <b>{naira(p.fixed_maturity_amount_kobo)}</b></p><small>Default clearance: {p.default_clearance_multiplier}× weekly amount · Maturity clearance fee: {naira(p.maturity_fee_kobo)}</small>{p.maturity_terms && <small>{p.maturity_terms}</small>}</div>) : <p className="empty">No packages are available right now.</p>}<Info rows={[['When we deduct', 'Every Saturday at 12:00 am (Lagos time) from your wallet.'], ['If your wallet is short', 'That slot is marked as defaulted until you clear it.'], ['At maturity', 'Clear the maturity fee, then request your withdrawal.']]} /></>}
-        {view === 'withdrawals' && (wds.length || slots.some(s => label(s) === 'Cleared') ? <>{slots.filter(s => ['Cleared', 'Requested', 'Paid'].includes(label(s))).map(s => <SlotCard key={s.id} s={s} />)}{wds.length > 0 && <div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span></div>)}</div>}</> : <Info rows={[['Nothing to withdraw yet', 'When a slot matures and you clear it, you can request withdrawal here.']]} />)}
+        {view === 'withdrawals' && (wds.length || slots.some(s => label(s) === 'Cleared') ? <>{slots.filter(s => ['Cleared', 'Requested', 'Paid'].includes(label(s))).map(s => <SlotCard key={s.id} s={s} />)}{wds.length > 0 && <div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span>{w.status === 'pending' && <button className="link" disabled={busy} onClick={() => askCancel(w)}>Cancel</button>}</div>)}</div>}</> : <Info rows={[['Nothing to withdraw yet', 'When a slot matures and you clear it, you can request withdrawal here.']]} />)}
         {view === 'profile' && <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone</label><input id="pp" className="field" inputMode="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button><p className="fine">Bank details are entered when you request a withdrawal and are reviewed before any payout.</p></div>}
         {view === 'support' && <><div className="hero"><img src="/logo.png" alt="Hifreety Resources Ltd." /></div><Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, maturity and withdrawals are explained under Packages & rules.']]} /></>}
       </div>
@@ -224,14 +228,13 @@ export default function App() {
     {modal && <div className="backdrop" onClick={() => !busy && setModal('')}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><button className="x show" aria-label="Close" onClick={() => setModal('')}><X size={24} /></button>
       {modal === 'fund' && <><h2>Fund your wallet</h2><p>Transfer any amount from your bank app. Your wallet updates after payment is verified.</p><FundingBox /></>}
       {modal === 'create' && <><h2>New savings slot</h2><p>Choose a package. Its terms are locked once you start.</p>{pkgs.length ? pkgs.map(p => <button key={p.id} className={`choice ${pick === p.id ? 'on' : ''}`} onClick={() => setPick(p.id)}><b>{p.name}</b><span>{naira(p.weekly_amount_kobo)} × {p.duration_weeks} weeks</span><span>Maturity {naira(p.fixed_maturity_amount_kobo)}</span></button>) : <p className="empty">No packages are available right now.</p>}
-        {chosen && <><label htmlFor="sn">Slot name (optional)</label><input id="sn" className="field" maxLength={80} value={slotName} placeholder={chosen.name} onChange={e => setSlotName(e.target.value)} /><small className="fine">Default clearance: {chosen.default_clearance_multiplier}× weekly · Maturity fee: {naira(chosen.maturity_fee_kobo)}. {chosen.maturity_terms}</small><small className="fine">Your first week ({naira(chosen.weekly_amount_kobo)}) is paid from your wallet now. Wallet: {naira(balance)}.</small><button className="btn ok wide" disabled={busy} onClick={createSlot}>Start saving <ArrowRight size={18} /></button></>}</>}
+        {chosen && <><label htmlFor="sn">Slot name (optional)</label><input id="sn" className="field" maxLength={60} value={slotName} placeholder={chosen.name} onChange={e => setSlotName(e.target.value)} /><small className="fine">Default clearance: {chosen.default_clearance_multiplier}× weekly · Maturity fee: {naira(chosen.maturity_fee_kobo)}. {chosen.maturity_terms}</small><small className="fine">Your first week ({naira(chosen.weekly_amount_kobo)}) is paid from your wallet now. Wallet: {naira(balance)}.</small><button className="btn ok wide" disabled={busy} onClick={createSlot}>Start saving <ArrowRight size={18} /></button></>}</>}
       {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p><button className="btn ok wide" disabled={busy} onClick={async () => { await confirm.run(); setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button></>}
       {modal === 'withdraw' && wdSlot && <><h2>Request withdrawal</h2><p>{naira(wdSlot.fixed_maturity_amount_kobo)} from {wdSlot.name}. Use an account in your own name; details are reviewed before payout.</p>
         <label htmlFor="bk">Bank</label><select id="bk" className="field" value={bank} onChange={e => setBank(e.target.value)}><option value="">Select bank</option>{BANKS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
         <label htmlFor="an">Account number (10 digits)</label><input id="an" className="field" inputMode="numeric" maxLength={10} value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, ''))} />
         <label htmlFor="ac">Account name</label><input id="ac" className="field" maxLength={120} value={acctName} onChange={e => setAcctName(e.target.value)} />
         <button className="btn ok wide" disabled={busy || !bank || acct.length !== 10 || acctName.trim().length < 2} onClick={submitWithdraw}>Submit request <ArrowRight size={18} /></button></>}
-      {modal === 'admin' && isAdmin && <><h2>Admin preview</h2><p>The admin console will manage packages, members, defaults, maturity and withdrawals. It is planned for a later pass. Until then, admins manage these in the Supabase dashboard.</p><button className="btn ok wide" onClick={() => setModal('')}>Close</button></>}
     </div></div>}
   </div>;
 }

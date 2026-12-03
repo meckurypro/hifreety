@@ -40,7 +40,7 @@ export default function Login() {
     }
     if (mode === 'up') {
       if (name.trim().length < 2) return setErr('Please enter your full name.');
-      if (!/^\+?[0-9]{7,15}$/.test(phone.replace(/[\s\-()]/g, ''))) return setErr('Please enter a valid phone number, for example 08012345678.');
+      if (!/^\+?[0-9]{10,15}$/.test(phone.replace(/[\s\-()]/g, ''))) return setErr('Please enter a valid phone number, for example 08012345678.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
     }
     setBusy(true);

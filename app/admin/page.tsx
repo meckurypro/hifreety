@@ -1,0 +1,139 @@
+'use client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { bankName } from '@/lib/banks';
+
+type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; is_published: boolean };
+type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string };
+type Audit = { id: string; action: string; target_type: string | null; created_at: string };
+type Form = { id?: string; name: string; description: string; weekly: string; weeks: string; maturity: string; fee: string; mult: string; terms: string };
+type Act = { wd: Wd; to: 'approved' | 'processing' | 'paid' | 'rejected' };
+
+const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
+const toKobo = (v: string) => { const n = Number(v.replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
+const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const empty: Form = { name: '', description: '', weekly: '', weeks: '', maturity: '', fee: '0', mult: '2', terms: '' };
+const NEXT: Record<Wd['status'], Act['to'][]> = { pending: ['approved', 'rejected'], approved: ['processing', 'rejected'], processing: ['paid', 'rejected'], paid: [], rejected: [], cancelled: [] };
+const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark processing', paid: 'Mark paid', rejected: 'Reject' };
+
+export default function Admin() {
+  const supabase = useMemo(() => createClient(), []);
+  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'audit'>('packages');
+  const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false); const [err, setErr] = useState('');
+  const [form, setForm] = useState<Form | null>(null); const [act, setAct] = useState<Act | null>(null);
+  const [note, setNote] = useState(''); const [ref, setRef] = useState('');
+  const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
+  const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
+
+  const load = useCallback(async () => {
+    const [p, w, a] = await Promise.all([
+      supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,is_published').order('created_at', { ascending: false }),
+      supabase.from('withdrawal_requests').select('id,member_id,slot_id,amount_kobo,bank_code,account_number,account_name,status,provider_reference,review_note,created_at').order('created_at', { ascending: false }).limit(200),
+      supabase.from('admin_audit_log').select('id,action,target_type,created_at').order('created_at', { ascending: false }).limit(50),
+    ]);
+    if (p.error || w.error || a.error) { setErr('Could not load admin data. Check your connection and try again.'); return; }
+    const wl = (w.data ?? []) as Wd[];
+    const ids = [...new Set(wl.map(x => x.member_id))];
+    if (ids.length) {
+      const { data: pr } = await supabase.from('profiles').select('id,full_name,phone').in('id', ids);
+      setNames(Object.fromEntries((pr ?? []).map(x => [x.id, `${x.full_name || 'Unnamed'}${x.phone ? ' · ' + x.phone : ''}`])));
+    }
+    setErr(''); setPkgs((p.data ?? []) as Pkg[]); setWds(wl); setAudit((a.data ?? []) as Audit[]); setLoaded(true);
+  }, [supabase]);
+  useEffect(() => { load(); }, [load]);
+
+  async function run(fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) {
+    if (busy) return false; setBusy(true);
+    try { const { error } = await fn(); if (error) { say(error.message); return false; } say(ok); await load(); return true; }
+    catch { say('Network problem. Please try again.'); return false; } finally { setBusy(false); }
+  }
+
+  function edit(p: Pkg) { setForm({ id: p.id, name: p.name, description: p.description, weekly: String(p.weekly_amount_kobo / 100), weeks: String(p.duration_weeks), maturity: String(p.fixed_maturity_amount_kobo / 100), fee: String(p.maturity_fee_kobo / 100), mult: String(p.default_clearance_multiplier), terms: p.maturity_terms }); }
+  async function savePkg() {
+    if (!form) return;
+    const weekly = toKobo(form.weekly), maturity = toKobo(form.maturity), fee = toKobo(form.fee), weeks = Number(form.weeks), mult = Number(form.mult);
+    if (!form.name.trim()) return say('Enter a package name.');
+    if (!(weekly > 0)) return say('Weekly amount must be more than zero.');
+    if (!Number.isInteger(weeks) || weeks < 1) return say('Weeks must be a whole number, 1 or more.');
+    if (Number.isNaN(maturity) || Number.isNaN(fee)) return say('Check the maturity amount and fee.');
+    if (!(mult > 0)) return say('Default multiplier must be more than zero.');
+    const row = { name: form.name.trim(), description: form.description.trim(), weekly_amount_kobo: weekly, duration_weeks: weeks, fixed_maturity_amount_kobo: maturity, maturity_fee_kobo: fee, default_clearance_multiplier: mult, maturity_terms: form.terms.trim() };
+    const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Package saved. Existing slots keep their original terms.' : 'Package created as a draft. Publish it when ready.');
+    if (ok) setForm(null);
+  }
+  const togglePkg = (p: Pkg) => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: !p.is_published }), p.is_published ? 'Package hidden from members.' : 'Package is live for members.');
+
+  function openAct(a: Act) { setAct(a); setNote(''); setRef(''); }
+  async function submitAct() {
+    if (!act) return;
+    if (act.to === 'rejected' && !note.trim()) return say('Give a reason for rejecting.');
+    if (act.to === 'paid' && !ref.trim()) return say('Enter the bank transaction reference.');
+    const ok = await run(() => supabase.rpc('admin_set_withdrawal_status', { p_withdrawal_id: act.wd.id, p_new_status: act.to, p_review_note: note.trim() || null, p_provider_reference: ref.trim() || null }), 'Withdrawal updated.');
+    if (ok) setAct(null);
+  }
+
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => f && { ...f, [k]: e.target.value });
+  const open = wds.filter(w => ['pending', 'approved', 'processing'].includes(w.status)).length;
+
+  if (!loaded) return <div className="auth"><div className="card auth-card">{err ? <><div className="banner"><AlertCircle size={20} />{err}</div><button className="btn ok wide" onClick={load}>Try again</button></> : <p className="empty">Loading…</p>}</div></div>;
+
+  return <div className="ad">
+    <div className="ad-head"><a className="icon" href="/" aria-label="Back to app"><ArrowLeft size={24} /></a><h1>Admin console</h1></div>
+    {err && <div className="banner" role="alert"><AlertCircle size={20} />{err}<button className="btn light" onClick={load}>Retry</button></div>}
+    <div className="ad-tabs" role="tablist">
+      <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
+      <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
+      <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
+    </div>
+
+    {tab === 'packages' && <>
+      <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New package</button>
+      {pkgs.length === 0 && <p className="empty">No packages yet. Members cannot start a slot until one is published.</p>}
+      {pkgs.map(p => <div className="card pkg" key={p.id}>
+        <div className="row"><div className="grow"><b>{p.name}</b><small>{naira(p.weekly_amount_kobo)} a week for {p.duration_weeks} weeks</small></div><span className={`status ${p.is_published ? 'published' : 'draft'}`}>{p.is_published ? 'Live' : 'Draft'}</span></div>
+        <p>Maturity <b>{naira(p.fixed_maturity_amount_kobo)}</b> · Fee <b>{naira(p.maturity_fee_kobo)}</b> · Default clearance <b>{p.default_clearance_multiplier}×</b></p>
+        {!p.maturity_terms && <small className="neg">Maturity terms missing. Add them before publishing.</small>}
+        <div className="ad-actions"><button className="btn ghost" onClick={() => edit(p)}>Edit</button><button className={`btn ${p.is_published ? 'warn' : 'ok'}`} disabled={busy} onClick={() => togglePkg(p)}>{p.is_published ? 'Unpublish' : 'Publish'}</button></div>
+      </div>)}
+    </>}
+
+    {tab === 'withdrawals' && (wds.length ? wds.map(w => <div className="card pkg" key={w.id}>
+      <div className="row"><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{names[w.member_id] ?? 'Member'} · {when(w.created_at)}</small></div><span className={`status ${w.status}`}>{w.status}</span></div>
+      <p>{bankName(w.bank_code)} · <b>{w.account_number}</b><br />{w.account_name}</p>
+      {w.provider_reference && <small>Reference: {w.provider_reference}</small>}
+      {w.review_note && <small>Note: {w.review_note}</small>}
+      {NEXT[w.status].length > 0 && <div className="ad-actions">{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
+    </div>) : <p className="empty">No withdrawal requests yet.</p>)}
+
+    {tab === 'audit' && (audit.length ? <div className="card">{audit.map(a => <div className="row" key={a.id}><div className="grow"><b>{a.action.replace(/_/g, ' ')}</b><small>{a.target_type ?? 'system'} · {when(a.created_at)}</small></div></div>)}</div> : <p className="empty">No admin activity recorded yet.</p>)}
+
+    {toast && <div className="toast" role="status"><CheckCircle2 size={20} />{toast}</div>}
+
+    {form && <div className="backdrop" onClick={() => !busy && setForm(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <button className="x show" aria-label="Close" onClick={() => setForm(null)}><X size={24} /></button>
+      <h2>{form.id ? 'Edit package' : 'New package'}</h2>
+      {form.id && <p>Changes apply to new slots only. Existing slots keep the terms they started with.</p>}
+      <label htmlFor="pk1">Name</label><input id="pk1" className="field" maxLength={80} value={form.name} onChange={set('name')} />
+      <label htmlFor="pk2">Description (optional)</label><input id="pk2" className="field" maxLength={1000} value={form.description} onChange={set('description')} />
+      <label htmlFor="pk3">Weekly amount (₦)</label><input id="pk3" className="field" inputMode="decimal" value={form.weekly} onChange={set('weekly')} />
+      <label htmlFor="pk4">Number of weeks</label><input id="pk4" className="field" inputMode="numeric" value={form.weeks} onChange={set('weeks')} />
+      <label htmlFor="pk5">Fixed maturity amount (₦)</label><input id="pk5" className="field" inputMode="decimal" value={form.maturity} onChange={set('maturity')} />
+      <label htmlFor="pk6">Maturity clearance fee (₦)</label><input id="pk6" className="field" inputMode="decimal" value={form.fee} onChange={set('fee')} />
+      <label htmlFor="pk7">Default clearance multiplier (× weekly)</label><input id="pk7" className="field" inputMode="decimal" value={form.mult} onChange={set('mult')} />
+      <label htmlFor="pk8">Maturity terms shown to members</label><textarea id="pk8" className="field ad-area" maxLength={4000} value={form.terms} onChange={set('terms')} />
+      <button className="btn ok wide" disabled={busy} onClick={savePkg}>Save package <ArrowRight size={18} /></button>
+    </div></div>}
+
+    {act && <div className="backdrop" onClick={() => !busy && setAct(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <button className="x show" aria-label="Close" onClick={() => setAct(null)}><X size={24} /></button>
+      <h2>{VERB[act.to]}</h2>
+      <p>{naira(act.wd.amount_kobo)} to {bankName(act.wd.bank_code)} {act.wd.account_number} ({act.wd.account_name}).</p>
+      {act.to === 'paid' && <><label htmlFor="rf">Bank transaction reference</label><input id="rf" className="field" maxLength={120} value={ref} onChange={e => setRef(e.target.value)} /></>}
+      <label htmlFor="nt">{act.to === 'rejected' ? 'Reason (shown to the member)' : 'Note (optional)'}</label><input id="nt" className="field" maxLength={300} value={note} onChange={e => setNote(e.target.value)} />
+      <button className={`btn wide ${act.to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={submitAct}>{VERB[act.to]} <ArrowRight size={18} /></button>
+    </div></div>}
+  </div>;
+}

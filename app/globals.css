@@ -139,3 +139,25 @@ select.field{appearance:auto;background:#fff}
 
 .forgot{display:block;margin:10px 0 0 auto;font-size:1rem}
 .reset-lead{text-align:center;margin:0 0 4px;font-size:1rem}
+
+/* status colour coding (withdrawals, packages) */
+.status.pending{background:var(--amber-l);color:var(--amber)}
+.status.approved,.status.processing{background:#e3f1f7;color:#14587a}
+.status.paid,.status.published{background:var(--lime-l);color:#1f5f0f}
+.status.rejected{background:var(--red-l);color:var(--red)}
+.status.cancelled,.status.draft{background:#eef0ea;color:#4d5c50}
+.neg{color:var(--red)}
+
+/* ghost buttons must stay readable on white surfaces */
+.card .btn.ghost,.modal .btn.ghost,.auth-card .btn.ghost{background:#fff;color:var(--teal-d);border:1.5px solid var(--teal)}
+.card .btn.ghost:hover,.modal .btn.ghost:hover,.auth-card .btn.ghost:hover{background:var(--teal-l)}
+
+/* admin console */
+.ad{max-width:860px;margin:0 auto;padding:16px 16px 96px}
+.ad-head{display:flex;align-items:center;gap:8px;margin-bottom:16px}.ad-head h1{font-size:1.35rem;margin:0;color:var(--teal-d)}
+.ad-tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto}
+.ad-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:1.5px solid var(--line);background:#fff;border-radius:14px;font-weight:700;color:#465369;white-space:nowrap}
+.ad-tabs button.on{background:var(--lime-l);border-color:var(--lime-d);color:var(--teal-d)}
+.ad .card{margin-top:14px}.ad .pkg p{margin:8px 0}.ad .pkg small{display:block;margin-top:4px}
+.ad-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.ad-actions .btn{flex:1;min-width:140px}
+.ad-area{height:120px;padding:12px 14px;font:500 1rem 'DM Sans',sans-serif;resize:vertical}

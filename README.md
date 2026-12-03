@@ -38,3 +38,7 @@ The ordered database implementation is in `supabase/sql/`. Read `supabase/sql/RE
 
 ## Environment and Paystack
 Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only) and `PAYSTACK_SECRET_KEY` in Vercel. Point the Paystack webhook to `/api/paystack/webhook`. Apply `supabase/sql/09_hardening.sql` after 00-08. To make an admin, set `profiles.role` in the Supabase SQL editor (client sessions cannot change roles).
+
+
+## First admin
+Admins are promoted in SQL only (the app cannot change roles): `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'ADMIN_EMAIL');`. Then open `/admin` to create and publish packages and to review withdrawals.

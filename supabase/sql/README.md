@@ -11,6 +11,8 @@ Apply these files to a **fresh Supabase project** in numeric order using the Sup
 7. `06_paystack_and_admin_support.sql` — audit helper and Paystack integration requirements.
 8. `07_weekly_deduction_and_cron.sql` — weekly job and Saturday midnight Lagos schedule.
 9. `08_grants_and_post_install_checks.sql` — explicit grants and verification queries.
+10. `09_hardening.sql` — first hardening pass.
+11. `10_integrity_and_resilience.sql` — supersedes overlapping parts of 09 (single audit trigger, role guard, constraints), adds withdrawal cancel, no self-review, per-slot error isolation in the weekly run. Apply last.
 10. `09_hardening.sql` — security/validation fixes found in review (idempotent; safe on an already-installed project). Fixes signup blocking via phone metadata, hides Paystack `raw_response` from members, audits package edits, makes the audit log immutable, adds input validation and tightens privileges.
 
 ## Important implementation notes
