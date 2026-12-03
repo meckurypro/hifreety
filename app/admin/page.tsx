@@ -8,6 +8,9 @@ type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: 
 type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string };
 type Audit = { id: string; action: string; target_type: string | null; created_at: string };
 type Form = { id?: string; name: string; description: string; weekly: string; weeks: string; maturity: string; fee: string; mult: string; terms: string };
+type Member = { id: string; full_name: string; phone: string | null; role: string };
+type Kyc = { member_id: string; bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
+type KAct = { m: Member; to: 'verified' | 'rejected' };
 type Act = { wd: Wd; to: 'approved' | 'processing' | 'paid' | 'rejected' };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
@@ -19,8 +22,11 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'audit'>('packages');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
+  const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
+  const [isSuper, setIsSuper] = useState(false); const [q, setQ] = useState('');
+  const [kact, setKact] = useState<KAct | null>(null); const [shown, setShown] = useState<{ name: string; bvn: string } | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false); const [err, setErr] = useState('');
   const [form, setForm] = useState<Form | null>(null); const [act, setAct] = useState<Act | null>(null);
@@ -29,19 +35,23 @@ export default function Admin() {
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
 
   const load = useCallback(async () => {
-    const [p, w, a] = await Promise.all([
+    const [p, w, a, mb, kc, me] = await Promise.all([
       supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,is_published').order('created_at', { ascending: false }),
       supabase.from('withdrawal_requests').select('id,member_id,slot_id,amount_kobo,bank_code,account_number,account_name,status,provider_reference,review_note,created_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('admin_audit_log').select('id,action,target_type,created_at').order('created_at', { ascending: false }).limit(50),
+      supabase.from('profiles').select('id,full_name,phone,role').order('created_at', { ascending: false }).limit(500),
+      supabase.from('member_kyc').select('member_id,bvn_last4,status,review_note').limit(500),
+      supabase.auth.getUser().then(async ({ data: { user } }) => user ? supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null, error: null }),
     ]);
-    if (p.error || w.error || a.error) { setErr('Could not load admin data. Check your connection and try again.'); return; }
+    if (p.error || w.error || a.error || mb.error || kc.error) { setErr('Could not load admin data. Check your connection and try again.'); return; }
     const wl = (w.data ?? []) as Wd[];
     const ids = [...new Set(wl.map(x => x.member_id))];
     if (ids.length) {
       const { data: pr } = await supabase.from('profiles').select('id,full_name,phone').in('id', ids);
       setNames(Object.fromEntries((pr ?? []).map(x => [x.id, `${x.full_name || 'Unnamed'}${x.phone ? ' · ' + x.phone : ''}`])));
     }
-    setErr(''); setPkgs((p.data ?? []) as Pkg[]); setWds(wl); setAudit((a.data ?? []) as Audit[]); setLoaded(true);
+    setErr(''); setPkgs((p.data ?? []) as Pkg[]); setWds(wl); setAudit((a.data ?? []) as Audit[]); setMembers((mb.data ?? []) as Member[]);
+    setKycs(Object.fromEntries(((kc.data ?? []) as Kyc[]).map(k => [k.member_id, k]))); setIsSuper((me.data as { role?: string } | null)?.role === 'super_admin'); setLoaded(true);
   }, [supabase]);
   useEffect(() => { load(); }, [load]);
 
@@ -75,7 +85,20 @@ export default function Admin() {
     if (ok) setAct(null);
   }
 
+  async function submitK() {
+    if (!kact) return;
+    if (kact.to === 'rejected' && !note.trim()) return say('Give a reason for rejecting.');
+    const ok = await run(() => supabase.rpc('admin_set_bvn_status', { p_member_id: kact.m.id, p_status: kact.to, p_note: note.trim() || null }), kact.to === 'verified' ? 'BVN marked verified.' : 'BVN rejected.');
+    if (ok) setKact(null);
+  }
+  async function reveal(m: Member) {
+    if (busy) return; setBusy(true);
+    try { const { data, error } = await supabase.rpc('admin_reveal_bvn', { p_member_id: m.id }); if (error) say(error.message); else { setShown({ name: m.full_name || 'Member', bvn: String(data) }); await load(); } }
+    catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
+  }
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => f && { ...f, [k]: e.target.value });
+  const pendingKyc = Object.values(kycs).filter(k => k.status === 'submitted').length;
+  const shownMembers = members.filter(m => { const t = q.trim().toLowerCase(); return !t || (m.full_name || '').toLowerCase().includes(t) || (m.phone || '').includes(t.replace(/^0/, '+234')) || (m.phone || '').includes(t); });
   const open = wds.filter(w => ['pending', 'approved', 'processing'].includes(w.status)).length;
 
   if (!loaded) return <div className="auth"><div className="card auth-card">{err ? <><div className="banner"><AlertCircle size={20} />{err}</div><button className="btn ok wide" onClick={load}>Try again</button></> : <p className="empty">Loading…</p>}</div></div>;
@@ -86,6 +109,7 @@ export default function Admin() {
     <div className="ad-tabs" role="tablist">
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
+      <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
 
@@ -108,6 +132,19 @@ export default function Admin() {
       {NEXT[w.status].length > 0 && <div className="ad-actions">{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
     </div>) : <p className="empty">No withdrawal requests yet.</p>)}
 
+    {tab === 'members' && <>
+      <input className="field" placeholder="Search name or phone" aria-label="Search members" value={q} onChange={e => setQ(e.target.value)} />
+      {shownMembers.length ? shownMembers.map(m => { const k = kycs[m.id]; return <div className="card pkg" key={m.id}>
+        <div className="row"><div className="grow"><b>{m.full_name || 'Unnamed'}</b><small>{m.phone ?? 'No phone'}{m.role !== 'member' ? ` · ${m.role.replace('_', ' ')}` : ''}</small></div><span className={`status ${k ? k.status : 'none'}`}>{k ? `BVN ${k.status}` : 'No BVN'}</span></div>
+        {k && <small>BVN ending {k.bvn_last4}{k.review_note ? ` · ${k.review_note}` : ''}</small>}
+        {k && <div className="ad-actions">
+          {isSuper && <button className="btn ghost" disabled={busy} onClick={() => reveal(m)}>View BVN</button>}
+          {k.status === 'submitted' && <button className="btn ok" disabled={busy} onClick={() => { setKact({ m, to: 'verified' }); setNote(''); }}>Verify</button>}
+          {k.status !== 'rejected' && <button className="btn warn" disabled={busy} onClick={() => { setKact({ m, to: 'rejected' }); setNote(''); }}>Reject</button>}
+        </div>}
+      </div>; }) : <p className="empty">No members found.</p>}
+    </>}
+
     {tab === 'audit' && (audit.length ? <div className="card">{audit.map(a => <div className="row" key={a.id}><div className="grow"><b>{a.action.replace(/_/g, ' ')}</b><small>{a.target_type ?? 'system'} · {when(a.created_at)}</small></div></div>)}</div> : <p className="empty">No admin activity recorded yet.</p>)}
 
     {toast && <div className="toast" role="status"><CheckCircle2 size={20} />{toast}</div>}
@@ -125,6 +162,19 @@ export default function Admin() {
       <label htmlFor="pk7">Default clearance multiplier (× weekly)</label><input id="pk7" className="field" inputMode="decimal" value={form.mult} onChange={set('mult')} />
       <label htmlFor="pk8">Maturity terms shown to members</label><textarea id="pk8" className="field ad-area" maxLength={4000} value={form.terms} onChange={set('terms')} />
       <button className="btn ok wide" disabled={busy} onClick={savePkg}>Save package <ArrowRight size={18} /></button>
+    </div></div>}
+
+    {kact && <div className="backdrop" onClick={() => !busy && setKact(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <button className="x show" aria-label="Close" onClick={() => setKact(null)}><X size={24} /></button>
+      <h2>{kact.to === 'verified' ? 'Verify BVN' : 'Reject BVN'}</h2><p>{kact.m.full_name || 'Member'} · ending {kycs[kact.m.id]?.bvn_last4}</p>
+      <label htmlFor="kn">{kact.to === 'rejected' ? 'Reason (shown to the member)' : 'Note (optional)'}</label><input id="kn" className="field" maxLength={300} value={note} onChange={e => setNote(e.target.value)} />
+      <button className={`btn wide ${kact.to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={submitK}>{kact.to === 'verified' ? 'Mark verified' : 'Reject BVN'} <ArrowRight size={18} /></button>
+    </div></div>}
+
+    {shown && <div className="backdrop" onClick={() => setShown(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+      <button className="x show" aria-label="Close" onClick={() => setShown(null)}><X size={24} /></button>
+      <h2>BVN</h2><p>{shown.name}. This view was recorded in the audit log.</p><p className="dva"><span className="num">{shown.bvn}</span></p>
+      <button className="btn ok wide" onClick={() => setShown(null)}>Close</button>
     </div></div>}
 
     {act && <div className="backdrop" onClick={() => !busy && setAct(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>

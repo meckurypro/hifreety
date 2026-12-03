@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { normalizePhone } from '@/lib/phone';
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
@@ -40,12 +41,20 @@ export default function Login() {
     }
     if (mode === 'up') {
       if (name.trim().length < 2) return setErr('Please enter your full name.');
-      if (!/^\+?[0-9]{10,15}$/.test(phone.replace(/[\s\-()]/g, ''))) return setErr('Please enter a valid phone number, for example 08012345678.');
+      if (!normalizePhone(phone)) return setErr('Please enter a valid phone number, for example 08012345678.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
     }
     setBusy(true);
     const supabase = createClient();
     try {
+      if (mode === 'in' && !mail.includes('@')) {
+        // Phone number sign-in is resolved on the server.
+        const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: mail, password }) });
+        if (r.ok) { window.location.assign('/'); return; }
+        if (r.status === 429) return setErr('Too many attempts. Please wait a few minutes and try again.');
+        if (r.status === 403) return setErr('Please confirm your email first. We sent a link to the address you signed up with.');
+        return setErr('The phone number or password is not correct. Please check and try again.');
+      }
       if (mode === 'in') {
         const { error } = await supabase.auth.signInWithPassword({ email: mail, password });
         if (error) {
@@ -54,11 +63,13 @@ export default function Login() {
         }
         window.location.assign('/');
       } else {
+        const taken = await supabase.rpc('phone_in_use', { p_phone: phone });
+        if (taken.data === true) return setErr('That phone number is already registered. Sign in instead, or use a different number.');
         const { data, error } = await supabase.auth.signUp({
           email: mail, password,
-          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: phone.replace(/[\s\-()]/g, '') } },
+          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone) } },
         });
-        if (error) return setErr('We could not create your account. Please check your details and try again.');
+        if (error) return setErr(/database error/i.test(error.message) ? 'That phone number is already registered. Sign in instead, or use a different number.' : 'We could not create your account. Please check your details and try again.');
         if (data.session) { window.location.assign('/'); return; }
         // Same screen whether or not the email already exists (does not reveal who has an account).
         setSentTo(mail); setResent(false); setWait(60);
@@ -107,7 +118,7 @@ export default function Login() {
       {mode === 'reset' && <p className="fine reset-lead">Enter the email you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
         <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} /></>}
-      <label htmlFor="e">Email</label><input id="e" className="field" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="e">{mode === 'in' ? 'Email or phone number' : 'Email'}</label><input id="e" className="field" type={mode === 'in' ? 'text' : 'email'} autoComplete={mode === 'in' ? 'username' : 'email'} value={email} onChange={e => setEmail(e.target.value)} />
       {mode !== 'reset' && <>      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'in' && <button type="button" className="link forgot" onClick={() => { setMode('reset'); setErr(''); }}>Forgot your password?</button>}
       {mode === 'up' && <small className="fine">At least 8 characters. We will email you a link to confirm your account.</small>}

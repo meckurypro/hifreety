@@ -12,7 +12,7 @@ Apply these files to a **fresh Supabase project** in numeric order using the Sup
 8. `07_weekly_deduction_and_cron.sql` — weekly job and Saturday midnight Lagos schedule.
 9. `08_grants_and_post_install_checks.sql` — explicit grants and verification queries.
 10. `09_hardening.sql` — first hardening pass.
-11. `10_integrity_and_resilience.sql` — supersedes overlapping parts of 09 (single audit trigger, role guard, constraints), adds withdrawal cancel, no self-review, per-slot error isolation in the weekly run. Apply last.
+11. `10_integrity_and_resilience.sql` — supersedes overlapping parts of 09 (single audit trigger, role guard, constraints), adds withdrawal cancel, no self-review, per-slot error isolation in the weekly run. Apply after 09.
 10. `09_hardening.sql` — security/validation fixes found in review (idempotent; safe on an already-installed project). Fixes signup blocking via phone metadata, hides Paystack `raw_response` from members, audits package edits, makes the audit log immutable, adds input validation and tightens privileges.
 
 ## Important implementation notes
@@ -31,3 +31,4 @@ Apply these files to a **fresh Supabase project** in numeric order using the Sup
 ## Production cautions
 
 This is a starting migration pack, not a substitute for security review, accounting review, integration tests or Nigerian regulatory/legal advice. Test on a non-production Supabase project first. The auth trigger assumes Supabase Auth is enabled. `pg_cron` availability depends on the Supabase project/plan and extension support. Review and test every function with representative members, multiple slots, duplicate webhooks, insufficient balances, retries and concurrent requests before collecting real funds.
+12. `11_phone_bvn_avatar.sql` — normalized unique phone numbers, encrypted BVN (key in Supabase Vault), private `avatars` bucket. Apply last.
