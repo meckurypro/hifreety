@@ -1,12 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [name, setName] = useState(''); const [phone, setPhone] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
 
   async function submit(e: React.FormEvent) {
@@ -43,11 +44,10 @@ export default function Login() {
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
         <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} /></>}
       <label htmlFor="e">Email</label><input id="e" className="field" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-      <label htmlFor="w">Password</label><input id="w" className="field" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} />
+      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div>
       {err && <p className="auth-err" role="alert">{err}</p>}{msg && <p className="auth-ok" role="status">{msg}</p>}
       <button className="btn ok wide" disabled={busy || !email || !password}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'} <ArrowRight size={18} /></button>
       <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(''); setMsg(''); }}>{mode === 'in' ? 'New here? Create an account' : 'Already have an account? Sign in'}</button>
-      <small className="fine auth-note"><ShieldCheck size={14} /> Your wallet is an internal savings ledger, not a bank account.</small>
     </form>
   </div>;
 }

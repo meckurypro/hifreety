@@ -117,3 +117,8 @@ h2{font-size:1.2rem;margin:0 0 12px}
 .dva{display:grid;gap:4px;margin:8px 0}
 .dva .num{font:800 1.6rem Manrope,sans-serif;letter-spacing:2px;color:var(--teal-d)}
 select.field{appearance:auto;background:#fff}
+
+.pw{position:relative}
+.pw .field{padding-right:52px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:10px}
+.pw-eye:hover{color:var(--teal-d)}
