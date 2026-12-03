@@ -82,7 +82,7 @@ export default function App() {
 
   return <div className="shell">
     <aside className={`side ${drawer ? 'open' : ''}`}>
-      <div className="brand"><div className="mark">h</div><div><b>hifreety</b><small>SAVINGS</small></div><button className="x" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={24} /></button></div>
+      <div className="brand"><img src="/logo-mark.png" alt="Hifreety" className="logo" /><div className="brand-text"><b>Hifreety</b><small>SAVINGS</small></div><button className="x" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={24} /></button></div>
       <nav>
         <div className="group desk">MAIN</div>
         {TABS.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''} desk`} onClick={() => go(k)}><I size={22} />{l}</button>)}
@@ -93,7 +93,7 @@ export default function App() {
     </aside>
     {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
     <main className="main">
-      <header className="top"><button className="icon menu" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={26} /></button><h1>{TITLES[view]}</h1>
+      <header className="top"><button className="icon menu" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={26} /></button><img src="/logo-mark.png" alt="" className="top-logo" /><h1>{TITLES[view]}</h1>
         <button className="icon bell" aria-label="Notifications" onClick={() => go('notifications')}><Bell size={26} />{unread > 0 && <em className="badge pin">{unread}</em>}</button><button className="avatar" aria-label="Profile" onClick={() => go('profile')}>MK</button></header>
       <div className="content">
         {view === 'home' && <>
@@ -112,6 +112,7 @@ export default function App() {
         {view === 'packages' && <>{PACKAGES.map(p => <div className="card pkg" key={p.name}><b>{p.name}</b><p>{naira(p.weekly)} a week for {p.weeks} weeks</p><p>Fixed maturity amount: <b>{naira(p.maturity)}</b></p><small>Maturity clearance fee: {naira(p.fee)} (demo)</small></div>)}<Info rows={[['When we deduct', 'Every Saturday at 12:00 am (Lagos time) from your wallet.'], ['If your wallet is short', 'That slot is marked as defaulted. Clear it with 2× your weekly amount.'], ['At maturity', 'Clear the maturity fee, then request your withdrawal.']]} /></>}
         {view === 'withdrawals' && (slots.some(s => ['Cleared', 'Requested'].includes(s.state)) ? slots.filter(s => ['Cleared', 'Requested'].includes(s.state)).map(s => <SlotCard key={s.id} s={s} />) : <Info rows={[['Nothing to withdraw yet', 'When a slot matures and you clear it, you can request withdrawal here.']]} />)}
         {view === 'profile' && <Info rows={[['Name', 'Member Kingsley'], ['Bank account for withdrawals', 'Not added yet. Bank details will be verified before any payout.'], ['Security', 'Password and sign-in options will be managed here.']]} />}
+        {view === 'support' && <div className="hero"><img src="/logo.png" alt="Hifreety Resources Ltd." /></div>}
         {view === 'support' && <Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, maturity and withdrawals will be explained here.']]} />}
       </div>
     </main>
