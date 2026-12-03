@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, PiggyBank, Wallet, ArrowLeftRight, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, Banknote, UserRound, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, Wallet, ArrowLeftRight, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BANKS } from '@/lib/banks';
 
@@ -11,7 +11,7 @@ type LedgerRow = { id: string; kind: string; direction: 'credit' | 'debit'; amou
 type WdRow = { id: string; slot_id: string; amount_kobo: number; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; review_note: string | null; created_at: string };
 type Dva = { status: 'pending' | 'active' | 'failed' | 'disabled'; account_name: string | null; account_number: string | null; bank_name: string | null };
 type Note = { id: string; title: string; body: string; when: string };
-type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'withdrawals' | 'profile' | 'support';
+type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support';
 type Confirm = { title: string; body: string; label: string; run: () => Promise<void> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
@@ -20,8 +20,8 @@ const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', 
 const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_opening_contribution: 'First weekly contribution', weekly_contribution: 'Weekly contribution', default_clearance: 'Default cleared', maturity_fee: 'Maturity clearance fee', withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal' };
 
 const TABS = [['home', 'Home', LayoutDashboard], ['savings', 'Savings', PiggyBank], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', ArrowLeftRight]] as const;
-const MORE = [['notifications', 'Notifications', Bell], ['packages', 'Packages & rules', Package], ['withdrawals', 'Withdrawals', Banknote], ['profile', 'Profile', UserRound], ['support', 'Help & support', LifeBuoy]] as const;
-const TITLES: Record<View, string> = { home: 'Home', savings: 'My savings', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Packages & rules', withdrawals: 'Withdrawals', profile: 'Profile', support: 'Help & support' };
+const MORE = [['packages', 'Packages & rules', Package], ['support', 'Help & support', LifeBuoy]] as const;
+const TITLES: Record<View, string> = { home: 'Home', savings: 'My savings', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Packages & rules', profile: 'Profile', support: 'Help & support' };
 
 export default function App() {
   const supabase = useMemo(() => createClient(), []);
@@ -150,9 +150,8 @@ export default function App() {
     });
     if (next && balance < dueTotal) n.push({ id: `low-${next}`, title: 'Wallet may be too low', body: `${naira(dueTotal)} is due on ${lagos(next, { weekday: 'long' })}. Your wallet has ${naira(balance)}.`, when: 'Before deduction' });
     wds.forEach(w => n.push({ id: `w-${w.id}-${w.status}`, title: `Withdrawal ${w.status}`, body: `${naira(w.amount_kobo)} withdrawal request is ${w.status}.${w.review_note ? ' ' + w.review_note : ''}`, when: shortDate(w.created_at) }));
-    ledger.filter(t => t.kind === 'top_up').slice(0, 3).forEach(t => n.push({ id: `t-${t.id}`, title: 'Wallet funded', body: `${naira(t.amount_kobo)} was added to your wallet.`, when: shortDate(t.created_at) }));
     return n;
-  }, [slots, wds, ledger, next, balance, dueTotal]);
+  }, [slots, wds, next, balance, dueTotal]);
   const unread = notes.filter(n => !readIds.includes(n.id)).length;
   const markRead = () => { const ids = notes.map(n => n.id); setReadIds(ids); try { localStorage.setItem('hf-read', JSON.stringify(ids)); } catch { /* ignore */ } };
 
@@ -194,33 +193,31 @@ export default function App() {
         <div className="group desk">MAIN</div>
         {TABS.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''} desk`} onClick={() => go(k)}><I size={22} />{l}</button>)}
         <div className="group">MORE</div>
-        {MORE.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''}`} onClick={() => go(k)}><I size={22} /><span className="grow">{l}</span>{k === 'notifications' && unread > 0 && <em className="badge">{unread}</em>}<ChevronRight size={18} className="chev" /></button>)}
+        {MORE.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''}`} onClick={() => go(k)}><I size={22} /><span className="grow">{l}</span><ChevronRight size={18} className="chev" /></button>)}
       </nav>
       <div className="side-foot">{isAdmin && <a className="nav" href="/admin"><Settings size={22} />Admin console</a>}<button className="nav" onClick={signOut}><LogOut size={22} />Sign out</button></div>
     </aside>
     {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
     <main className="main">
-      <header className="top"><button className="icon menu" aria-label="Open menu" onClick={() => setDrawer(true)}><Menu size={26} /></button><img src="/logo-mark.png" alt="" className="top-logo" /><h1>{TITLES[view]}</h1>
+      <header className="top"><img src="/logo-mark.png" alt="" className="top-logo" /><h1>{TITLES[view]}</h1>
         <button className="icon bell" aria-label="Notifications" onClick={() => go('notifications')}><Bell size={26} />{unread > 0 && <em className="badge pin">{unread}</em>}</button><button className="avatar" aria-label="Profile" onClick={() => { setPName(profile?.full_name ?? ''); setPPhone(profile?.phone ?? ''); go('profile'); }}>{initials}</button></header>
       <div className="content">
         {loadErr && <div className="banner" role="alert"><AlertCircle size={20} />{loadErr}<button className="btn light" onClick={load}>Retry</button></div>}
         {view === 'home' && <>
           <p className="hello">{greet}, {(profile?.full_name || '').split(/\s+/)[0] || 'there'}</p>
-          <div className="balance"><span>Wallet balance</span><b>{naira(balance)}</b><div className="bal-row"><button className="btn light" onClick={() => setModal('fund')}><Plus size={18} /> Fund wallet</button><button className="btn ghost" onClick={openCreate}>New savings slot</button></div></div>
+          <div className="balance"><span>Wallet balance</span><b>{naira(balance)}</b><div className="bal-row"><button className="btn light" onClick={() => setModal('fund')}><Plus size={18} /> Fund wallet</button></div></div>
           <div className="stats"><div className="card"><span>Total saved</span><b>{naira(saved)}</b></div><div className="card"><span>Next deduction</span><b>{next ? lagos(next, { weekday: 'long' }) : 'None'}</b><small>{next ? `${naira(dueTotal)} · 12:00 am` : 'No active slots'}</small></div></div>
           {attention.length > 0 && <section><h2>Needs your attention</h2>{attention.map(s => <SlotCard key={s.id} s={s} />)}</section>}
           <section><div className="sec"><h2>Recent activity</h2><button className="link" onClick={() => go('activity')}>See all</button></div><div className="card">{ledger.length ? ledger.slice(0, 3).map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No activity yet. Fund your wallet to get started.</p>}</div></section>
         </>}
-        {view === 'savings' && <><button className="btn ok wide" onClick={openCreate}><Plus size={20} /> New savings slot</button>{slots.length ? slots.map(s => <SlotCard key={s.id} s={s} />) : <p className="empty">You have no savings slots yet.</p>}</>}
+        {view === 'savings' && <><button className="btn ok wide" onClick={openCreate}><Plus size={20} /> New savings slot</button>{slots.length ? slots.map(s => <SlotCard key={s.id} s={s} />) : <p className="empty">You have no savings slots yet.</p>}{wds.length > 0 && <section><h2>Withdrawal requests</h2><div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span>{w.status === 'pending' && <button className="link" disabled={busy} onClick={() => askCancel(w)}>Cancel</button>}</div>)}</div></section>}</>}
         {view === 'wallet' && <><div className="balance"><span>Available balance</span><b>{naira(balance)}</b></div>
-          <div className="card"><div className="info"><b>Bank transfer funding</b></div><FundingBox /><div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is a savings ledger, not a bank account.</p></div></div></div>
-          <section><div className="sec"><h2>Latest wallet activity</h2><button className="link" onClick={() => go('activity')}>See all</button></div><div className="card">{ledger.length ? ledger.slice(0, 4).map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No activity yet.</p>}</div></section></>}
+          <div className="card"><div className="info"><b>Bank transfer funding</b></div><FundingBox /><div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is a savings ledger, not a bank account.</p></div></div></div></>}
         {view === 'activity' && <div className="card">{ledger.length ? ledger.map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No transactions yet.</p>}</div>}
         {view === 'notifications' && (notes.length ? <>{unread > 0 && <button className="link end" onClick={markRead}>Mark all as read</button>}<div className="card">{notes.map(n => <div className={`note ${readIds.includes(n.id) ? '' : 'new'}`} key={n.id}><div className="grow"><b>{n.title}</b><p>{n.body}</p></div><small className={n.when === 'Action needed' ? 'neg' : ''}>{n.when}</small></div>)}</div></> : <p className="empty">You’re all caught up.</p>)}
         {view === 'packages' && <>{pkgs.length ? pkgs.map(p => <div className="card pkg" key={p.id}><b>{p.name}</b>{p.description && <p>{p.description}</p>}<p>{naira(p.weekly_amount_kobo)} a week for {p.duration_weeks} weeks</p><p>Fixed maturity amount: <b>{naira(p.fixed_maturity_amount_kobo)}</b></p><small>Default clearance: {p.default_clearance_multiplier}× weekly amount · Maturity clearance fee: {naira(p.maturity_fee_kobo)}</small>{p.maturity_terms && <small>{p.maturity_terms}</small>}</div>) : <p className="empty">No packages are available right now.</p>}<Info rows={[['When we deduct', 'Every Saturday at 12:00 am (Lagos time) from your wallet.'], ['If your wallet is short', 'That slot is marked as defaulted until you clear it.'], ['At maturity', 'Clear the maturity fee, then request your withdrawal.']]} /></>}
-        {view === 'withdrawals' && (wds.length || slots.some(s => label(s) === 'Cleared') ? <>{slots.filter(s => ['Cleared', 'Requested', 'Paid'].includes(label(s))).map(s => <SlotCard key={s.id} s={s} />)}{wds.length > 0 && <div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span>{w.status === 'pending' && <button className="link" disabled={busy} onClick={() => askCancel(w)}>Cancel</button>}</div>)}</div>}</> : <Info rows={[['Nothing to withdraw yet', 'When a slot matures and you clear it, you can request withdrawal here.']]} />)}
         {view === 'profile' && <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone</label><input id="pp" className="field" inputMode="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button><p className="fine">Bank details are entered when you request a withdrawal and are reviewed before any payout.</p></div>}
-        {view === 'support' && <><div className="hero"><img src="/logo.png" alt="Hifreety Resources Ltd." /></div><Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, maturity and withdrawals are explained under Packages & rules.']]} /></>}
+        {view === 'support' && <><Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, maturity and withdrawals are explained under Packages & rules.']]} /></>}
       </div>
     </main>
     <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => go(k)}><I size={26} />{l}</button>)}<button onClick={() => setDrawer(true)}><Menu size={26} />More</button></nav>
