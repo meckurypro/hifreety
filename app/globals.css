@@ -136,3 +136,6 @@ select.field{appearance:auto;background:#fff}
 .verify .btn{margin-top:12px}
 .auth-err{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:1rem;border:1px solid #f1c9c4}
 .auth-err svg{flex:none;margin-top:2px}
+
+.forgot{display:block;margin:10px 0 0 auto;font-size:1rem}
+.reset-lead{text-align:center;margin:0 0 4px;font-size:1rem}
