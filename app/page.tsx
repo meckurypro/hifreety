@@ -51,12 +51,12 @@ export default function App() {
   const [wdSlot, setWdSlot] = useState<SlotRow | null>(null);
   const [bank, setBank] = useState(''); const [acct, setAcct] = useState(''); const [acctName, setAcctName] = useState('');
   const [pName, setPName] = useState(''); const [pPhone, setPPhone] = useState('');
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(''); const [toastErr, setToastErr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const say = (m: string) => { setToast(m); if (toastTimer.current) clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4500); };
+  const say = (m: string, err = false) => { setToast(m); setToastErr(err); if (toastTimer.current) clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4500); };
   const go = (v: View) => { setView(v); setDrawer(false); window.scrollTo(0, 0); };
 
   const load = useCallback(async () => {
@@ -103,12 +103,12 @@ export default function App() {
     if (busy) return false; setBusy(true);
     try {
       const { error } = await fn();
-      if (error) { say(error.message || 'Something went wrong. Please try again.'); return false; }
+      if (error) { say(error.message || 'Something went wrong. Please try again.', true); return false; }
       say(ok); await load(); return true;
-    } catch { say('Network problem. Please try again.'); return false; }
+    } catch { say('Network problem. Please try again.', true); return false; }
     finally { setBusy(false); }
   }
-  const needFunds = (kobo: number) => { if (balance < kobo) { say(`Your wallet needs ${naira(kobo)}. Please fund it first.`); setModal('fund'); return true; } return false; };
+  const needFunds = (kobo: number) => { if (balance < kobo) { say(`Your wallet needs ${naira(kobo)}. Please fund it first.`, true); setModal('fund'); return true; } return false; };
 
   const wdOf = (id: string) => wds.find(w => w.slot_id === id && w.status !== 'rejected' && w.status !== 'cancelled');
   const label = (s: SlotRow) => { const w = wdOf(s.id); if (w) return w.status === 'paid' ? 'Paid' : 'Requested'; return ({ active: 'Active', defaulted: 'Defaulted', matured: 'Matured', cleared: 'Cleared', cancelled: 'Cancelled' } as const)[s.status]; };
@@ -145,32 +145,32 @@ export default function App() {
     if (busy) return; setBusy(true);
     try {
       const r = await fetch('/api/paystack/dva', { method: 'POST' }); const j = await r.json().catch(() => ({}));
-      if (!r.ok) say(j.error || 'Could not set up funding. Please try again.'); else say('Funding account requested. Details appear here shortly.');
+      if (!r.ok) say(j.error || 'Could not set up funding. Please try again.', true); else say('Funding account requested. Details appear here shortly.');
       await load();
-    } catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
+    } catch { say('Network problem. Please try again.', true); } finally { setBusy(false); }
   }
   function openProfile() { setPName(profile?.full_name ?? ''); setPPhone(profile?.phone ?? ''); go('profile'); }
   async function saveProfile() {
     if (!profile) return;
-    if (pName.trim().length < 2) return say('Enter your full name.');
+    if (pName.trim().length < 2) return say('Enter your full name.', true);
     const phone = pPhone.trim() ? normalizePhone(pPhone) : null;
-    if (pPhone.trim() && !phone) return say('Enter a valid phone number, for example 08012345678.');
+    if (pPhone.trim() && !phone) return say('Enter a valid phone number, for example 08012345678.', true);
     await act(async () => {
       const r = await supabase.from('profiles').update({ full_name: pName.trim(), phone }).eq('id', profile.id);
-      if (r.error?.code === '23505') return { error: { message: 'That phone number belongs to another account.' } };
+      if (r.error?.code === '23505') return { error: { message: 'That phone number is already registered to another account. Use a different number.' } };
       return r;
     }, 'Profile saved.');
   }
   async function submitBvn() {
-    if (!/^[0-9]{11}$/.test(bvn)) return say('A BVN is exactly 11 digits.');
+    if (!/^[0-9]{11}$/.test(bvn)) return say('A BVN is exactly 11 digits.', true);
     const ok = await act(() => supabase.rpc('submit_bvn', { p_bvn: bvn }), 'BVN submitted.');
     if (ok) setBvn('');
   }
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f || !profile) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return say('Choose a JPG, PNG or WebP photo.');
-    if (f.size > 15 * 1024 * 1024) return say('That photo is too large. Choose one under 15 MB.');
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return say('Choose a JPG, PNG or WebP photo.', true);
+    if (f.size > 15 * 1024 * 1024) return say('That photo is too large. Choose one under 15 MB.', true);
     const old = profile.avatar_path;
     await act(async () => {
       let blob: Blob;
@@ -287,7 +287,7 @@ export default function App() {
       </div>
     </main>
     <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => go(k)}><I size={26} />{l}</button>)}<button onClick={() => setDrawer(true)}><Menu size={26} />More</button></nav>
-    {toast && <div className="toast" role="status"><CheckCircle2 size={20} />{toast}</div>}
+    {toast && <div className={`toast${toastErr ? ' err' : ''}`} role={toastErr ? 'alert' : 'status'}>{toastErr ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}{toast}</div>}
     {modal && <div className="backdrop" onClick={() => !busy && setModal('')}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><button className="x show" aria-label="Close" onClick={() => setModal('')}><X size={24} /></button>
       {modal === 'fund' && <><h2>Fund your wallet</h2><p>Transfer any amount from your bank app. Your wallet updates after payment is verified.</p><FundingBox /></>}
       {modal === 'create' && <><h2>New savings slot</h2><p>Choose a package. Its terms are locked once you start.</p>{pkgs.length ? pkgs.map(p => <button key={p.id} className={`choice ${pick === p.id ? 'on' : ''}`} onClick={() => setPick(p.id)}><b>{p.name}</b><span>{naira(p.weekly_amount_kobo)} × {p.duration_weeks} weeks</span><span>Maturity {naira(p.fixed_maturity_amount_kobo)}</span></button>) : <p className="empty">No packages are available right now.</p>}

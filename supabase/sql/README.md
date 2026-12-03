@@ -32,3 +32,4 @@ Apply these files to a **fresh Supabase project** in numeric order using the Sup
 
 This is a starting migration pack, not a substitute for security review, accounting review, integration tests or Nigerian regulatory/legal advice. Test on a non-production Supabase project first. The auth trigger assumes Supabase Auth is enabled. `pg_cron` availability depends on the Supabase project/plan and extension support. Review and test every function with representative members, multiple slots, duplicate webhooks, insufficient balances, retries and concurrent requests before collecting real funds.
 12. `11_phone_bvn_avatar.sql` — normalized unique phone numbers, encrypted BVN (key in Supabase Vault), private `avatars` bucket. Apply last.
+13. `12_fix_normalize_phone_execute_grant.sql` — grants EXECUTE on `normalize_phone` so profile saves no longer fail with "permission denied". Apply after 11.

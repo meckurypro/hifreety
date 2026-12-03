@@ -170,3 +170,4 @@ select.field{appearance:auto;background:#fff}
 .prompt{display:flex;align-items:center;gap:14px;margin-top:14px;border-color:var(--gold);background:var(--amber-l)}.prompt .btn{flex:none}
 .status.submitted{background:var(--amber-l);color:var(--amber)}.status.verified{background:var(--lime-l);color:#1f5f0f}.status.none{background:#eef0ea;color:#4d5c50}
 @media(max-width:560px){.prompt{flex-direction:column;align-items:stretch}}
+.toast.err{background:#7a1f1f;border-left-color:#f0b429}.toast.err svg{color:#ffd9d9}
