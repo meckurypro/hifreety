@@ -1,0 +1,30 @@
+# Hifreety Savings — Supabase SQL pack
+
+Apply these files to a **fresh Supabase project** in numeric order using the Supabase SQL Editor or your migration workflow:
+
+1. `00_extensions_and_types.sql` — extensions and enums.
+2. `01_schema.sql` — tables, indexes and constraints.
+3. `02_security_helpers.sql` — role-check helpers.
+4. `03_rls_policies.sql` — member/admin row-level security.
+5. `04_triggers.sql` — timestamps, auth-user provisioning, cached wallet balance, immutable ledgers.
+6. `05_rpc_financial_operations.sql` — create slot, clear default, clear maturity, withdrawal request, verified Paystack credit RPC.
+7. `06_paystack_and_admin_support.sql` — audit helper and Paystack integration requirements.
+8. `07_weekly_deduction_and_cron.sql` — weekly job and Saturday midnight Lagos schedule.
+9. `08_grants_and_post_install_checks.sql` — explicit grants and verification queries.
+
+## Important implementation notes
+
+- Use integer **kobo** for all amounts.
+- The browser must never write wallet balances or ledger entries.
+- The Paystack webhook route must verify `x-paystack-signature` against the exact raw body using HMAC SHA512, then independently verify successful status, NGN currency, amount and reference with Paystack before calling `record_verified_paystack_topup` using the server-side service role.
+- Never expose Supabase service-role or Paystack secret keys in browser code.
+- The cron runs at `23:00 UTC Friday`, which corresponds to `00:00 Saturday Africa/Lagos`. Confirm the scheduler's timezone and inspect cron run history after installation.
+- `run_weekly_savings_deductions` processes due slots in creation order. If a wallet cannot cover a slot, that slot defaults. Repeated runs do not double-charge the same due cycle because each successful cycle advances `next_due_at` and ledger references are unique.
+- The current default-clearance interpretation is **2 × weekly amount total**, and it credits one missed contribution week. This is a provisional interpretation requiring business confirmation.
+- The fixed maturity amount is stored and shown as package terms, but its meaning (total payout or bonus in addition to contributions) remains unconfirmed. Withdrawal RPC currently uses that configured amount as the requested payout; do not enable live disbursement until this is confirmed and legal/compliance review is complete.
+- Slot creation takes the first weekly contribution immediately from the wallet. Confirm this matches the intended commercial rule.
+- The schema deliberately avoids direct client writes to financial tables. Admin package changes use RLS; production admin UI should write an audit entry for every sensitive edit.
+
+## Production cautions
+
+This is a starting migration pack, not a substitute for security review, accounting review, integration tests or Nigerian regulatory/legal advice. Test on a non-production Supabase project first. The auth trigger assumes Supabase Auth is enabled. `pg_cron` availability depends on the Supabase project/plan and extension support. Review and test every function with representative members, multiple slots, duplicate webhooks, insufficient balances, retries and concurrent requests before collecting real funds.

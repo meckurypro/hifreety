@@ -1,0 +1,224 @@
+# Hifreety Savings — project context and build handoff
+
+Last updated: 3 December 2026  
+Project status: Iteration 1 starter scaffold; UI prototype and initial database schema only.
+
+## 1. Product scope
+
+Build a website for **Hifreety's savings business only**. This is not the general Hifreety Resources corporate website. Do not add Health, Tourism, Food & Hospitality, general resources, or unrelated corporate marketing sections unless the client later asks for them.
+
+The product is a member savings platform. Members register, fund an internal wallet, create one or more savings slots, make scheduled weekly contributions from their wallet, resolve defaults, reach maturity, pay a maturity-clearance fee, and request withdrawal of the matured savings amount.
+
+## 2. Confirmed technology direction
+
+- Frontend: TypeScript, React, Next.js (App Router).
+- Hosting: Vercel.
+- Backend/database/auth: Supabase (Postgres + Supabase Auth + RLS; Edge Functions or server-side Next.js routes where appropriate).
+- Payment collection: Paystack.
+- Currency: Nigerian naira (NGN). Store monetary amounts as integer kobo, not floating-point naira.
+- UX: responsive and mobile-first; many members are likely to use Android phones.
+- Visual direction for this first pass: premium, restrained financial product; midnight navy, warm white/soft grey, teal for positive/active states, amber for attention, muted red for defaults; DM Sans/Manrope in this scaffold.
+
+## 3. Confirmed member workflow
+
+1. Member signs up and logs in.
+2. Member has a wallet.
+3. Member funds the wallet by bank transfer through a Paystack dedicated virtual account (DVA) assigned to that member, subject to Paystack account/product eligibility and approval.
+4. Member may fund the wallet with any amount (admin-configurable limits may be introduced later). Funds remain in the wallet until used for a savings contribution, fee, or withdrawal.
+5. Member creates one or more savings slots. A slot represents an individual savings plan.
+6. Member chooses/accepts a package and pays for its weekly savings from the wallet.
+7. Every Saturday at 00:00 Africa/Lagos time, the system attempts to deduct each active slot's weekly amount from the member wallet.
+8. If there is not enough wallet balance for a due slot, that slot becomes defaulted/flagged.
+9. To clear a default, member pays an amount equal to **two times the weekly amount**. The original instruction described “double the weekly amount”; it has not been clarified whether this total amount includes the missed contribution or is a separate penalty. Current prototype labels it as the total default-clearance amount of 2× weekly amount. Confirm this before production.
+10. A defaulted slot cannot be cleared at maturity until its default status is resolved.
+11. When the slot completes its configured term, it becomes matured.
+12. Member clears the matured slot. The system deducts an additional token/fee configured by admin.
+13. After maturity clearance, the member can withdraw the bulk savings.
+
+Members can hold multiple independent slots. The scheduled process must evaluate each slot independently.
+
+## 4. Maturity arrangement — confirmed
+
+The client/user has confirmed: **maturity arrangement is fixed; the admin inputs the terms, and those terms are dynamic and displayed on the UI.**
+
+Interpretation for implementation:
+- Admin configures each package's fixed maturity amount/benefit and associated terms.
+- The public/member UI renders the currently published package terms from the database; do not hard-code package values in frontend code.
+- When a member creates a slot, snapshot the exact package terms into that slot. Later admin edits must not silently change existing slots.
+- The initial schema has `fixed_maturity_amount_kobo`, `maturity_fee_kobo`, and `package_snapshot` for this reason.
+- Clarify whether fixed maturity amount means total amount paid out (inclusive of contributions) or a fixed bonus/benefit added to contributions. Current schema/UI treats it as the fixed total maturity amount/target, but this is a provisional interpretation.
+- Clarify what happens if the sum of actual contributions differs from the configured fixed maturity amount because of defaults, refunds, adjustments, or package edits.
+
+## 5. Admin-configurable settings expected
+
+At minimum:
+- Package name and description.
+- Weekly contribution amount.
+- Number of contribution weeks / term duration.
+- Fixed maturity amount/benefit and member-facing explanation.
+- Default clearance multiplier (initial intended value: 2× weekly amount).
+- Maturity clearance token/fee.
+- Package publication/availability state.
+
+Likely later settings:
+- Wallet funding minimum/maximum, withdrawal minimum/maximum.
+- Grace period or payment cutoff (not yet specified).
+- Whether slots can be paused, cancelled, or transferred.
+- Member verification/KYC requirements.
+- Withdrawal processing rules and fees.
+- Admin roles, limits and approval requirements.
+
+Existing slots must preserve their original terms in a snapshot.
+
+## 6. Wallet and accounting requirements
+
+- Wallet is an internal platform ledger, not a bank deposit account. Do not describe it as a regulated bank account.
+- Wallet balance should be derived from an append-only ledger or maintained transactionally from the ledger. Never let the browser directly update a balance.
+- Every credit/debit must have a unique reference and idempotency protection.
+- Corrections should be reversal/adjustment ledger entries; do not edit or delete historical financial ledger rows.
+- Use integer kobo for all amounts.
+- Wallet top-up is credited only after a valid Paystack webhook is received and verified server-side. A browser redirect/success screen is not proof of payment.
+- Verify Paystack webhook signature and process provider references idempotently.
+- Keep Paystack secret keys and Supabase service-role key on the server only.
+- Consider separate wallet ledger and slot ledger to make each slot's contribution history auditable.
+
+## 7. Scheduled weekly deduction
+
+- Business timezone: Africa/Lagos.
+- Intended run: Saturday at 00:00 local time. Lagos is UTC+1; if Supabase Cron is operating in UTC, this corresponds to Friday 23:00 UTC. Confirm the actual scheduler timezone and test daylight/time configuration before go-live.
+- Use Supabase Cron/pg_cron or a securely invoked Edge Function. Avoid relying on a browser or an untrusted client schedule.
+- Process due slots transactionally and idempotently. Re-running a cycle must never double-deduct.
+- For every active due slot: lock relevant wallet/slot rows, check balance, debit weekly amount and increment paid weeks if sufficient; otherwise mark only that slot defaulted according to agreed rules.
+- A member with multiple slots may have sufficient funds for some slots and insufficient funds for others. Define deterministic ordering (e.g. slot creation time) or ask member to set priority; not yet decided.
+- After the configured number of successful contribution weeks, mark slot matured. Decide whether a defaulted week extends the end date or the plan still matures on the original calendar date; not yet decided.
+
+## 8. Paystack integration notes
+
+- Intended funding experience: dedicated virtual bank account per member (Paystack Dedicated Virtual Accounts), where available and approved for Hifreety's business category.
+- Need to verify eligibility, required KYC/BVN/customer fields, fees, settlement behavior and live-mode approval with Paystack before committing to DVA as the only funding route.
+- Handle DVA assignment success/failure and successful transfer/payment webhooks. Confirm event names and current Paystack documentation during implementation.
+- A successful, verified webhook should create one wallet credit ledger entry keyed by Paystack reference. Duplicate webhooks must not duplicate the credit.
+- Withdrawal method is not confirmed. Possible approaches include admin-reviewed manual bank transfers or Paystack Transfers after appropriate approval and eligibility. Do not implement automatic transfers until payout workflow, fees, account verification and approval rules are agreed.
+
+## 9. Defaults and maturity clearance — unresolved details
+
+Current working interpretation:
+- Default clear amount = 2 × weekly contribution, total.
+- Maturity clearance fee = admin-configured fixed fee/token, charged when member clears a matured slot.
+- Defaulted slots cannot be matured-cleared until all defaults are resolved.
+
+Must clarify:
+- Is the 2× amount inclusive of the missed instalment or is it missed instalment + 2× penalty?
+- Can a member clear several missed weeks in one payment? Is it 2× per missed week?
+- Does a defaulted slot remain defaulted after one missed week, and can it be resolved immediately?
+- Is there a maximum default period, suspension, cancellation or forfeiture rule?
+- Does default extend the savings duration or does it reduce the final payout?
+- Can the maturity fee be paid from wallet only, or from the slot payout?
+
+Do not invent punitive charges or forfeiture rules. Surface all rules before a member commits.
+
+## 10. Withdrawal workflow — unresolved
+
+User said member can withdraw the bulk savings after maturity clearance. The actual payout workflow is not yet defined:
+- member submits withdrawal request with verified bank details;
+- admin approves/rejects;
+- payment is executed manually or through Paystack Transfer;
+- successful payout is reconciled and ledgered.
+
+Need decide whether full or partial withdrawal is allowed, processing SLA, fees, account-name matching, approvals and dispute handling. Do not mark a withdrawal paid until verified payout evidence exists.
+
+## 11. Legal, regulatory and operational caution
+
+This product handles member funds and savings-like arrangements. Before live collection, Hifreety should obtain Nigerian legal/compliance advice on the exact structure, disclosures, custody/settlement, consumer protection, KYC/AML, licensing/registration, and whether any fixed maturity benefit or pooled return creates regulated financial/investment activity. CAC registration or a website alone is not financial-services authorisation. Do not market wallet balances as bank deposits or promise guaranteed investment returns without an approved legal basis.
+
+## 12. UI already scaffolded in this repository
+
+- Member overview dashboard.
+- Wallet balance card and funding modal (demo only).
+- Savings slot list with contribution progress and default alert.
+- Create-slot modal (demo only; production should use admin-published packages rather than member-entered arbitrary terms).
+- Wallet & funding page placeholder.
+- Transactions and notifications placeholders.
+- Admin preview explaining planned admin modules.
+- Responsive sidebar/navigation and mobile layout.
+
+All amounts and sample transactions in the UI are illustrative demo data, not real Hifreety records. Current displayed date/sample due dates are placeholders and should become dynamic.
+
+## 13. Database scaffold
+
+`supabase/schema.sql` contains initial tables for:
+- profiles and roles;
+- wallets and append-only wallet ledger;
+- admin-managed savings packages;
+- savings slots with immutable package snapshots;
+- per-slot ledger;
+- Paystack customer/DVA mapping and webhook event records;
+- withdrawal requests;
+- admin audit logs.
+
+RLS is enabled and member read-own policies are included for core records. Production still needs secure admin policies, role checking, triggers/provisioning, transactional RPCs, functions and tests. Financial writes are intentionally not exposed to clients.
+
+## 14. Suggested implementation sequence
+
+1. Confirm unresolved financial rules in sections 4, 7, 9 and 10.
+2. Build Supabase Auth, profile provisioning, role checks and secure RLS.
+3. Build admin console for packages and configurable terms.
+4. Build member package selection and slot creation with immutable terms snapshot.
+5. Implement wallet ledger and Paystack test-mode DVA/webhook flow.
+6. Implement atomic weekly deduction job and default state transitions with idempotency.
+7. Implement default clearance payment/debit and audit trail.
+8. Implement maturity calculation, maturity fee clearance and withdrawal requests.
+9. Implement admin reports, reconciliation, notifications, logs and exports.
+10. Security review, legal/compliance review, integration tests, load tests and staged launch.
+
+## 15. Non-negotiable engineering rules
+
+- No money movement from client-side code.
+- No client-side wallet balance writes.
+- No unverified payment credit.
+- No duplicate credit/debit when webhooks/jobs retry.
+- No mutation of historical ledger entries.
+- No silent retroactive package-term changes for existing slots.
+- No admin action without role authorization and audit logging.
+- No exposure of service-role or Paystack secret keys in client bundles.
+- Test all monetary calculations in kobo and use database transactions/row locks.
+- Every member-facing financial term must be visible before slot creation/acceptance.
+
+## 16. Immediate next questions for the next iteration
+
+1. Does the configured fixed maturity amount represent the total payout (including contributions), or a bonus added on top of contributions?
+2. For default clearance, is the total payment exactly 2× the weekly amount, or the missed instalment plus a 2× penalty?
+3. If a member misses a week, does the slot term extend by one week, or does it still mature on the original schedule?
+4. Should members submit withdrawal requests for admin approval, or should the platform pay automatically through a transfer provider?
+5. What is the legal/business meaning of the wallet funds and fixed maturity amount, and has the proposed model been reviewed for Nigerian regulatory requirements?
+
+---
+
+This file is the current source of truth for the product requirements as understood from the client discussion. Update it whenever the user confirms a decision or changes scope. If a later conversation conflicts with this document, the latest explicit user instruction takes precedence and this file should be updated.
+
+## 17. Supabase SQL implementation pack (added 3 December 2026)
+
+The `supabase/sql/` directory now contains independently organized SQL scripts. Apply in order using `supabase/sql/README.md`:
+- `00_extensions_and_types.sql`
+- `01_schema.sql`
+- `02_security_helpers.sql`
+- `03_rls_policies.sql`
+- `04_triggers.sql`
+- `05_rpc_financial_operations.sql`
+- `06_paystack_and_admin_support.sql`
+- `07_weekly_deduction_and_cron.sql`
+- `08_grants_and_post_install_checks.sql`
+
+Implementation decisions currently encoded (all provisional where noted):
+- Auth signup provisions a profile and an empty wallet.
+- Wallet balances are cached from an append-only wallet ledger; the insert trigger applies each debit/credit transactionally.
+- Members cannot directly write wallet balances, wallet ledger, slot ledger, slots, or Paystack events.
+- Creating a slot charges the first weekly contribution immediately; subsequent automatic deductions run every Saturday at 00:00 Africa/Lagos.
+- Due slots are processed in creation order for a member. A slot with insufficient wallet funds becomes defaulted.
+- Default clearance currently charges 2x weekly amount total and counts one missed week as paid. Confirm this commercial interpretation.
+- Fixed maturity amount is snapshotted and shown in terms, but its payout meaning is not confirmed. Withdrawal request currently uses this amount as the requested payout; do not enable actual payout until confirmed.
+- Maturity clearance charges the snapshotted admin-configured fee from the wallet.
+- Withdrawal status changes use an audited admin RPC; the request is not considered paid until a transaction reference is supplied and verified operationally.
+- Paystack webhook signature and payment verification must happen in the server route before the service-role-only top-up RPC is called.
+
+The SQL pack is a first implementation draft. It has not been executed against the client's Supabase project or independently penetration-tested. Run on a disposable Supabase project first, inspect the cron timezone/run history, and test concurrency, duplicate webhooks, ledger immutability and all failure paths before production.

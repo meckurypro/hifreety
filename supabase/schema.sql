@@ -1,0 +1,3 @@
+-- DEPRECATED: the original single-file schema is superseded by the ordered SQL pack.
+-- Apply the files in supabase/sql/README.md in numerical order on a fresh Supabase project.
+-- Do not run this legacy file together with the new SQL pack.
