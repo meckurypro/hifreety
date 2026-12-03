@@ -122,3 +122,17 @@ select.field{appearance:auto;background:#fff}
 .pw .field{padding-right:52px}
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:10px}
 .pw-eye:hover{color:var(--teal-d)}
+
+/* check-your-email page */
+.verify{text-align:center;padding:32px 24px}
+.verify-icon{width:88px;height:88px;border-radius:50%;background:var(--lime-l);color:var(--teal-d);display:grid;place-items:center;margin:0 auto 16px;box-shadow:0 0 0 8px #f4fae6}
+.verify-title{font-size:1.9rem;font-weight:800;margin:0 0 8px;color:var(--teal-d)}
+.verify-lead{margin:0;color:var(--muted);font-size:1.05rem}
+.verify-email{margin:4px 0 20px;font:800 1.2rem Manrope,sans-serif;word-break:break-all;color:var(--ink)}
+.verify-steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px;text-align:left}
+.verify-steps li{display:flex;gap:14px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:1.05rem}
+.verify-steps li b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--teal-d);color:#fff;display:grid;place-items:center}
+.verify-tip{background:var(--amber-l);border-radius:12px;padding:12px 14px;margin:0 0 6px;text-align:left;font-size:1rem}
+.verify .btn{margin-top:12px}
+.auth-err{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:1rem;border:1px solid #f1c9c4}
+.auth-err svg{flex:none;margin-top:2px}
