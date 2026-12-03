@@ -35,3 +35,6 @@ This is an initial UI and data-model foundation, not a production financial appl
 ## Supabase database setup
 
 The ordered database implementation is in `supabase/sql/`. Read `supabase/sql/README.md` and apply scripts `00` through `08` in order to a fresh Supabase project. The old `supabase/schema.sql` is now marked deprecated. Do not apply both.
+
+## Environment and Paystack
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only) and `PAYSTACK_SECRET_KEY` in Vercel. Point the Paystack webhook to `/api/paystack/webhook`. Apply `supabase/sql/09_hardening.sql` after 00-08. To make an admin, set `profiles.role` in the Supabase SQL editor (client sessions cannot change roles).
