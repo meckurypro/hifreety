@@ -421,3 +421,21 @@ button.pfp{cursor:zoom-in}
   .top{height:60px}
 }
 @media (prefers-reduced-motion:reduce){.side-user{transition:none}}
+
+/* ---- Admin announcements ---- */
+.aud-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.aud-chips button{min-height:42px;padding:0 14px;border:1.5px solid var(--line);background:#fff;border-radius:21px;font-weight:600;font-size:.92rem;color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.aud-chips button i{font-style:normal;font-size:.78rem;font-weight:700;background:#eef1e6;color:#4d5c50;border-radius:10px;padding:1px 8px}
+.aud-chips button.on{background:var(--lime-l);border-color:var(--lime-d);color:var(--teal-d)}.aud-chips button.on i{background:var(--lime);color:#0d3a1a}
+.aud-label{display:block;margin:16px 0 6px;font-weight:700}
+.aud-search{position:relative}.aud-search svg{position:absolute;left:14px;top:18px;color:var(--muted)}.aud-search .field{padding-left:42px;font:500 1rem 'DM Sans',sans-serif}
+.aud-found{display:grid;border:1px solid var(--line);border-radius:12px;margin-top:8px;overflow:hidden}
+.aud-found button{display:block;text-align:left;border:0;border-bottom:1px solid #eef1e6;background:#fff;padding:10px 14px;min-height:48px}.aud-found button:last-child{border:0}.aud-found button:hover:not(:disabled){background:var(--bg)}.aud-found button:disabled{opacity:.5}.aud-found small{display:block}
+.aud-picked{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.aud-picked span{display:inline-flex;align-items:center;gap:6px;background:var(--lime-l);border:1px solid #cfe6a7;color:var(--teal-d);border-radius:18px;padding:4px 6px 4px 12px;font-weight:600;font-size:.9rem}
+.aud-picked span button{border:0;background:#ffffffaa;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;color:var(--teal-d)}
+.aud-est{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--lime-l);color:#1f5f0f}.aud-est.none{background:#f3f5ef;color:var(--muted)}.aud-est b{font-size:1.15rem}
+.aud-preview{margin:14px 0 6px}.aud-preview .note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.aud-confirm{border-color:var(--gold);background:var(--amber-l)}.aud-confirm p{margin:6px 0 0;color:#5b4a14}
+.ad-area.tall{height:240px}
+.ad label{display:block;font-weight:700;margin:14px 0 6px}.ad .agree{margin:12px 0 0}

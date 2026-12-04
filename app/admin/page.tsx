@@ -2,6 +2,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
+import Announcer from '@/components/admin/Announcer';
 import { createClient } from '@/lib/supabase/client';
 import Loader from '../loader';
 import { bankName } from '@/lib/banks';
@@ -28,11 +29,11 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'payments' | 'settings' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
-  const [isSuper, setIsSuper] = useState(false); const [q, setQ] = useState('');
+  const [isSuper, setIsSuper] = useState(false); const [adminEmail, setAdminEmail] = useState(''); const [q, setQ] = useState('');
   const [kact, setKact] = useState<KAct | null>(null); const [shown, setShown] = useState<{ name: string; bvn: string } | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false); const [err, setErr] = useState('');
@@ -50,7 +51,7 @@ export default function Admin() {
       supabase.from('admin_audit_log').select('id,action,target_type,created_at').order('created_at', { ascending: false }).limit(50),
       supabase.from('profiles').select('id,full_name,phone,role').order('created_at', { ascending: false }).limit(500),
       supabase.from('member_kyc').select('member_id,bvn_last4,status,review_note').limit(500),
-      supabase.auth.getUser().then(async ({ data: { user } }) => user ? supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null, error: null }),
+      supabase.auth.getUser().then(async ({ data: { user } }) => { setAdminEmail(user?.email ?? ''); return user ? supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null, error: null }; }),
     ]);
     if (p.error || w.error || a.error || mb.error || kc.error) { setErr('Could not load admin data. Check your connection and try again.'); return; }
     const wl = (w.data ?? []) as Wd[];
@@ -157,6 +158,7 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
+      <button role="tab" aria-selected={tab === 'announce'} className={tab === 'announce' ? 'on' : ''} onClick={() => setTab('announce')}>Announcements</button>
       <button role="tab" aria-selected={tab === 'payments'} className={tab === 'payments' ? 'on' : ''} onClick={() => setTab('payments')}>Payments{plog.some(x => ['error', 'unmatched', 'verify_failed'].includes(x.outcome)) && <em className="badge">!</em>}</button>
       <button role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
@@ -198,6 +200,7 @@ export default function Admin() {
       </div>; }) : <p className="empty">No members found.</p>}
     </>}
 
+    {tab === 'announce' && <Announcer supabase={supabase} isSuper={isSuper} adminEmail={adminEmail} say={say} />}
     {tab === 'payments' && <>
       <div className="card">
         <div className="info"><b>Investigate a payment</b><p>Enter the Paystack reference from the member's receipt or your Paystack dashboard. We verify it with Paystack and credit the wallet once if it was missed.</p></div>

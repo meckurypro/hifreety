@@ -318,7 +318,7 @@ export default function App() {
     if (!n.read_at) markRead([n.id]);
     if (n.data?.admin) { window.location.assign('/admin'); return; }
     const v = n.data?.view;
-    if (v === 'profile') openProfile(); else if (v === 'wallet' || v === 'savings') go(v);
+    if (v === 'profile') openProfile(); else if (v && ['home', 'savings', 'wallet', 'activity', 'packages', 'chain', 'terms'].includes(v)) go(v as View);
   };
   const ago = (iso: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); if (m < 1) return 'Just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); return h < 24 ? `${h} h ago` : shortDate(iso); };
 
