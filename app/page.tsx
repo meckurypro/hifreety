@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutDashboard, PiggyBank, Wallet, ArrowLeftRight, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock } from 'lucide-react';
+import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import Loader from './loader';
 import { BANKS } from '@/lib/banks';
 import { normalizePhone } from '@/lib/phone';
 import { toAvatarJpeg } from '@/lib/image';
@@ -23,7 +24,7 @@ const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLo
 const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal' };
 
-const TABS = [['home', 'Home', LayoutDashboard], ['savings', 'Investments', PiggyBank], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', ArrowLeftRight]] as const;
+const TABS = [['home', 'Home', House], ['savings', 'Invest', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
 const MORE = [['packages', 'Plans & rules', Package], ['support', 'Help & support', LifeBuoy]] as const;
 const TITLES: Record<View, string> = { home: 'Home', savings: 'My investments', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support' };
 
@@ -249,6 +250,7 @@ export default function App() {
     : dva?.status === 'pending' ? <p className="fine">Your funding account is being created. This usually takes a few moments.</p>
     : <><p className="fine">{dva?.status === 'failed' ? 'We could not create your funding account last time. You can try again.' : 'Get your personal bank account number to fund your wallet.'}</p><button className="btn ok wide" disabled={busy} onClick={setupFunding}>Get my funding account <ArrowRight size={18} /></button></>;
 
+  if (!loaded && !loadErr) return <Loader label="Loading your account" />;
   if (!loaded) return <div className="auth"><div className="card auth-card">{loadErr ? <><div className="banner"><AlertCircle size={20} />{loadErr}</div><button className="btn ok wide" onClick={load}>Try again</button></> : <p className="empty">Loading your account…</p>}</div></div>;
 
   return <div className="shell">
@@ -297,7 +299,7 @@ export default function App() {
         {view === 'support' && <><Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules.']]} /></>}
       </div>
     </main>
-    <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => go(k)}><I size={26} />{l}</button>)}<button onClick={() => setDrawer(true)}><Menu size={26} />More</button></nav>
+    <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><span className="pill"><I size={24} /></span><span>{l}</span></button>)}<button onClick={() => setDrawer(true)}><span className="pill"><Menu size={24} /></span><span>More</span></button></nav>
     {toast && <div className={`toast${toastErr ? ' err' : ''}`} role={toastErr ? 'alert' : 'status'}>{toastErr ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}{toast}</div>}
     {modal && <div className="backdrop" onClick={() => !busy && setModal('')}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><button className="x show" aria-label="Close" onClick={() => setModal('')}><X size={24} /></button>
       {modal === 'fund' && <><h2>Fund your wallet</h2><p>Transfer any amount from your bank app. Your wallet updates after payment is verified.</p><FundingBox /></>}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import Loader from '../loader';
 import { bankName } from '@/lib/banks';
 import { TERMS, planRows } from '@/lib/terms';
 
@@ -117,6 +118,7 @@ export default function Admin() {
   const shownMembers = members.filter(m => { const t = q.trim().toLowerCase(); return !t || (m.full_name || '').toLowerCase().includes(t) || (m.phone || '').includes(t.replace(/^0/, '+234')) || (m.phone || '').includes(t); });
   const open = wds.filter(w => ['pending', 'approved', 'processing'].includes(w.status)).length;
 
+  if (!loaded && !err) return <Loader label="Loading admin console" />;
   if (!loaded) return <div className="auth"><div className="card auth-card">{err ? <><div className="banner"><AlertCircle size={20} />{err}</div><button className="btn ok wide" onClick={load}>Try again</button></> : <p className="empty">Loading…</p>}</div></div>;
 
   return <div className="ad">
