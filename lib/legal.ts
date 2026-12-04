@@ -9,7 +9,7 @@
 //  - Items marked CONFIRM are business decisions the owner has not yet made explicitly.
 import { TERMS, PAYOUT_DAYS, WALLET_INACTIVITY_DAYS } from './terms';
 
-export const TERMS_VERSION = '2026-12-04-4';
+export const TERMS_VERSION = '2026-12-04-5';
 export const TERMS_EFFECTIVE = '4 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -143,7 +143,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
       { h: `When it is ${TERMS.due}.`, t: `Your investment becomes ${TERMS.due} after the last week is paid. It must have no unresolved default.` },
       { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet yourself, in the app. It is never taken automatically. It is shown on your plan and is not refunded. After clearing, the investment is Cleared and you can request your withdrawal.` },
       { h: `The ${TERMS.bonus} has a condition.`, t: `Your payout is decided at the moment you clear. If at least one investment chained under yours is in good standing at that moment, you receive the full ${TERMS.total}. If none is, you receive only the total ${TERMS.thrift} you paid across the plan’s weeks, without the ${TERMS.bonus}.` },
-      { h: 'The chain.', t: `Your investments are linked in order. Each new investment you open is placed under your most recent one, up to 50 in total. When a person joins using your referral link or code, their first investment is placed under your most recent investment at that time. An investment under yours, whether your own next one or someone you referred, counts for this condition.` },
+      { h: 'The chain.', t: `Your investments are linked in order. Each new investment you open is placed under your most recent one, up to 50 in total. Your own chained investments use the same plan, and therefore the same amount, as your first investment. The first investment of a person you referred can be on any plan. When a person joins using your referral link or code, their first investment is placed under your most recent investment at that time. An investment under yours, whether your own next one or someone you referred, counts for this condition.` },
       { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity, and Hifreety pays no commission or cash reward for them. The only effect of a referral is the chain described above.` },
       { h: 'Good standing.', t: `An investment is in good standing when it is not in default and more than half of its weeks have been paid. The app works this out and shows it. You can see your chain and each investment’s standing under Chain & referrals.` },
       { h: 'You can wait.', t: `Before you clear, the app tells you whether the bonus would be awarded. If it would not, you may wait and clear later. Once you clear, the result is final and is not recalculated.` },

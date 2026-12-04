@@ -99,7 +99,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
     <div className="card">
       <div className="info"><b>How good standing and the bonus work</b></div>
       <div className="info"><b>Good standing</b><p>An investment is in good standing when it is not in default and more than half of its weeks are paid.</p></div>
-      <div className="info"><b>Your chain</b><p>Each investment you open is chained to your latest one, up to {MAX_CHAIN} in total (the first plus 49 child investments). A friend who joins with your code starts their first investment under your latest.</p></div>
+      <div className="info"><b>Your chain</b><p>Each investment you open is chained to your latest one, up to {MAX_CHAIN} in total (the first plus 49 child investments). Your own chained investments use the same plan, and so the same amount, as your first one. A friend who joins with your code starts their first investment under your latest, and can choose any plan.</p></div>
       <div className="info"><b>The {TERMS.bonus.toLowerCase()}</b><p>When you clear a due investment, the {TERMS.bonus.toLowerCase()} is paid only if at least one of its child investments is in good standing at that moment. Otherwise you receive your total thrift only.</p></div>
     </div>
   </>;
