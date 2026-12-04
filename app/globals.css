@@ -341,3 +341,83 @@ button.pfp{cursor:zoom-in}
 .legal-wrap{padding:24px 20px 56px}
 .agree{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important;margin:14px 0 0!important}.agree input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--teal)}.agree a{color:var(--teal);font-weight:700}
 .link.inline{display:inline;padding:0;min-height:0;font-size:inherit}
+
+/* ======================================================================
+   Premium refinement (Dec 2026)
+   Sidebar and chrome are made quieter and smaller. The main window's own text sizes are NOT changed:
+   the owner likes them for readability. Everything here is additive and overrides earlier rules.
+   ====================================================================== */
+:root{--shadow-sm:0 1px 2px #0d4a2209,0 2px 8px #0d4a220a;--shadow-md:0 2px 4px #0d4a220a,0 12px 28px #0d4a2214;--hair:#e7ece0}
+
+/* --- Sidebar --- */
+.side{width:264px;padding:22px 14px 14px;background:linear-gradient(180deg,#fff 0%,#fbfcf8 100%);border-right:1px solid var(--hair);box-shadow:1px 0 0 #fff inset}
+.main{margin-left:264px}
+.brand{gap:11px;padding:0 8px 18px;margin-bottom:10px;border-bottom:1px solid var(--hair)}
+.logo{height:46px}
+.brand-text{gap:3px}
+.brand-text b{font-size:1.02rem;letter-spacing:.01em;color:var(--teal-d)}
+.brand-text small{font-size:.64rem;letter-spacing:.3em;font-weight:700;color:var(--gold);padding-left:1px}
+.group{font-size:.66rem;font-weight:700;letter-spacing:.16em;color:#9aa69c;padding:18px 12px 6px}
+.nav{position:relative;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#3f5144;font-size:.9rem;font-weight:500;letter-spacing:.005em;text-decoration:none}
+.nav svg{width:18px;height:18px;flex:none;stroke-width:1.9;color:#6d7e71}
+.nav:hover{background:#f3f6ec;color:var(--teal-d)}
+.nav:hover svg{color:var(--teal)}
+.nav.on{background:linear-gradient(90deg,#eaf5d3 0%,#f3f9e6 100%);color:var(--teal-d);font-weight:600;box-shadow:none}
+.nav.on::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--lime-d),var(--teal))}
+.nav.on svg{color:var(--teal);stroke-width:2.2}
+.chev{width:15px!important;height:15px!important;color:#b5beb7!important}
+.nav.on .chev{color:var(--teal)!important}
+.side-foot{padding-top:10px;border-top:1px solid var(--hair);display:grid;gap:2px}
+.side-user{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;margin-bottom:6px;border:1px solid var(--hair);background:#fff;border-radius:12px;text-align:left;color:inherit;box-shadow:var(--shadow-sm);transition:border-color .2s ease,box-shadow .2s ease}
+.side-user:hover{border-color:#cfe2b0;box-shadow:var(--shadow-md)}
+.side-user .grow b{font-size:.86rem;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.side-user .grow small{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.avatar.sm{width:36px;height:36px;font-size:.78rem;flex:none;border-width:1.5px;pointer-events:none}
+.side-foot .nav{min-height:40px;font-size:.86rem}
+
+/* --- Top bar --- */
+.top{height:64px;background:#ffffffeb;-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--hair);box-shadow:0 1px 0 #d4a01726,0 6px 18px #0d4a2208}
+.top h1{letter-spacing:-.01em}
+.icon{color:#3f5144}.icon:hover{background:#f3f6ec}
+.avatar{border:2px solid #fff;box-shadow:0 0 0 1.5px var(--gold),0 2px 6px #0d4a2220}
+.avatar.big{width:96px;height:96px;font-size:1.8rem;box-shadow:0 0 0 2px var(--gold),0 6px 16px #0d4a2224;border-width:3px}
+.avatar.viewable{cursor:zoom-in}
+
+/* --- Surfaces --- */
+.card,.slot,.cnode,.modal{border-color:var(--hair)}
+.card,.slot{box-shadow:var(--shadow-sm)}
+.card{border-radius:18px}
+.slot{border-radius:18px}
+.modal{border-radius:22px;box-shadow:0 24px 60px #0d2a1540}
+.backdrop{background:#0d2a1570;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.balance{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 100% 0%,#2d8a45 0%,#1a6b30 38%,#0d4a22 100%);border-bottom:0;box-shadow:var(--shadow-md),inset 0 -3px 0 var(--gold)}
+.balance::after{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#ffffff1f 0%,#ffffff00 70%);pointer-events:none}
+.balance span{letter-spacing:.04em;text-transform:uppercase;font-size:.8rem;font-weight:600;color:#cfe6cf}
+.btn{border-radius:12px;letter-spacing:.005em}
+.btn.ok,.btn.light{background:linear-gradient(180deg,#a6e04f 0%,#92d132 100%);color:#0d3a1a;box-shadow:0 1px 0 #ffffff80 inset,0 2px 6px #5f9a1f38}
+.btn.ok:hover,.btn.light:hover{background:linear-gradient(180deg,#9ad93c 0%,#86c72d 100%)}
+.btn.warn{box-shadow:0 2px 6px #b4443a33}
+.status,.stand{letter-spacing:.01em}
+.progress{height:8px;background:#e9eee0}
+.pkg{border-top:3px solid var(--lime-d)}
+.link{letter-spacing:.005em}
+.legend{padding:10px 14px;border:1px solid var(--hair);border-radius:12px;background:#fff}
+.toast{border-radius:14px;box-shadow:0 12px 32px #0d2a1545}
+.field{border-radius:12px;border-color:#d8e0d0}
+
+/* --- Wallet inactivity notice --- */
+.expiry{display:flex;gap:14px;align-items:flex-start;margin-top:14px;padding:16px 18px;border:1px solid var(--hair);border-left:4px solid #9aa89f;border-radius:16px;background:#fff;color:#5a6b5f;box-shadow:var(--shadow-sm)}
+.expiry svg{flex:none;margin-top:2px;color:#7a8b7e}
+.expiry b{display:block;color:var(--ink)}.expiry p{margin:4px 0 0;font-size:.95rem;color:var(--muted)}
+.expiry.soon{background:var(--amber-l);border-color:#ecd48a;border-left-color:var(--gold)}.expiry.soon svg{color:var(--amber)}.expiry.soon p{color:#5b4a14}
+
+/* --- Phones: drawer --- */
+@media(max-width:899px){
+  .main{margin-left:0}
+  .side{width:290px;max-width:84vw;box-shadow:none}
+  .side.open{box-shadow:16px 0 48px #0d2a1535}
+  .scrim{background:#0d2a1566;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .bottom{background:#ffffffee;-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-top:1px solid var(--hair);box-shadow:0 -6px 20px #0d4a220a}
+  .top{height:60px}
+}
+@media (prefers-reduced-motion:reduce){.side-user{transition:none}}

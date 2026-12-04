@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Hifreety Investments', short_name: 'Hifreety', description: 'A simpler way to grow your investment.',
+    name: 'Hifreety Empowerment', short_name: 'Hifreety', description: 'A simpler way to grow your investment.',
     start_url: '/', scope: '/', display: 'standalone', orientation: 'portrait',
     background_color: '#fafbf6', theme_color: '#0d4a22', lang: 'en-NG',
     icons: [

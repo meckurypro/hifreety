@@ -22,6 +22,11 @@ export const TERMS = {
 // Payout timing shown wherever a member clears an investment or requests a withdrawal.
 // Paystack moves money automatically, but the member's bank can take up to this long to show it.
 export const PAYOUT_DAYS = 7;
+
+// Wallet inactivity: a wallet with no funding and no payment (manual or automatic) for this many days
+// has its balance cleared. The database job reads `system_settings.wallet_inactivity_days` (default 90);
+// this constant is the wording the app and the Terms show. Keep both the same.
+export const WALLET_INACTIVITY_DAYS = 90;
 export const PAYOUT_NOTICE = `After you clear your investment, your money is expected to reach your bank account within ${PAYOUT_DAYS} working days. Payments are processed automatically through Paystack, but your bank may still take up to ${PAYOUT_DAYS} working days to show it.`;
 
 export const STEPS: [string, string][] = [

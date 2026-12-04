@@ -40,7 +40,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
   const link = typeof window !== 'undefined' ? `${window.location.origin}/login?ref=${code}` : '';
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => say('Copied.'), () => say('Could not copy.', true));
   const share = async () => {
-    const data = { title: 'Hifreety Investments', text: `Join me on Hifreety Investments. Use my referral code ${code}.`, url: link };
+    const data = { title: 'Hifreety Empowerment', text: `Join me on Hifreety Empowerment. Use my referral code ${code}.`, url: link };
     if (typeof navigator.share === 'function') { try { await navigator.share(data); } catch { /* cancelled */ } } else copy(link);
   };
   const idx = new Map(chain.investments.map(i => [i.id, i.chain_index]));

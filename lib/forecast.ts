@@ -1,5 +1,6 @@
-// Forecast of the next Saturday deduction. Mirrors run_weekly_savings_deductions():
-// slots due in the same run are charged in creation order, and a slot the wallet cannot cover defaults.
+// Forecast of the next Saturday deduction. Mirrors run_weekly_savings_deductions() (SQL 21):
+// investments due in the same run are charged oldest first, each in full or not at all. As soon as one
+// cannot be covered in full, it and every newer investment are left uncollected and go into default.
 export interface ForecastSlot { name: string; status: string; next_due_at: string | null; weekly_amount_kobo: number; created_at: string }
 export interface Forecast { dueAt: string; total: number; shortfall: number; count: number; willDefault: string[] }
 
@@ -11,7 +12,10 @@ export function forecastNextDeduction(slots: ForecastSlot[], balance: number): F
     .filter(s => new Date(s.next_due_at!).getTime() <= first + 36 * 3600_000) // same weekly run (tolerates drift)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const total = group.reduce((a, s) => a + s.weekly_amount_kobo, 0);
-  let left = balance; const willDefault: string[] = [];
-  for (const s of group) { if (left >= s.weekly_amount_kobo) left -= s.weekly_amount_kobo; else willDefault.push(s.name); }
+  let left = balance; let stopped = false; const willDefault: string[] = [];
+  for (const s of group) {
+    if (!stopped && left >= s.weekly_amount_kobo) left -= s.weekly_amount_kobo;
+    else { stopped = true; willDefault.push(s.name); }
+  }
   return { dueAt: new Date(first).toISOString(), total, shortfall: Math.max(0, total - balance), count: group.length, willDefault };
 }

@@ -7,9 +7,9 @@
 //  - Words come from lib/terms.ts so the Terms and the app screens use the same vocabulary.
 //  - When a rule changes in the database functions, change it here and bump TERMS_VERSION.
 //  - Items marked CONFIRM are business decisions the owner has not yet made explicitly.
-import { TERMS, PAYOUT_DAYS } from './terms';
+import { TERMS, PAYOUT_DAYS, WALLET_INACTIVITY_DAYS } from './terms';
 
-export const TERMS_VERSION = '2026-12-04-2';
+export const TERMS_VERSION = '2026-12-04-3';
 export const TERMS_EFFECTIVE = '4 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -38,7 +38,9 @@ export const SUMMARY: string[] = [
   `Hifreety invests in agriculture. The amounts on each plan are fixed in advance and do not change with how any farm performs.`,
   `You fund your wallet by bank transfer. Your wallet is a record kept by Hifreety. It is not a bank account and it earns no interest.`,
   `You open an investment by paying the ${TERMS.activation} and your first ${TERMS.thrift}. After that, your ${TERMS.thrift} is taken from your wallet every Saturday at 12:00 am (Lagos time).`,
-  `If your wallet is short on a Saturday, that investment goes into default. You clear it by paying double the missed ${TERMS.thrift}.`,
+  `Only the ${TERMS.thrift} is taken automatically. Every other payment (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, yourself, in the app.`,
+  `If your wallet cannot cover every ${TERMS.thrift} on a Saturday, we take them in full, oldest investment first, and never in part. The investment that cannot be covered in full, and any newer ones, go into default. You clear a default by paying double the missed ${TERMS.thrift}.`,
+  `If your wallet has no funding and no payment for ${WALLET_INACTIVITY_DAYS} days, the balance in it is cleared.`,
   `When all weeks are paid, your investment is ${TERMS.due}. You pay the ${TERMS.clearance} to unlock your payout.`,
   `The ${TERMS.bonus} is only added if at least one investment chained under yours is in good standing on the day you clear. If not, you receive the total ${TERMS.thrift} you paid, without the bonus.`,
   `Payouts go straight to your own bank account, never to your wallet. Allow up to ${PAYOUT_DAYS} working days.`,
@@ -94,6 +96,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
       { h: 'How to fund.', t: `You fund your wallet by bank transfer to the dedicated account number shown in the app, which is provided through our payment partner, Paystack. You can send any amount. Only send from a bank account in your own name.` },
       { h: 'When money shows in your wallet.', t: `Your wallet is credited only after Paystack confirms the payment to us. The “success” message on your bank app is not proof that we have received it. Most transfers show quickly, but banks can delay.` },
       { h: 'Wallet money is spent inside the Service.', t: `Wallet money pays the ${TERMS.activation}, your ${TERMS.thrift}, default clearances and the ${TERMS.clearance}. It is not paid out to your bank. Payouts only come from cleared investments (Section 9). Please fund only what you intend to use.` },
+      { h: `Inactive wallets (${WALLET_INACTIVITY_DAYS} days).`, t: `If your wallet has no activity for ${WALLET_INACTIVITY_DAYS} days in a row, the balance in it is cleared and cannot be recovered through the app. Activity means you fund your wallet, or any payment leaves your wallet, whether you made it yourself or we took it automatically (the ${TERMS.activation}, a ${TERMS.thrift}, a default clearance or the ${TERMS.clearance}). Adjustments or corrections made by us do not count as activity. We show a warning in the app 14 days before the balance is cleared. Funding your wallet or making any payment starts a fresh ${WALLET_INACTIVITY_DAYS} days. The date is shown on your Wallet screen.` },
       { h: 'Bank and transfer charges.', t: `Your bank or payment partner may charge fees for a transfer. We do not control them.` },
       { h: 'Funded by mistake.', t: `If you sent money to the wrong place or the wrong amount, contact support quickly with the transfer details. We will look into it, but we cannot promise a refund in every case.` }, // CONFIRM refund policy
     ],
@@ -103,7 +106,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
     title: '5. Plans, fees and opening an investment',
     clauses: [
       { h: 'See everything first.', t: `Before you start, the app shows the plan’s ${TERMS.activation}, ${TERMS.thrift}, number of weeks, ${TERMS.bonus}, ${TERMS.clearance}, any ${TERMS.incentives} and the ${TERMS.total}. Read them. Starting an investment means you accept them.` },
-      { h: 'What is paid on day one.', t: `Opening an investment takes the ${TERMS.activation} and your first ${TERMS.thrift} from your wallet together. Your wallet must hold the full amount or the investment will not open.` },
+      { h: 'What is paid on day one.', t: `You open an investment yourself, in the app. It takes the ${TERMS.activation} and your first ${TERMS.thrift} from your wallet together. Your wallet must hold the full amount or the investment will not open. The ${TERMS.activation} is never taken automatically.` },
       { h: `${TERMS.activation} is not refunded.`, t: `Once an investment has opened, its ${TERMS.activation} is not refunded, except where we made an error or the law requires it.` }, // CONFIRM
       { h: 'More than one investment.', t: `You may hold more than one investment, up to 50 in total. Each is separate: it has its own weeks, its own default status and its own payout.` },
       { h: 'Plans can change.', t: `We may add, change or stop offering a plan. This never changes an investment you have already started (Section 1).` },
@@ -114,8 +117,9 @@ export function buildSections(info: LegalInfo): Section[] { return [
     title: `6. Weekly ${TERMS.thrift}`,
     clauses: [
       { h: 'Every Saturday.', t: `Your ${TERMS.thrift} is taken from your wallet every Saturday at 12:00 am Lagos time. Make sure your wallet holds enough before then. That means by midnight on Friday.` },
-      { h: 'Each investment on its own.', t: `If you hold several investments, each is checked separately. When your wallet cannot cover all of them, the investment you opened first is paid first, then the next, as far as your balance goes.` },
-      { h: 'No part payments.', t: `We take the full ${TERMS.thrift} or nothing. We do not take half of it.` },
+      { h: `Only the ${TERMS.thrift} is automatic.`, t: `The weekly ${TERMS.thrift} (and only that) is taken automatically every Saturday. Every other payment is made by you, in the app, when you choose to: the ${TERMS.activation} when you open an investment, the payment that clears a default, and the ${TERMS.clearance}. We never take those automatically.` },
+      { h: 'Oldest investment first.', t: `If you hold several investments, each is a separate ${TERMS.thrift}. When your wallet cannot cover all of them, we take them in the order you opened them: the oldest investment is collected first, then the next, and so on.` },
+      { h: 'No part payments.', t: `We take the full ${TERMS.thrift} of an investment or nothing at all. We never take part of it. As soon as your wallet cannot cover the full ${TERMS.thrift} of an investment, we stop: that investment and every newer investment due that Saturday are left uncollected and go into default (Section 7). Money left in your wallet stays there.` },
       { h: 'Warnings.', t: `The app may warn you when your wallet looks too low for the next Saturday. These warnings are a help, not a promise. You remain responsible for keeping your wallet funded.` },
     ],
   },
@@ -125,7 +129,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
     clauses: [
       { h: 'What a default is.', t: `If your wallet cannot cover the full ${TERMS.thrift} on a Saturday, that investment is marked Default (shown in red). Only that investment is affected.` },
       { h: 'While in default.', t: `Nothing more is taken from that investment while it stays in default, and no other penalty builds up. A defaulted investment cannot be cleared when it is ${TERMS.due}, and it is not in good standing (Section 8).` },
-      { h: 'How to clear a default.', t: `You clear a default by paying double the missed ${TERMS.thrift}. This double amount is the whole payment: it also counts as that week paid. You will not be charged the missed ${TERMS.thrift} on top of it. Your plan then carries on from the next Saturday.` },
+      { h: 'How to clear a default.', t: `You clear a default yourself, in the app, by paying double the missed ${TERMS.thrift}. It is never taken automatically. This double amount is the whole payment: it also counts as that week paid. You will not be charged the missed ${TERMS.thrift} on top of it. Your plan then carries on from the next Saturday.` },
       { h: 'Clear one or clear all.', t: `You can clear defaults one at a time, or all at once. “Clear all” is all or nothing: your wallet must hold the full total for every defaulted investment, or none will be cleared.` },
       { h: 'Paid weeks, not calendar weeks.', t: `Your plan is counted in paid weeks. A plan of 50 weeks means 50 paid ${TERMS.thrift} payments. It does not end after 50 calendar weeks. A week you missed and cleared is paid late, so your investment becomes ${TERMS.due} later than it would have.` },
       { h: 'No other default charge.', t: `The double payment is the only charge for a default.` }, // CONFIRM
@@ -137,7 +141,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
     title: `8. ${TERMS.due}, ${TERMS.clearance} and the ${TERMS.bonus}`,
     clauses: [
       { h: `When it is ${TERMS.due}.`, t: `Your investment becomes ${TERMS.due} after the last week is paid. It must have no unresolved default.` },
-      { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet. It is shown on your plan and is not refunded. After clearing, the investment is Cleared and you can request your withdrawal.` },
+      { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet yourself, in the app. It is never taken automatically. It is shown on your plan and is not refunded. After clearing, the investment is Cleared and you can request your withdrawal.` },
       { h: `The ${TERMS.bonus} has a condition.`, t: `Your payout is decided at the moment you clear. If at least one investment chained under yours is in good standing at that moment, you receive the full ${TERMS.total}. If none is, you receive only the total ${TERMS.thrift} you paid across the plan’s weeks, without the ${TERMS.bonus}.` },
       { h: 'The chain.', t: `Your investments are linked in order. Each new investment you open is placed under your most recent one, up to 50 in total. When a person joins using your referral link or code, their first investment is placed under your most recent investment at that time. An investment under yours, whether your own next one or someone you referred, counts for this condition.` },
       { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity, and Hifreety pays no commission or cash reward for them. The only effect of a referral is the chain described above.` },
@@ -194,7 +198,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
     clauses: [
       { h: 'Read this carefully.', t: `The figures on a plan are fixed terms published by Hifreety. They are not a bank deposit and are not insured by the Nigeria Deposit Insurance Corporation. Your ${TERMS.thrift} is money you commit for the whole plan and cannot take back early. Only commit what you can leave in the plan until it is ${TERMS.due}.` },
       { h: `The ${TERMS.bonus} is not guaranteed.`, t: `It is paid only if the condition in Section 8 is met.` },
-      { h: 'Your responsibility.', t: `Keep your wallet funded on Saturdays. Missing a Saturday costs you double the missed ${TERMS.thrift}.` },
+      { h: 'Your responsibility.', t: `Keep your wallet funded on Saturdays. Missing a Saturday costs you double the missed ${TERMS.thrift}. Keep your wallet active too: after ${WALLET_INACTIVITY_DAYS} days without any funding or payment, the balance in it is cleared.` },
       ...(info.regulatoryStatus ? [{ h: 'Our status.', t: info.regulatoryStatus }] : []),
     ],
   },

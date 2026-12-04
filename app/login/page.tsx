@@ -123,7 +123,7 @@ export default function Login() {
 
   return <div className="auth">
     <form className="card auth-card" onSubmit={submit} noValidate>
-      <img src="/logo.png" alt="Hifreety Investments" className="auth-logo" />
+      <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
       <h2>{mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create your account' : 'Reset your password'}</h2>
       {mode === 'reset' && <p className="fine reset-lead">Enter the email you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />

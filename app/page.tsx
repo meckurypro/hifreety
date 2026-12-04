@@ -1,12 +1,12 @@
 // app/page.tsx
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText } from 'lucide-react';
+import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText, Eye, Hourglass, Camera } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import Loader from './loader';
 import { normalizePhone } from '@/lib/phone';
 import { toAvatarJpeg } from '@/lib/image';
-import { TERMS, STEPS, PAYOUT_NOTICE, planRows } from '@/lib/terms';
+import { TERMS, STEPS, PAYOUT_NOTICE, WALLET_INACTIVITY_DAYS, planRows } from '@/lib/terms';
 import { forecastNextDeduction } from '@/lib/forecast';
 import { useTransferWatch } from '@/lib/useTransferWatch';
 import ShortfallBanner from '@/components/ShortfallBanner';
@@ -30,13 +30,14 @@ type LedgerRow = { id: string; reference: string; kind: string; direction: 'cred
 type WdRow = { id: string; slot_id: string; amount_kobo: number; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; review_note: string | null; created_at: string };
 type Dva = { status: 'pending' | 'active' | 'failed' | 'disabled'; account_name: string | null; account_number: string | null; bank_name: string | null };
 type NoteRow = { id: string; kind: string; title: string; body: string; data: { view?: string; admin?: string } | null; read_at: string | null; created_at: string };
+type Expiry = { days: number; last_activity_at?: string; expires_at: string | null; balance_kobo: number };
 type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms';
 type Confirm = { title: string; body: string; label: string; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
 const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', year: 'numeric' });
-const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal' };
+const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal', inactivity_expiry: `Balance cleared (${WALLET_INACTIVITY_DAYS} days inactive)` };
 
 const TABS = [['home', 'Home', House], ['savings', 'Invest', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
 const MORE = [['chain', 'Chain & referrals', Network], ['packages', 'Plans & rules', Package], ['payouts', 'Payout accounts', Landmark], ['terms', 'Terms & conditions', FileText], ['support', 'Help & support', LifeBuoy]] as const;
@@ -54,7 +55,8 @@ export default function App() {
   const [wds, setWds] = useState<WdRow[]>([]);
   const [dva, setDva] = useState<Dva | null>(null);
   const [kyc, setKyc] = useState<Kyc | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState(''); const [avatarDl, setAvatarDl] = useState(false);
+  const [expiry, setExpiry] = useState<Expiry | null>(null);
   const [bvn, setBvn] = useState('');
   const photoInput = useRef<HTMLInputElement | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -82,7 +84,7 @@ export default function App() {
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.assign('/login'); return; }
-    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg] = await Promise.all([
+    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, ex] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
       supabase.from('savings_slots').select('id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,default_clearance_multiplier,maturity_fee_kobo,incentive_title,payout_kobo,bonus_awarded,chain_index,weeks_paid,status,next_due_at,created_at').eq('member_id', user.id).order('created_at'),
@@ -95,6 +97,7 @@ export default function App() {
       supabase.from('notifications').select('id,kind,title,body,data,read_at,created_at').eq('member_id', user.id).order('created_at', { ascending: false }).limit(50),
       supabase.rpc('get_my_chain'),
       supabase.rpc('get_legal_info'),
+      supabase.rpc('get_my_wallet_expiry'),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { setLoadErr('We could not load your account. Check your connection and try again.'); return; }
@@ -103,6 +106,7 @@ export default function App() {
     setPkgs((k.data ?? []) as Pkg[]); setLedger((l.data ?? []) as LedgerRow[]); setWds((wd.data ?? []) as WdRow[]); setDva((d.data ?? null) as Dva | null); setKyc((kc.data ?? null) as Kyc | null);
     setPayouts((po.data ?? []) as PayoutAcct[]); setNotes((nt.data ?? []) as NoteRow[]);
     setChain(ch.error ? null : (ch.data as Chain)); // the chain is extra information: if it fails, the rest of the app still loads
+    setExpiry(ex.error ? null : (ex.data as Expiry)); // extra information (needs SQL 21): if it is missing, the rest of the app still loads
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
     setLoaded(true);
   }, [supabase]);
@@ -115,14 +119,28 @@ export default function App() {
     return () => { document.removeEventListener('visibilitychange', refresh); clearInterval(t); };
   }, [load]);
 
+  // My own photo. The bucket is private, so we ask for a signed link; if that fails (or the image will not
+  // load from it) we download the file directly and show it from memory, so the member always sees their photo.
   useEffect(() => {
     const path = profile?.avatar_path;
     if (!path) { setAvatarUrl(''); return; }
-    let live = true;
-    const sign = () => supabase.storage.from('avatars').createSignedUrl(path, 3600).then(({ data }) => { if (live) setAvatarUrl(data?.signedUrl ?? ''); });
+    let live = true; let blobUrl = '';
+    const fromDownload = async () => {
+      const dl = await supabase.storage.from('avatars').download(path);
+      if (!live || dl.error || !dl.data) return;
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(dl.data); setAvatarUrl(blobUrl);
+    };
+    const sign = async () => {
+      if (avatarDl) { await fromDownload(); return; }
+      const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 3600);
+      if (!live) return;
+      if (data?.signedUrl && !error) setAvatarUrl(data.signedUrl); else await fromDownload();
+    };
     sign(); const t = setInterval(sign, 50 * 60_000);
-    return () => { live = false; clearInterval(t); };
-  }, [supabase, profile?.avatar_path]);
+    return () => { live = false; clearInterval(t); if (blobUrl) URL.revokeObjectURL(blobUrl); };
+  }, [supabase, profile?.avatar_path, avatarDl]);
+  const onAvatarError = () => { if (!avatarDl) setAvatarDl(true); };
 
   // Photos of the people in my chain (private bucket; the database allows a referrer to read their referrals' photos).
   const refKey = useMemo(() => Array.from(new Set([...(chain?.referrals ?? []).map(r => r.avatar_path), ...(chain?.investments ?? []).flatMap(i => i.children.map(c => c.owner_avatar_path))].filter((x): x is string => !!x))).sort().join('|'), [chain]);
@@ -177,6 +195,7 @@ export default function App() {
   const tabOn = (k: View) => view === k || (view === 'slot' && k === 'savings');
   const fundNow = () => { go('wallet'); };
 
+  const expirySoon = !!expiry?.expires_at && balance > 0 && new Date(expiry.expires_at).getTime() - Date.now() <= 14 * 86_400_000;
   const profileComplete = !!profile?.full_name?.trim() && !!profile?.phone && !!kyc && kyc.status !== 'rejected';
   function openCreate() { if (!profileComplete) { setModal('gate'); return; } setPick(pkgs[0]?.id ?? ''); setSlotName(''); setModal('create'); }
   function createSlot() {
@@ -285,6 +304,7 @@ export default function App() {
     }, 'Profile photo removed.');
   }
   async function signOut() { await supabase.auth.signOut(); window.location.assign('/login'); }
+  const viewMyPhoto = () => { if (!avatarUrl) return; setPhoto({ url: avatarUrl, name: 'Your profile photo' }); setModal('photo'); };
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => say('Copied.'), () => say('Could not copy.'));
 
   const unread = notes.filter(n => !n.read_at).length;
@@ -342,19 +362,21 @@ export default function App() {
 
   return <div className="shell">
     <aside className={`side ${drawer ? 'open' : ''}`}>
-      <div className="brand"><img src="/logo-mark.png" alt="Hifreety" className="logo" /><div className="brand-text"><b>Hifreety</b><small>INVESTMENTS</small></div><button className="x" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={24} /></button></div>
+      <div className="brand"><img src="/logo-mark.png" alt="Hifreety" className="logo" /><div className="brand-text"><b>Hifreety</b><small>EMPOWERMENT</small></div><button className="x" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={24} /></button></div>
       <nav>
         <div className="group desk">MAIN</div>
         {TABS.map(([k, l, I]) => <button key={k} className={`nav ${tabOn(k) ? 'on' : ''} desk`} onClick={() => go(k)}><I size={22} />{l}</button>)}
         <div className="group">MORE</div>
         {MORE.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''}`} onClick={() => go(k)}><I size={22} /><span className="grow">{l}</span><ChevronRight size={18} className="chev" /></button>)}
       </nav>
-      <div className="side-foot">{isAdmin && <a className="nav" href="/admin"><Settings size={22} />Admin console</a>}<button className="nav" onClick={signOut}><LogOut size={22} />Sign out</button></div>
+      <div className="side-foot">
+        <button className="side-user" onClick={openProfile} aria-label="Open your profile"><span className="avatar sm">{avatarUrl ? <img src={avatarUrl} alt="" onError={onAvatarError} /> : initials}</span><span className="grow"><b>{profile?.full_name || 'Your profile'}</b><small>{email}</small></span></button>
+        {isAdmin && <a className="nav" href="/admin"><Settings size={22} />Admin console</a>}<button className="nav" onClick={signOut}><LogOut size={22} />Sign out</button></div>
     </aside>
     {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
     <main className="main">
       <header className="top"><img src="/logo-mark.png" alt="" className="top-logo" /><h1>{TITLES[view]}</h1>
-        <button className={`icon bell${ring ? ' ring' : ''}`} aria-label="Notifications" onClick={() => go('notifications')}><Bell size={26} />{unread > 0 && <em key={unread} className="badge pin pop">{unread}</em>}</button><button className="avatar" aria-label="Profile" onClick={openProfile}>{avatarUrl ? <img src={avatarUrl} alt="" /> : initials}</button></header>
+        <button className={`icon bell${ring ? ' ring' : ''}`} aria-label="Notifications" onClick={() => go('notifications')}><Bell size={26} />{unread > 0 && <em key={unread} className="badge pin pop">{unread}</em>}</button><button className="avatar" aria-label="Profile" onClick={openProfile}>{avatarUrl ? <img src={avatarUrl} alt="" onError={onAvatarError} /> : initials}</button></header>
       <div className="content">
         {loadErr && <div className="banner" role="alert"><AlertCircle size={20} />{loadErr}<button className="btn light" onClick={load}>Retry</button></div>}
         <div key={view} className="view">
@@ -371,13 +393,16 @@ export default function App() {
         {view === 'savings' && <><button className="btn ok wide" onClick={openCreate}><Plus size={20} /> New investment</button><StandingBanner chain={chain} onOpen={() => go('chain')} />{slots.length > 0 && <div className="legend" aria-label="Colour key"><span><i className="c-active" />Active</span><span><i className="c-matured" />Due</span><span><i className="c-cleared" />Cleared</span><span><i className="c-defaulted" />Default</span></div>}{ClearAll()}{slots.length ? slots.map(s => SlotCard({ s })) : <p className="empty">You have no investments yet.</p>}{wds.length > 0 && <section><h2>Withdrawal requests</h2><div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span>{w.status === 'pending' && <button className="link" disabled={busy} onClick={() => askCancel(w)}>Cancel</button>}</div>)}</div></section>}</>}
         {view === 'wallet' && <><div className="balance"><span>Available balance</span><b>{naira(shownBal)}</b></div>
           <ShortfallBanner f={forecast} balance={balance} naira={naira} weekday={iso => lagos(iso, { weekday: 'long' })} onFund={() => document.getElementById('funding')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          <div className={`expiry${expirySoon ? ' soon' : ''}`}><Hourglass size={22} aria-hidden="true" /><div><b>{expirySoon ? `Your balance clears on ${shortDate(expiry!.expires_at!)}` : `Inactive wallets clear after ${WALLET_INACTIVITY_DAYS} days`}</b><p>{expiry?.expires_at && balance > 0 ? `If there is no funding or payment before ${shortDate(expiry.expires_at)}, the ${naira(balance)} in your wallet will be cleared. ` : `If your wallet has no funding and no payment for ${WALLET_INACTIVITY_DAYS} days, its balance is cleared. `}Funding your wallet or making any payment, manual or automatic, starts a fresh {WALLET_INACTIVITY_DAYS} days.</p></div></div>
           <div className="card" id="funding"><div className="info"><b>Bank transfer funding</b></div>{FundingBox()}<div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is an investment ledger, not a bank account, and it only receives money from your bank. Your payouts are paid straight to your bank account, never into this wallet. Every payment is logged with a reference you can see under Activity. If your bank debited you but your wallet was not credited, contact support with your transfer details and we will trace it.</p></div></div></div></>}
         {view === 'activity' && <ActivityList rows={ledger} Item={TxRow} kindLabel={k => KIND[k] ?? k} when={iso => lagos(iso, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })} limit={100} />}
         {view === 'notifications' && (notes.length ? <>{unread > 0 && <button className="link end" onClick={() => markRead()}>Mark all as read</button>}<div className="card">{notes.map(n => <button className={`note ${n.read_at ? '' : 'new'}`} key={n.id} onClick={() => openNote(n)}><div className="grow"><b>{n.title}</b><p>{n.body}</p></div><small>{ago(n.created_at)}</small></button>)}</div></> : <p className="empty">You’re all caught up.</p>)}
-        {view === 'packages' && <>{pkgs.length ? pkgs.map(p => <div className="card pkg" key={p.id}><b>{p.name}</b>{p.description && <p>{p.description}</p>}{planRows(p, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{p.incentive_details && <small>{p.incentive_details}</small>}<small>Default clearance: {p.default_clearance_multiplier}× {TERMS.thrift.toLowerCase()}</small>{p.maturity_terms && <small>{p.maturity_terms}</small>}</div>) : <p className="empty">No plans are available right now.</p>}<div className="card"><div className="info"><b>How it works</b></div>{STEPS.map(([a, c], i) => <div className="info" key={a}><b>{i + 1}. {a}</b><p>{c}</p></div>)}</div>{Info({ rows: [['When we deduct', `Your ${TERMS.thrift} is debited every Saturday at 12:00 am (Lagos time) from your wallet.`], ['If your wallet is short', `That investment is marked as defaulted. You clear a default by paying double the missed ${TERMS.thrift}, one at a time or all at once.`], ['When your money arrives', PAYOUT_NOTICE]] })}<button className="link" onClick={() => go('terms')}>Read the full Terms &amp; conditions</button></>}
+        {view === 'packages' && <>{pkgs.length ? pkgs.map(p => <div className="card pkg" key={p.id}><b>{p.name}</b>{p.description && <p>{p.description}</p>}{planRows(p, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{p.incentive_details && <small>{p.incentive_details}</small>}<small>Default clearance: {p.default_clearance_multiplier}× {TERMS.thrift.toLowerCase()}</small>{p.maturity_terms && <small>{p.maturity_terms}</small>}</div>) : <p className="empty">No plans are available right now.</p>}<div className="card"><div className="info"><b>How it works</b></div>{STEPS.map(([a, c], i) => <div className="info" key={a}><b>{i + 1}. {a}</b><p>{c}</p></div>)}</div>{Info({ rows: [['When we deduct', `Your ${TERMS.thrift} is debited every Saturday at 12:00 am (Lagos time) from your wallet.`], ['What is taken automatically', `Only your ${TERMS.thrift}. Everything else (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, in the app.`], ['If your wallet is short', `We take each ${TERMS.thrift} in full, oldest investment first, never in part. The first investment your wallet cannot cover in full, and any newer ones, are marked as defaulted. You clear a default by paying double the missed ${TERMS.thrift}, one at a time or all at once.`], ['Inactive wallets', `If your wallet has no funding and no payment for ${WALLET_INACTIVITY_DAYS} days, its balance is cleared. Any funding or payment starts a fresh ${WALLET_INACTIVITY_DAYS} days.`], ['When your money arrives', PAYOUT_NOTICE]] })}<button className="link" onClick={() => go('terms')}>Read the full Terms &amp; conditions</button></>}
         {view === 'profile' && <>
-          <div className="card photo"><button className="avatar big" aria-label="Change photo" disabled={busy} onClick={() => photoInput.current?.click()}>{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" /> : initials}</button>
-            <div className="grow"><b>Profile photo</b><small>JPG, PNG or WebP</small><div className="photo-actions"><button className="link" disabled={busy} onClick={() => photoInput.current?.click()}>{profile?.avatar_path ? 'Change photo' : 'Add photo'}</button>{profile?.avatar_path && <button className="link neg" disabled={busy} onClick={removePhoto}>Remove</button>}</div></div>
+          <div className="card photo">
+            <button className={`avatar big${avatarUrl ? ' viewable' : ''}`} aria-label={avatarUrl ? 'View your photo' : 'Add a photo'} disabled={busy} onClick={() => (avatarUrl ? viewMyPhoto() : photoInput.current?.click())}>{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" onError={onAvatarError} /> : initials}</button>
+            <div className="grow"><b>{profile?.full_name || 'Your profile'}</b><small>{profile?.avatar_path ? (avatarUrl ? 'Tap your photo to view it full size' : 'Loading your photo…') : 'Add a photo so people in your chain can recognise you'}</small>
+              <div className="photo-actions">{avatarUrl && <button className="link" onClick={viewMyPhoto}><Eye size={16} aria-hidden="true" /> View photo</button>}<button className="link" disabled={busy} onClick={() => photoInput.current?.click()}><Camera size={16} aria-hidden="true" /> {profile?.avatar_path ? 'Change' : 'Add photo'}</button>{profile?.avatar_path && <button className="link neg" disabled={busy} onClick={removePhoto}>Remove</button>}</div></div>
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onPhoto} /></div>
           <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone number</label><input id="pp" className="field" inputMode="tel" autoComplete="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><small className="fine">Each phone number can belong to one account. You can use it to sign in.</small><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button></div>
           <div className="card"><div className="row"><div className="grow"><b>Bank Verification Number (BVN)</b>{kyc && <small>Ending {kyc.bvn_last4}</small>}</div>{kyc && <span className={`status ${kyc.status}`}>{kyc.status}</span>}</div>
