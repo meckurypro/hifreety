@@ -23,7 +23,7 @@ export async function middleware(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const path = req.nextUrl.pathname;
 
-  if (!user && !path.startsWith('/login') && !path.startsWith('/auth/') && path !== '/api/auth/login') {
+  if (!user && !path.startsWith('/login') && !path.startsWith('/auth/') && path !== '/terms' && path !== '/api/auth/login') {
     if (path.startsWith('/api/')) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     const to = req.nextUrl.clone(); to.pathname = '/login'; to.search = '';
     return NextResponse.redirect(to);

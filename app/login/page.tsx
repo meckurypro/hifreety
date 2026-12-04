@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizePhone } from '@/lib/phone';
+import { TERMS_VERSION } from '@/lib/legal';
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [ref, setRef] = useState('');
   const [show, setShow] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [sentTo, setSentTo] = useState('');      // when set, show the "check your email" page
   const [wait, setWait] = useState(0);           // resend cooldown (seconds)
@@ -45,6 +47,7 @@ export default function Login() {
       if (name.trim().length < 2) return setErr('Please enter your full name.');
       if (!normalizePhone(phone)) return setErr('Please enter a valid phone number, for example 08012345678.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
+      if (!agree) return setErr('Please tick the box to accept the Terms and Conditions.');
     }
     setBusy(true);
     const supabase = createClient();
@@ -74,7 +77,7 @@ export default function Login() {
         }
         const { data, error } = await supabase.auth.signUp({
           email: mail, password,
-          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), ...(code ? { referral_code: code } : {}) } },
+          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(code ? { referral_code: code } : {}) } },
         });
         if (error) return setErr(/database error/i.test(error.message) ? 'That phone number is already registered. Sign in instead, or use a different number.' : 'We could not create your account. Please check your details and try again.');
         if (data.session) { window.location.assign('/'); return; }
@@ -130,6 +133,7 @@ export default function Login() {
       {mode !== 'reset' && <>      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'in' && <button type="button" className="link forgot" onClick={() => { setMode('reset'); setErr(''); }}>Forgot your password?</button>}
       {mode === 'up' && <small className="fine">At least 8 characters. We will email you a link to confirm your account.</small>}
+      {mode === 'up' && <label className="agree" htmlFor="ag"><input id="ag" type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I have read and accept the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label>}
       {err && <p className="auth-err" role="alert"><AlertCircle size={20} /> {err}</p>}
       <button className="btn ok wide" disabled={busy || !email || (mode !== 'reset' && !password)}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'} <ArrowRight size={18} /></button>
       <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'up' ? 'in' : mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'New here? Create an account' : mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}</button>

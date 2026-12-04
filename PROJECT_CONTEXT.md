@@ -257,3 +257,11 @@ Member-facing words live in `lib/terms.ts`: Activation Fee (registration), Weekl
 - The clearance confirmation warns the member before they forfeit the bonus; they can wait and clear later.
 - Status colours: Active green, Due amber, Cleared blue, Default red (`globals.css`, `s-*` classes on slot cards).
 - Assumptions to confirm with the business: "without default" means not currently in default (a cleared default counts as clean); incentives are treated as part of the reward that needs a child in good standing (no incentive tracking is built).
+
+## Terms & Conditions (4 December 2026)
+
+- **Where**: text lives in `lib/legal.ts` (`SECTIONS`, `SUMMARY`, `TERMS_VERSION`, `LEGAL`). Rendered by `components/TermsDocument.tsx` on the public page `/terms` (allowed without a session in `middleware.ts`) and in the app under More → Terms & conditions (this one also shows every published plan's live figures). Linked from Plans & rules and the create-investment modal.
+- **Consent**: sign-up has a required checkbox; `terms_version` and `terms_accepted_at` are saved in the user's auth metadata (no database change). Not enforced for accounts created before this change.
+- **No figures in the text.** Rules only. Fees, weeks, bonus and payout come from `savings_packages`. When a rule in the database functions changes, update `lib/legal.ts` and bump `TERMS_VERSION`.
+- **Fill in before launch** (`LEGAL` in `lib/legal.ts`): registered entity name, CAC number, address, support email/phone, and a one-sentence regulatory status. Empty values are left out of the page.
+- **Rules written as business decisions that the owner has not yet explicitly confirmed** (each marked `CONFIRM` in `lib/legal.ts`): Activation Fee not refunded; no other charge for a default; no early withdrawal or cancellation; incentives follow the same condition as the Cash Bonus; funded-by-mistake handling; death/next-of-kin handling; Lagos courts. Also not built: a maximum default period, and any suspension or termination fee (deliberately not invented).
