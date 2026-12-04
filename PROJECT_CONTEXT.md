@@ -222,3 +222,12 @@ Implementation decisions currently encoded (all provisional where noted):
 - Paystack webhook signature and payment verification must happen in the server route before the service-role-only top-up RPC is called.
 
 The SQL pack is a first implementation draft. It has not been executed against the client's Supabase project or independently penetration-tested. Run on a disposable Supabase project first, inspect the cron timezone/run history, and test concurrency, duplicate webhooks, ledger immutability and all failure paths before production.
+
+## Vocabulary and plan figures (December 2026)
+
+Member-facing words live in `lib/terms.ts`: Activation Fee (registration), Weekly Thrift, Cash Bonus, Due (maturity), Clearance Fee, Incentives, Total Payout. Say "investment", not "savings", in the UI. Figures are never hard-coded: they come from `savings_packages`.
+
+- Total Payout = weekly thrift x weeks + cash bonus, computed by a database trigger (`derive_package_payout`), so it can never disagree with its parts.
+- 6 Months Plan: 25 weeks, thrift 2,600, activation 3,500, clearance 3,000, cash bonus 35,000, Total Payout 100,000. No incentives.
+- 1 Year Plan: 50 weeks, thrift 1,800, activation 3,500, clearance 5,000, cash bonus 50,000, incentives (foodstuff/farm produce). Stored as a draft: 50 x 1,800 + 50,000 = 140,000, but the brief said 150,000. Confirm which figure is wrong before publishing.
+- Opening an investment debits the activation fee and the first weekly thrift together.

@@ -3,11 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { bankName } from '@/lib/banks';
+import { TERMS, planRows } from '@/lib/terms';
 
-type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; is_published: boolean };
+type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; registration_fee_kobo: number; bonus_kobo: number; incentive_title: string | null; incentive_details: string | null; is_published: boolean };
 type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string };
 type Audit = { id: string; action: string; target_type: string | null; created_at: string };
-type Form = { id?: string; name: string; description: string; weekly: string; weeks: string; maturity: string; fee: string; mult: string; terms: string };
+type Form = { id?: string; name: string; description: string; weekly: string; weeks: string; bonus: string; reg: string; fee: string; mult: string; incentive: string; incentiveDetails: string; terms: string };
 type Member = { id: string; full_name: string; phone: string | null; role: string };
 type Kyc = { member_id: string; bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
 type KAct = { m: Member; to: 'verified' | 'rejected' };
@@ -16,7 +17,7 @@ type Act = { wd: Wd; to: 'approved' | 'processing' | 'paid' | 'rejected' };
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const toKobo = (v: string) => { const n = Number(v.replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-const empty: Form = { name: '', description: '', weekly: '', weeks: '', maturity: '', fee: '0', mult: '2', terms: '' };
+const empty: Form = { name: '', description: '', weekly: '', weeks: '', bonus: '0', reg: '0', fee: '0', mult: '2', incentive: '', incentiveDetails: '', terms: '' };
 const NEXT: Record<Wd['status'], Act['to'][]> = { pending: ['approved', 'rejected'], approved: ['processing', 'rejected'], processing: ['paid', 'rejected'], paid: [], rejected: [], cancelled: [] };
 const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark processing', paid: 'Mark paid', rejected: 'Reject' };
 
@@ -36,7 +37,7 @@ export default function Admin() {
 
   const load = useCallback(async () => {
     const [p, w, a, mb, kc, me] = await Promise.all([
-      supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,is_published').order('created_at', { ascending: false }),
+      supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,registration_fee_kobo,bonus_kobo,incentive_title,incentive_details,is_published').order('display_order').order('created_at', { ascending: false }),
       supabase.from('withdrawal_requests').select('id,member_id,slot_id,amount_kobo,bank_code,account_number,account_name,status,provider_reference,review_note,created_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('admin_audit_log').select('id,action,target_type,created_at').order('created_at', { ascending: false }).limit(50),
       supabase.from('profiles').select('id,full_name,phone,role').order('created_at', { ascending: false }).limit(500),
@@ -61,20 +62,20 @@ export default function Admin() {
     catch { say('Network problem. Please try again.'); return false; } finally { setBusy(false); }
   }
 
-  function edit(p: Pkg) { setForm({ id: p.id, name: p.name, description: p.description, weekly: String(p.weekly_amount_kobo / 100), weeks: String(p.duration_weeks), maturity: String(p.fixed_maturity_amount_kobo / 100), fee: String(p.maturity_fee_kobo / 100), mult: String(p.default_clearance_multiplier), terms: p.maturity_terms }); }
+  function edit(p: Pkg) { setForm({ id: p.id, name: p.name, description: p.description, weekly: String(p.weekly_amount_kobo / 100), weeks: String(p.duration_weeks), bonus: String(p.bonus_kobo / 100), reg: String(p.registration_fee_kobo / 100), fee: String(p.maturity_fee_kobo / 100), mult: String(p.default_clearance_multiplier), incentive: p.incentive_title ?? '', incentiveDetails: p.incentive_details ?? '', terms: p.maturity_terms }); }
   async function savePkg() {
     if (!form) return;
-    const weekly = toKobo(form.weekly), maturity = toKobo(form.maturity), fee = toKobo(form.fee), weeks = Number(form.weeks), mult = Number(form.mult);
-    if (!form.name.trim()) return say('Enter a package name.');
-    if (!(weekly > 0)) return say('Weekly amount must be more than zero.');
+    const weekly = toKobo(form.weekly), bonus = toKobo(form.bonus), reg = toKobo(form.reg), fee = toKobo(form.fee), weeks = Number(form.weeks), mult = Number(form.mult);
+    if (!form.name.trim()) return say('Enter a plan name.');
+    if (!(weekly > 0)) return say('Weekly thrift must be more than zero.');
     if (!Number.isInteger(weeks) || weeks < 1) return say('Weeks must be a whole number, 1 or more.');
-    if (Number.isNaN(maturity) || Number.isNaN(fee)) return say('Check the maturity amount and fee.');
+    if (Number.isNaN(bonus) || Number.isNaN(reg) || Number.isNaN(fee)) return say('Check the cash bonus, activation fee and clearance fee.');
     if (!(mult > 0)) return say('Default multiplier must be more than zero.');
-    const row = { name: form.name.trim(), description: form.description.trim(), weekly_amount_kobo: weekly, duration_weeks: weeks, fixed_maturity_amount_kobo: maturity, maturity_fee_kobo: fee, default_clearance_multiplier: mult, maturity_terms: form.terms.trim() };
-    const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Package saved. Existing slots keep their original terms.' : 'Package created as a draft. Publish it when ready.');
+    const row = { name: form.name.trim(), description: form.description.trim(), weekly_amount_kobo: weekly, duration_weeks: weeks, bonus_kobo: bonus, registration_fee_kobo: reg, maturity_fee_kobo: fee, incentive_title: form.incentive.trim() || null, incentive_details: form.incentive.trim() ? form.incentiveDetails.trim() || null : null, default_clearance_multiplier: mult, maturity_terms: form.terms.trim() };
+    const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Plan saved. Existing investments keep their original terms.' : 'Plan created as a draft. Publish it when ready.');
     if (ok) setForm(null);
   }
-  const togglePkg = (p: Pkg) => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: !p.is_published }), p.is_published ? 'Package hidden from members.' : 'Package is live for members.');
+  const togglePkg = (p: Pkg) => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: !p.is_published }), p.is_published ? 'Plan hidden from members.' : 'Plan is live for members.');
 
   function openAct(a: Act) { setAct(a); setNote(''); setRef(''); }
   async function submitAct() {
@@ -114,12 +115,13 @@ export default function Admin() {
     </div>
 
     {tab === 'packages' && <>
-      <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New package</button>
-      {pkgs.length === 0 && <p className="empty">No packages yet. Members cannot start a slot until one is published.</p>}
+      <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New plan</button>
+      {pkgs.length === 0 && <p className="empty">No plans yet. Members cannot start an investment until one is published.</p>}
       {pkgs.map(p => <div className="card pkg" key={p.id}>
         <div className="row"><div className="grow"><b>{p.name}</b><small>{naira(p.weekly_amount_kobo)} a week for {p.duration_weeks} weeks</small></div><span className={`status ${p.is_published ? 'published' : 'draft'}`}>{p.is_published ? 'Live' : 'Draft'}</span></div>
-        <p>Maturity <b>{naira(p.fixed_maturity_amount_kobo)}</b> · Fee <b>{naira(p.maturity_fee_kobo)}</b> · Default clearance <b>{p.default_clearance_multiplier}×</b></p>
-        {!p.maturity_terms && <small className="neg">Maturity terms missing. Add them before publishing.</small>}
+        {planRows(p, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}
+        <small>Default clearance {p.default_clearance_multiplier}×</small>
+        {!p.maturity_terms && <small className="neg">Terms missing. Add them before publishing.</small>}
         <div className="ad-actions"><button className="btn ghost" onClick={() => edit(p)}>Edit</button><button className={`btn ${p.is_published ? 'warn' : 'ok'}`} disabled={busy} onClick={() => togglePkg(p)}>{p.is_published ? 'Unpublish' : 'Publish'}</button></div>
       </div>)}
     </>}
@@ -151,16 +153,20 @@ export default function Admin() {
 
     {form && <div className="backdrop" onClick={() => !busy && setForm(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
       <button className="x show" aria-label="Close" onClick={() => setForm(null)}><X size={24} /></button>
-      <h2>{form.id ? 'Edit package' : 'New package'}</h2>
-      {form.id && <p>Changes apply to new slots only. Existing slots keep the terms they started with.</p>}
+      <h2>{form.id ? 'Edit plan' : 'New plan'}</h2>
+      {form.id && <p>Changes apply to new investments only. Existing investments keep the terms they started with.</p>}
       <label htmlFor="pk1">Name</label><input id="pk1" className="field" maxLength={80} value={form.name} onChange={set('name')} />
       <label htmlFor="pk2">Description (optional)</label><input id="pk2" className="field" maxLength={1000} value={form.description} onChange={set('description')} />
-      <label htmlFor="pk3">Weekly amount (₦)</label><input id="pk3" className="field" inputMode="decimal" value={form.weekly} onChange={set('weekly')} />
+      <label htmlFor="pk3">Weekly thrift (₦)</label><input id="pk3" className="field" inputMode="decimal" value={form.weekly} onChange={set('weekly')} />
       <label htmlFor="pk4">Number of weeks</label><input id="pk4" className="field" inputMode="numeric" value={form.weeks} onChange={set('weeks')} />
-      <label htmlFor="pk5">Fixed maturity amount (₦)</label><input id="pk5" className="field" inputMode="decimal" value={form.maturity} onChange={set('maturity')} />
-      <label htmlFor="pk6">Maturity clearance fee (₦)</label><input id="pk6" className="field" inputMode="decimal" value={form.fee} onChange={set('fee')} />
-      <label htmlFor="pk7">Default clearance multiplier (× weekly)</label><input id="pk7" className="field" inputMode="decimal" value={form.mult} onChange={set('mult')} />
-      <label htmlFor="pk8">Maturity terms shown to members</label><textarea id="pk8" className="field ad-area" maxLength={4000} value={form.terms} onChange={set('terms')} />
+      <label htmlFor="pk5">Cash bonus (₦)</label><input id="pk5" className="field" inputMode="decimal" value={form.bonus} onChange={set('bonus')} />
+      {(() => { const w = toKobo(form.weekly), n = Number(form.weeks), b = toKobo(form.bonus); return <small className="fine">{TERMS.total}: <b>{w > 0 && Number.isInteger(n) && n > 0 && !Number.isNaN(b) ? naira(w * n + b) : '—'}</b> (weekly thrift × weeks + cash bonus). Calculated automatically.</small>; })()}
+      <label htmlFor="pk6">Activation fee (₦)</label><input id="pk6" className="field" inputMode="decimal" value={form.reg} onChange={set('reg')} />
+      <label htmlFor="pk7">Clearance fee (₦)</label><input id="pk7" className="field" inputMode="decimal" value={form.fee} onChange={set('fee')} />
+      <label htmlFor="pk8">Default clearance multiplier (× weekly thrift)</label><input id="pk8" className="field" inputMode="decimal" value={form.mult} onChange={set('mult')} />
+      <label htmlFor="pk9">Incentives (optional, e.g. foodstuff and farm produce)</label><input id="pk9" className="field" maxLength={80} value={form.incentive} onChange={set('incentive')} />
+      {form.incentive.trim() && <><label htmlFor="pk10">Incentives details (optional)</label><input id="pk10" className="field" maxLength={1000} value={form.incentiveDetails} onChange={set('incentiveDetails')} /></>}
+      <label htmlFor="pk11">Terms shown to members</label><textarea id="pk11" className="field ad-area" maxLength={4000} value={form.terms} onChange={set('terms')} />
       <button className="btn ok wide" disabled={busy} onClick={savePkg}>Save package <ArrowRight size={18} /></button>
     </div></div>}
 
