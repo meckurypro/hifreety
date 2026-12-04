@@ -20,6 +20,7 @@ import { useCountUp } from '@/lib/useCountUp';
 import ChainView, { StandingBadge, StandingBanner, BonusLine, type SlotInfo } from '@/components/ChainView';
 import type { Chain } from '@/lib/standing';
 import TermsDocument from '@/components/TermsDocument';
+import { normalizeLegal, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 
 type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin' };
 type Kyc = { bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
@@ -71,6 +72,7 @@ export default function App() {
   const [slotId, setSlotId] = useState('');
   const [notes, setNotes] = useState<NoteRow[]>([]); const [ring, setRing] = useState(false);
   const [chain, setChain] = useState<Chain | null>(null); const [refAvatars, setRefAvatars] = useState<Record<string, string>>({}); const [photo, setPhoto] = useState<{ url: string; name: string } | null>(null);
+  const [legal, setLegal] = useState<LegalInfo>(EMPTY_LEGAL);
   const shownBal = useCountUp(balance);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -80,7 +82,7 @@ export default function App() {
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.assign('/login'); return; }
-    const [p, w, s, k, l, wd, d, kc, po, nt, ch] = await Promise.all([
+    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
       supabase.from('savings_slots').select('id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,default_clearance_multiplier,maturity_fee_kobo,incentive_title,payout_kobo,bonus_awarded,chain_index,weeks_paid,status,next_due_at,created_at').eq('member_id', user.id).order('created_at'),
@@ -92,6 +94,7 @@ export default function App() {
       supabase.from('payout_accounts').select('id,bank_code,bank_name,account_number,account_name,name_matches_profile,is_default,created_at').eq('member_id', user.id).order('is_default', { ascending: false }).order('created_at'),
       supabase.from('notifications').select('id,kind,title,body,data,read_at,created_at').eq('member_id', user.id).order('created_at', { ascending: false }).limit(50),
       supabase.rpc('get_my_chain'),
+      supabase.rpc('get_legal_info'),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { setLoadErr('We could not load your account. Check your connection and try again.'); return; }
@@ -100,6 +103,7 @@ export default function App() {
     setPkgs((k.data ?? []) as Pkg[]); setLedger((l.data ?? []) as LedgerRow[]); setWds((wd.data ?? []) as WdRow[]); setDva((d.data ?? null) as Dva | null); setKyc((kc.data ?? null) as Kyc | null);
     setPayouts((po.data ?? []) as PayoutAcct[]); setNotes((nt.data ?? []) as NoteRow[]);
     setChain(ch.error ? null : (ch.data as Chain)); // the chain is extra information: if it fails, the rest of the app still loads
+    if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
     setLoaded(true);
   }, [supabase]);
 
@@ -391,8 +395,8 @@ export default function App() {
           const st = step(cur);
           return <SlotDetail supabase={supabase} slotId={cur.id} memberId={profile!.id} status={label(cur)} cta={st.text ? { text: st.text, tone: st.tone, run: st.run } : null} hint={st.hint} naira={naira} version={`${cur.weeks_paid}:${cur.status}:${wds.length}`} chainInv={invOf(cur.id)} onBack={() => go('savings')} />;
         })()}
-        {view === 'terms' && <TermsDocument plans={pkgs} naira={naira} />}
-        {view === 'support' && <>{Info({ rows: [['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules.']] })}</>}
+        {view === 'terms' && <TermsDocument plans={pkgs} naira={naira} info={legal} />}
+        {view === 'support' && <>{Info({ rows: [['Contact support', [legal.supportPhone, legal.supportEmail, legal.address].filter(Boolean).join(' · ') || 'Contact details have not been added yet.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules, and in full under Terms & conditions.']] })}</>}
         </div>
       </div>
     </main>

@@ -1,15 +1,16 @@
 // Renders the Terms & Conditions. Used by the public /terms page and the in-app screen.
 // No hooks and no data fetching: pass `plans` to also show every published plan's live figures.
-import { SECTIONS, SUMMARY, TERMS_EFFECTIVE, TERMS_VERSION, LEGAL } from '@/lib/legal';
+import { buildSections, SUMMARY, TERMS_EFFECTIVE, TERMS_VERSION, BRAND, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 import { TERMS, planRows, type PlanFigures } from '@/lib/terms';
 
 type Plan = PlanFigures & { id: string; name: string; default_clearance_multiplier: number };
 
-export default function TermsDocument({ plans, naira }: { plans?: Plan[]; naira?: (kobo: number) => string }) {
+export default function TermsDocument({ plans, naira, info = EMPTY_LEGAL }: { plans?: Plan[]; naira?: (kobo: number) => string; info?: LegalInfo }) {
+  const SECTIONS = buildSections(info);
   const showPlans = !!plans?.length && !!naira;
   return <article className="legal">
     <h1 className="legal-title">Terms &amp; Conditions</h1>
-    <p className="fine legal-meta">{LEGAL.entity || LEGAL.brand} · Effective {TERMS_EFFECTIVE} · Version {TERMS_VERSION}</p>
+    <p className="fine legal-meta">{info.entity || BRAND} · Effective {TERMS_EFFECTIVE} · Version {TERMS_VERSION}</p>
 
     <div className="card legal-short">
       <b>The short version</b>
@@ -36,12 +37,12 @@ export default function TermsDocument({ plans, naira }: { plans?: Plan[]; naira?
       {s.clauses.map((c, ci) => <p key={ci} className="legal-clause"><span className="legal-n">{si + 1}.{ci + 1}</span><span>{c.h && <b>{c.h} </b>}{c.t}</span></p>)}
     </section>)}
 
-    {(LEGAL.address || LEGAL.supportEmail || LEGAL.supportPhone || LEGAL.rcNumber) && <section className="legal-sec">
+    {(info.address || info.supportEmail || info.supportPhone || info.rcNumber) && <section className="legal-sec">
       <h2>Contact</h2>
-      {LEGAL.entity && <p className="legal-clause"><span>{LEGAL.entity}{LEGAL.rcNumber ? ` · RC ${LEGAL.rcNumber}` : ''}</span></p>}
-      {LEGAL.address && <p className="legal-clause"><span>{LEGAL.address}</span></p>}
-      {LEGAL.supportEmail && <p className="legal-clause"><span>{LEGAL.supportEmail}</span></p>}
-      {LEGAL.supportPhone && <p className="legal-clause"><span>{LEGAL.supportPhone}</span></p>}
+      {info.entity && <p className="legal-clause"><span>{info.entity}{info.rcNumber ? ` · RC ${info.rcNumber}` : ''}</span></p>}
+      {info.address && <p className="legal-clause"><span>{info.address}</span></p>}
+      {info.supportEmail && <p className="legal-clause"><span>{info.supportEmail}</span></p>}
+      {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}</span></p>}
     </section>}
 
     <p className="fine legal-end">By creating an account or starting an investment, you confirm that you have read, understood and accepted these Terms.</p>

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import Loader from '../loader';
 import { bankName } from '@/lib/banks';
 import { TERMS, planRows } from '@/lib/terms';
+import { EMPTY_LEGAL, normalizeLegal, type LegalInfo } from '@/lib/legal';
 
 type PayLog = { id: string; created_at: string; source: string; event_type: string | null; provider_reference: string | null; customer_code: string | null; member_id: string | null; amount_kobo: number | null; channel: string | null; signature_valid: boolean | null; outcome: string; detail: string | null };
 
@@ -38,6 +39,7 @@ export default function Admin() {
   const [form, setForm] = useState<Form | null>(null); const [act, setAct] = useState<Act | null>(null);
   const [note, setNote] = useState(''); const [ref, setRef] = useState('');
   const [maxBvn, setMaxBvn] = useState('3'); const [share, setShare] = useState<Record<string, number>>({});
+  const [legal, setLegal] = useState<LegalInfo>(EMPTY_LEGAL);
   const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
 
@@ -57,7 +59,8 @@ export default function Admin() {
     const prefs = [...new Set(plist.map(x => x.provider_reference).filter((x): x is string => !!x))];
     if (prefs.length) { const { data: cs } = await supabase.rpc('admin_payment_credit_status', { p_references: prefs }); setCredited(Object.fromEntries(((cs ?? []) as { provider_reference: string; credited: boolean }[]).map(c => [c.provider_reference, c.credited]))); }
     setPlog(plist);
-    const [lim, sh] = await Promise.all([supabase.from('system_settings').select('value').eq('key', 'max_accounts_per_bvn').maybeSingle(), supabase.rpc('admin_bvn_share_counts')]);
+    const [lim, sh, lg] = await Promise.all([supabase.from('system_settings').select('value').eq('key', 'max_accounts_per_bvn').maybeSingle(), supabase.rpc('admin_bvn_share_counts'), supabase.rpc('get_legal_info')]);
+    if (!lg.error) setLegal(normalizeLegal(lg.data));
     if (!lim.error && lim.data) setMaxBvn(String(lim.data.value));
     setShare(Object.fromEntries(((sh.data ?? []) as { member_id: string; shared_count: number }[]).map(x => [x.member_id, x.shared_count])));
     const ids = [...new Set([...wl.map(x => x.member_id), ...plist.map(x => x.member_id).filter((x): x is string => !!x)])];
@@ -100,6 +103,12 @@ export default function Admin() {
       await load();
     } catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
   }
+  async function saveLegal() {
+    const e = legal.supportEmail.trim();
+    if (e && !/^\S+@\S+\.\S+$/.test(e)) return say('Enter a valid support email address.');
+    await run(() => supabase.rpc('admin_set_legal_info', { p_info: legal }), 'Business details saved. They now show in the Terms & Conditions and Help screen.');
+  }
+  const setL = (k: keyof LegalInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setLegal(l => ({ ...l, [k]: e.target.value }));
   async function saveBvnLimit() {
     const v = Number(maxBvn);
     if (!Number.isInteger(v) || v < 1 || v > 20) return say('Enter a whole number from 1 to 20.');
@@ -205,7 +214,15 @@ export default function Admin() {
         <span className={`status ${x.outcome === 'credited' ? 'paid' : x.outcome === 'duplicate' || x.outcome === 'received' || x.outcome === 'ignored' ? 'cancelled' : 'rejected'}`}>{x.outcome.replace('_', ' ')}</span></div>)}</div> : <p className="empty">No payment activity recorded yet.</p>}
     </>}
 
-    {tab === 'settings' && <div className="card"><div className="info"><b>BVN reuse limit</b></div><p>The same BVN can be used on up to this many accounts. A member who goes over the limit is refused when they submit their BVN. Lowering it does not affect accounts that already exist.</p><label htmlFor="mb">Maximum accounts per BVN</label><input id="mb" className="field" inputMode="numeric" maxLength={2} value={maxBvn} onChange={e => setMaxBvn(e.target.value.replace(/\D/g, ''))} /><button className="btn ok wide" disabled={busy} onClick={saveBvnLimit}>Save limit <ArrowRight size={18} /></button></div>}
+    {tab === 'settings' && <><div className="card"><div className="info"><b>Business details</b></div><p>These appear in the Terms &amp; Conditions and on the Help screen, for members and for people who open the Terms before signing up. Anything you leave empty is simply left out. Your lawyer should confirm the regulatory status sentence.</p>
+      <label htmlFor="lg1">Registered business name</label><input id="lg1" className="field" maxLength={200} value={legal.entity} onChange={setL('entity')} />
+      <label htmlFor="lg2">CAC registration number</label><input id="lg2" className="field" maxLength={200} value={legal.rcNumber} onChange={setL('rcNumber')} />
+      <label htmlFor="lg3">Office address</label><textarea id="lg3" className="field ad-area" maxLength={600} value={legal.address} onChange={setL('address')} />
+      <label htmlFor="lg4">Support email</label><input id="lg4" className="field" type="email" maxLength={200} value={legal.supportEmail} onChange={setL('supportEmail')} />
+      <label htmlFor="lg5">Support phone / WhatsApp</label><input id="lg5" className="field" inputMode="tel" maxLength={200} value={legal.supportPhone} onChange={setL('supportPhone')} />
+      <label htmlFor="lg6">Regulatory status (one plain sentence)</label><textarea id="lg6" className="field ad-area" maxLength={600} value={legal.regulatoryStatus} onChange={setL('regulatoryStatus')} />
+      <button className="btn ok wide" disabled={busy} onClick={saveLegal}>Save business details <ArrowRight size={18} /></button></div>
+    <div className="card" style={{ marginTop: 14 }}><div className="info"><b>BVN reuse limit</b></div><p>The same BVN can be used on up to this many accounts. A member who goes over the limit is refused when they submit their BVN. Lowering it does not affect accounts that already exist.</p><label htmlFor="mb">Maximum accounts per BVN</label><input id="mb" className="field" inputMode="numeric" maxLength={2} value={maxBvn} onChange={e => setMaxBvn(e.target.value.replace(/\D/g, ''))} /><button className="btn ok wide" disabled={busy} onClick={saveBvnLimit}>Save limit <ArrowRight size={18} /></button></div></>}
 
     {tab === 'audit' && (audit.length ? <div className="card">{audit.map(a => <div className="row" key={a.id}><div className="grow"><b>{a.action.replace(/_/g, ' ')}</b><small>{a.target_type ?? 'system'} · {when(a.created_at)}</small></div></div>)}</div> : <p className="empty">No admin activity recorded yet.</p>)}
 
