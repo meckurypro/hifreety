@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/client';
 import { bankName } from '@/lib/banks';
 import { TERMS, planRows } from '@/lib/terms';
 
+type PayLog = { id: string; created_at: string; source: string; event_type: string | null; provider_reference: string | null; customer_code: string | null; member_id: string | null; amount_kobo: number | null; channel: string | null; signature_valid: boolean | null; outcome: string; detail: string | null };
+
 type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; registration_fee_kobo: number; bonus_kobo: number; incentive_title: string | null; incentive_details: string | null; is_published: boolean };
 type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string };
 type Audit = { id: string; action: string; target_type: string | null; created_at: string };
@@ -23,7 +25,8 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'payments' | 'audit'>('packages');
+  const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
   const [isSuper, setIsSuper] = useState(false); const [q, setQ] = useState('');
@@ -46,7 +49,12 @@ export default function Admin() {
     ]);
     if (p.error || w.error || a.error || mb.error || kc.error) { setErr('Could not load admin data. Check your connection and try again.'); return; }
     const wl = (w.data ?? []) as Wd[];
-    const ids = [...new Set(wl.map(x => x.member_id))];
+    const pl = await supabase.from('payment_log').select('id,created_at,source,event_type,provider_reference,customer_code,member_id,amount_kobo,channel,signature_valid,outcome,detail').order('created_at', { ascending: false }).limit(200);
+    const plist = (pl.data ?? []) as PayLog[];
+    const prefs = [...new Set(plist.map(x => x.provider_reference).filter((x): x is string => !!x))];
+    if (prefs.length) { const { data: cs } = await supabase.rpc('admin_payment_credit_status', { p_references: prefs }); setCredited(Object.fromEntries(((cs ?? []) as { provider_reference: string; credited: boolean }[]).map(c => [c.provider_reference, c.credited]))); }
+    setPlog(plist);
+    const ids = [...new Set([...wl.map(x => x.member_id), ...plist.map(x => x.member_id).filter((x): x is string => !!x)])];
     if (ids.length) {
       const { data: pr } = await supabase.from('profiles').select('id,full_name,phone').in('id', ids);
       setNames(Object.fromEntries((pr ?? []).map(x => [x.id, `${x.full_name || 'Unnamed'}${x.phone ? ' · ' + x.phone : ''}`])));
@@ -97,6 +105,13 @@ export default function Admin() {
     try { const { data, error } = await supabase.rpc('admin_reveal_bvn', { p_member_id: m.id }); if (error) say(error.message); else { setShown({ name: m.full_name || 'Member', bvn: String(data) }); await load(); } }
     catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
   }
+  async function payCall(body: object, done: (j: any) => string) {
+    if (busy) return; setBusy(true); setPayMsg('');
+    try { const r = await fetch('/api/admin/payments/reconcile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.outcome) setPayMsg(j.error || 'Something went wrong.'); else setPayMsg(done(j)); await load(); }
+    catch { setPayMsg('Network problem. Please try again.'); } finally { setBusy(false); }
+  }
+  const verifyRef = () => { if (!vref.trim()) return setPayMsg('Enter a Paystack reference.'); payCall({ reference: vref.trim() }, j => j.outcome === 'credited' ? `Credited ${naira(j.amountKobo)} to the member's wallet.` : j.outcome === 'duplicate' ? 'Already credited earlier. Nothing changed.' : j.outcome === 'unmatched' ? 'Payment is valid but no member is linked to it. Reconcile manually.' : j.outcome === 'verify_failed' ? 'Paystack could not confirm this payment right now. Try again.' : `Not credited: ${j.detail || 'this is not a wallet funding payment.'}`); };
+  const syncPay = () => payCall({ sync: true, days: 3 }, j => `Checked ${j.checked} transfers from the last 3 days: ${j.alreadyCredited} already credited, ${j.newlyCredited} newly credited, ${j.unmatched} unmatched, ${j.failed} failed.`);
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => f && { ...f, [k]: e.target.value });
   const pendingKyc = Object.values(kycs).filter(k => k.status === 'submitted').length;
   const shownMembers = members.filter(m => { const t = q.trim().toLowerCase(); return !t || (m.full_name || '').toLowerCase().includes(t) || (m.phone || '').includes(t.replace(/^0/, '+234')) || (m.phone || '').includes(t); });
@@ -111,6 +126,7 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
+      <button role="tab" aria-selected={tab === 'payments'} className={tab === 'payments' ? 'on' : ''} onClick={() => setTab('payments')}>Payments{plog.some(x => ['error', 'unmatched', 'verify_failed'].includes(x.outcome)) && <em className="badge">!</em>}</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
 
@@ -145,6 +161,22 @@ export default function Admin() {
           {k.status !== 'rejected' && <button className="btn warn" disabled={busy} onClick={() => { setKact({ m, to: 'rejected' }); setNote(''); }}>Reject</button>}
         </div>}
       </div>; }) : <p className="empty">No members found.</p>}
+    </>}
+
+    {tab === 'payments' && <>
+      <div className="card">
+        <div className="info"><b>Investigate a payment</b><p>Enter the Paystack reference from the member's receipt or your Paystack dashboard. We verify it with Paystack and credit the wallet once if it was missed.</p></div>
+        <input className="field" placeholder="Paystack reference" aria-label="Paystack reference" value={vref} maxLength={100} onChange={e => setVref(e.target.value)} />
+        <div className="ad-actions"><button className="btn ok" disabled={busy} onClick={verifyRef}>Verify and credit</button><button className="btn ghost" disabled={busy} onClick={syncPay}>Scan last 3 days</button></div>
+        {payMsg && <p className="fine" role="status">{payMsg}</p>}
+      </div>
+      <label className="fine"><input type="checkbox" checked={onlyIssues} onChange={e => setOnlyIssues(e.target.checked)} /> Show only problems (errors, unmatched, failed checks)</label>
+      {(onlyIssues ? plog.filter(x => ['error', 'unmatched', 'verify_failed', 'bad_signature'].includes(x.outcome)) : plog).length ? <div className="card">{(onlyIssues ? plog.filter(x => ['error', 'unmatched', 'verify_failed', 'bad_signature'].includes(x.outcome)) : plog).map(x => <div className="row" key={x.id}>
+        <div className="grow"><b>{x.event_type ?? x.source}{x.amount_kobo ? ` · ${naira(x.amount_kobo)}` : ''}</b>
+          <small>{when(x.created_at)}{x.member_id ? ` · ${names[x.member_id] ?? 'Member'}` : ''}</small>
+          {x.provider_reference && <small>Ref {x.provider_reference}{credited[x.provider_reference] !== undefined ? (credited[x.provider_reference] ? ' · wallet credited' : ' · NOT credited') : ''}</small>}
+          {x.detail && <small>{x.detail}</small>}</div>
+        <span className={`status ${x.outcome === 'credited' ? 'paid' : x.outcome === 'duplicate' || x.outcome === 'received' || x.outcome === 'ignored' ? 'cancelled' : 'rejected'}`}>{x.outcome.replace('_', ' ')}</span></div>)}</div> : <p className="empty">No payment activity recorded yet.</p>}
     </>}
 
     {tab === 'audit' && (audit.length ? <div className="card">{audit.map(a => <div className="row" key={a.id}><div className="grow"><b>{a.action.replace(/_/g, ' ')}</b><small>{a.target_type ?? 'system'} · {when(a.created_at)}</small></div></div>)}</div> : <p className="empty">No admin activity recorded yet.</p>)}

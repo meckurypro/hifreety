@@ -231,3 +231,9 @@ Member-facing words live in `lib/terms.ts`: Activation Fee (registration), Weekl
 - 6 Months Plan: 25 weeks, thrift 2,600, activation 3,500, clearance 3,000, cash bonus 35,000, Total Payout 100,000. No incentives.
 - 1 Year Plan: 50 weeks, thrift 1,800, activation 3,500, clearance 5,000, cash bonus 50,000, incentives (foodstuff/farm produce). Stored as a draft: 50 x 1,800 + 50,000 = 140,000, but the brief said 150,000. Confirm which figure is wrong before publishing.
 - Opening an investment debits the activation fee and the first weekly thrift together.
+
+## Payment trace, default clearing, payout notice (4 December 2026)
+
+- **Default rule confirmed by the owner:** a default is cleared by paying double the missed Weekly Thrift (2x total, counts as that week paid). This resolves the open question in section 9. Members can clear defaults one at a time or all at once (`clear_all_savings_defaults`, all-or-nothing, needs the full total in the wallet).
+- **Payout notice:** wherever a member clears an investment or requests a withdrawal, the UI states money is expected in their bank within 7 working days even though Paystack processes automatically. Text lives in `lib/terms.ts` (`PAYOUT_NOTICE`, `PAYOUT_DAYS`).
+- **Payment traceability:** every Paystack signal is written to the append-only `payment_log` (SQL 15) by `lib/payments.ts`: received, credited, duplicate, unmatched, ignored, verify_failed, error, bad_signature. A wallet credit is always `wallet_ledger.reference = 'paystack:<reference>'` (unique), so "was it credited?" has one answer. Members see the reference on top-ups under Activity. Admin console > Payments shows the log, flags problems, verifies one reference, and scans the last 3 days of Paystack transfers to credit any that were missed (`/api/admin/payments/reconcile`, admin only, idempotent).

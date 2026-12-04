@@ -19,12 +19,17 @@ export const TERMS = {
   total: 'Total Payout',
 } as const;
 
+// Payout timing shown wherever a member clears an investment or requests a withdrawal.
+// Paystack moves money automatically, but the member's bank can take up to this long to show it.
+export const PAYOUT_DAYS = 7;
+export const PAYOUT_NOTICE = `After you clear your investment, your money is expected to reach your bank account within ${PAYOUT_DAYS} working days. Payments are processed automatically through Paystack, but your bank may still take up to ${PAYOUT_DAYS} working days to show it.`;
+
 export const STEPS: [string, string][] = [
   ['Activate', 'Pay the one-time Activation Fee to open your investment.'],
   ['Thrift', 'Your Weekly Thrift is debited from your wallet every Saturday.'],
   ['Due', 'After the last week, your investment is due.'],
   ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
-  ['Withdraw', 'Request your Total Payout to your bank account.'],
+  ['Withdraw', `Request your Total Payout to your bank account. It is expected within ${PAYOUT_DAYS} working days.`],
 ];
 
 export type PlanFigures = {

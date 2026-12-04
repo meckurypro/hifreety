@@ -1,10 +1,9 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { serviceClient } from '@/lib/supabase/server';
+import { logPayment, processCharge } from '@/lib/payments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const PAYSTACK = 'https://api.paystack.co';
 
 function validSignature(raw: string, signature: string, secret: string) {
   const expected = createHmac('sha512', secret).update(raw).digest();
@@ -20,6 +19,8 @@ export async function POST(req: Request) {
   // Signature is computed over the EXACT raw body; read as text before any parsing.
   const raw = await req.text();
   if (!validSignature(raw, req.headers.get('x-paystack-signature') ?? '', secret)) {
+    // Keep a trace of rejected calls (no body stored: it is untrusted).
+    await logPayment(serviceClient(), { source: 'webhook', outcome: 'bad_signature', signature_valid: false, detail: `Rejected: invalid signature (body ${raw.length} bytes, from ${req.headers.get('x-forwarded-for') ?? 'unknown'})` });
     return new Response('Invalid signature', { status: 401 });
   }
 
@@ -41,52 +42,31 @@ export async function POST(req: Request) {
           raw_response: evt.data,
         }).eq('customer_code', code);
       }
+      await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code ?? null, outcome: 'received', signature_valid: true, detail: 'Funding account assigned', payload: evt.data ?? {} });
       return Response.json({ ok: true });
     }
 
     if (evt.event === 'dedicatedaccount.assign.failed') {
       const code = evt.data?.customer?.customer_code;
       if (code) await db.from('paystack_customers').update({ status: 'failed', raw_response: evt.data }).eq('customer_code', code);
+      await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code ?? null, outcome: 'error', signature_valid: true, detail: 'Paystack could not create the funding account', payload: evt.data ?? {} });
       return Response.json({ ok: true });
     }
 
     if (evt.event === 'charge.success') {
       const reference = String(evt.data?.reference ?? '');
-      if (!reference) return Response.json({ ok: true, ignored: 'no reference' });
-
-      // Never trust the webhook body for money: re-verify with Paystack and use ONLY verified values.
-      const vr = await fetch(`${PAYSTACK}/transaction/verify/${encodeURIComponent(reference)}`, {
-        headers: { Authorization: `Bearer ${secret}` }, cache: 'no-store',
-      });
-      if (!vr.ok) return new Response('Verification unavailable', { status: 502 }); // Paystack will retry
-      const v = (await vr.json())?.data;
-      if (!v || v.status !== 'success' || v.currency !== 'NGN' || !Number.isInteger(v.amount) || v.amount <= 0) {
-        return Response.json({ ok: true, ignored: 'not a successful NGN payment' });
+      if (!reference) {
+        await logPayment(db, { source: 'webhook', event_type: evt.event, outcome: 'ignored', signature_valid: true, detail: 'charge.success without a reference', payload: evt.data ?? {} });
+        return Response.json({ ok: true, ignored: 'no reference' });
       }
-      if (v.channel !== 'dedicated_nuban') return Response.json({ ok: true, ignored: 'not a wallet funding transfer' });
-
-      const code = v.customer?.customer_code;
-      const { data: cust } = code
-        ? await db.from('paystack_customers').select('member_id').eq('customer_code', code).maybeSingle()
-        : { data: null };
-      if (!cust) {
-        // Keep an audit trail of money we could not attribute; reconcile manually.
-        await db.from('payment_events').upsert({
-          provider: 'paystack', provider_reference: reference, event_type: 'unmatched.charge.success',
-          payload: v, processing_error: 'No member mapped to customer_code',
-        }, { onConflict: 'provider,provider_reference,event_type', ignoreDuplicates: true });
-        return Response.json({ ok: true, ignored: 'unmatched' });
-      }
-
-      const { error } = await db.rpc('record_verified_paystack_topup', {
-        p_member_id: cust.member_id, p_provider_reference: reference, p_amount_kobo: v.amount,
-        p_event_type: 'charge.success', p_payload: v,
-      });
-      if (error) return new Response('Processing failed', { status: 500 }); // retry; RPC is idempotent
-      return Response.json({ ok: true });
+      // Never trust the webhook body for money: processCharge re-verifies with Paystack and logs every step.
+      const r = await processCharge(db, secret, reference, { source: 'webhook', signatureValid: true, eventType: evt.event });
+      if (r.http >= 500) return new Response(r.http === 502 ? 'Verification unavailable' : 'Processing failed', { status: r.http }); // Paystack retries
+      return Response.json({ ok: true, outcome: r.outcome });
     }
     return Response.json({ ok: true, ignored: evt.event ?? 'unknown' });
-  } catch {
+  } catch (e) {
+    await logPayment(db, { source: 'webhook', event_type: evt.event ?? null, provider_reference: evt.data?.reference ?? null, outcome: 'error', signature_valid: true, detail: `Unhandled error: ${e instanceof Error ? e.message : 'unknown'}` });
     return new Response('Processing failed', { status: 500 });
   }
 }
