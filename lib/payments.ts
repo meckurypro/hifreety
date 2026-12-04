@@ -1,3 +1,4 @@
+// lib/payments.ts
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // SERVER ONLY. Verifies a Paystack charge and credits the wallet at most once, and writes a
@@ -60,10 +61,17 @@ export async function processCharge(db: SupabaseClient, secret: string, referenc
   }
 
   const code = v.customer?.customer_code;
-  const { data: cust } = code ? await db.from('paystack_customers').select('member_id').eq('customer_code', code).maybeSingle() : { data: null };
+  // service_role has no table access in this project: look the member up through a server-only function.
+  const lookup = code ? await db.rpc('svc_paystack_member_for_customer', { p_code: code }) : { data: null, error: null };
+  if (lookup.error) {
+    const detail = `Could not look up the member for this customer: ${lookup.error.message}`;
+    await logPayment(db, { ...base, ...facts, outcome: 'error', detail, payload: v });
+    return { http: 500, outcome: 'error', detail }; // retry later: never mark a real payment "unmatched" because of our own fault
+  }
+  const cust = lookup.data ? { member_id: lookup.data as string } : null;
   if (!cust) {
     const detail = 'No member is mapped to this Paystack customer. Money received but NOT credited: reconcile manually.';
-    await db.from('payment_events').upsert({ provider: 'paystack', provider_reference: reference, event_type: 'unmatched.charge.success', payload: v, processing_error: 'No member mapped to customer_code' }, { onConflict: 'provider,provider_reference,event_type', ignoreDuplicates: true });
+    await db.rpc('svc_record_unmatched_event', { p_reference: reference, p_event_type: 'unmatched.charge.success', p_payload: v, p_error: 'No member mapped to customer_code' });
     await logPayment(db, { ...base, ...facts, outcome: 'unmatched', detail, payload: v });
     return { http: 200, outcome: 'unmatched', detail };
   }

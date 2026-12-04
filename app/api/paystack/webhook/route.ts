@@ -34,14 +34,12 @@ export async function POST(req: Request) {
       const code = evt.data?.customer?.customer_code;
       const acct = evt.data?.dedicated_account;
       if (code && acct?.account_number) {
-        await db.from('paystack_customers').update({
-          status: 'active',
-          dedicated_account_id: acct.id != null ? String(acct.id) : null,
-          account_name: acct.account_name ?? null,
-          account_number: String(acct.account_number),
-          bank_name: acct.bank?.name ?? null,
-          raw_response: evt.data,
-        }).eq('customer_code', code);
+        const r = await db.rpc('svc_paystack_assign_result', {
+          p_code: code, p_status: 'active', p_dedicated_id: acct.id != null ? String(acct.id) : null, p_account_name: acct.account_name ?? null,
+          p_account_number: String(acct.account_number), p_bank_name: acct.bank?.name ?? null, p_raw: evt.data ?? {},
+        });
+        if (r.error) { await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code, outcome: 'error', signature_valid: true, detail: `Could not save funding account: ${r.error.message}` }); return new Response('Processing failed', { status: 500 }); } // Paystack retries
+        if (r.data === false) { await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code, outcome: 'unmatched', signature_valid: true, detail: 'Funding account assigned at Paystack for a customer code no member is mapped to' }); return Response.json({ ok: true }); }
       }
       await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code ?? null, outcome: 'received', signature_valid: true, detail: 'Funding account assigned', payload: evt.data ?? {} });
       return Response.json({ ok: true });
@@ -49,8 +47,20 @@ export async function POST(req: Request) {
 
     if (evt.event === 'dedicatedaccount.assign.failed') {
       const code = evt.data?.customer?.customer_code;
-      if (code) await db.from('paystack_customers').update({ status: 'failed', raw_response: evt.data }).eq('customer_code', code);
+      if (code) {
+        const r = await db.rpc('svc_paystack_assign_result', { p_code: code, p_status: 'failed', p_dedicated_id: null, p_account_name: null, p_account_number: null, p_bank_name: null, p_raw: evt.data ?? {} });
+        if (r.error) return new Response('Processing failed', { status: 500 });
+      }
       await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code ?? null, outcome: 'error', signature_valid: true, detail: 'Paystack could not create the funding account', payload: evt.data ?? {} });
+      return Response.json({ ok: true });
+    }
+
+    // Paystack's customer validation (BVN + bank account) for the funding account: record the outcome only.
+    if (evt.event === 'customeridentification.success' || evt.event === 'customeridentification.failed') {
+      const code = evt.data?.customer_code ?? evt.data?.customer?.customer_code ?? null;
+      const failed = evt.event.endsWith('failed');
+      if (failed && code) await db.rpc('svc_paystack_assign_result', { p_code: code, p_status: 'failed', p_dedicated_id: null, p_account_name: null, p_account_number: null, p_bank_name: null, p_raw: { event: evt.event, reason: evt.data?.reason ?? null } });
+      await logPayment(db, { source: 'webhook', event_type: evt.event, customer_code: code, outcome: failed ? 'error' : 'received', signature_valid: true, detail: failed ? `Customer validation failed: ${String(evt.data?.reason ?? 'no reason given').slice(0, 200)}` : 'Customer validation succeeded' });
       return Response.json({ ok: true });
     }
 

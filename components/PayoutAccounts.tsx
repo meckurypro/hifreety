@@ -33,6 +33,8 @@ export function PayoutAccountsView({ accounts, banks, busy, onAdded, onDefault, 
     {accounts.length === 0 && !adding && <p className="empty">You have not added a payout account yet.</p>}
     {accounts.map(a => <div className="card pkg payacct" key={a.id}>
       <div className="row"><div className="slot-symbol"><Landmark size={22} /></div><div className="grow"><b>{a.bank_name}</b><small>{last4(a.account_number)} · {a.account_name}</small></div>{a.is_default && <span className="status verified">Default</span>}</div>
+      {a.ownership_check === 'bvn_matched' && <small className="fine"><ShieldCheck size={14} /> Confirmed as linked to your BVN.</small>}
+      {a.ownership_check === 'name_only' && <small className="fine">Account name matches your profile.</small>}
       {!a.name_matches_profile && <small className="neg">The account name differs from your profile name. An admin will review payouts to this account.</small>}
       <div className="ad-actions">
         {!a.is_default && <button className="btn ghost" disabled={busy} onClick={() => onDefault(a)}>Make default</button>}

@@ -54,7 +54,8 @@ export async function POST(req: Request) {
   }
 
   // verify
-  const { data: w } = await db.from('withdrawal_requests').select('status,provider_reference').eq('id', id).single();
+  // Read with the admin's own session (RLS lets admins read withdrawals); service_role has no table access.
+  const { data: w } = await supa.from('withdrawal_requests').select('status,provider_reference').eq('id', id).single();
   if (!w || w.status !== 'processing' || !w.provider_reference) return Response.json({ error: 'This request is not waiting on a payout.' }, { status: 400 });
   const v = await paystack<{ status: string; transfer_code?: string; failures?: unknown }>(`/transfer/verify/${encodeURIComponent(w.provider_reference)}`);
   if (v.status === 404) {

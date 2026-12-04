@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 export type PayoutAcct = {
   id: string; bank_code: string; bank_name: string; account_number: string; account_name: string;
   name_matches_profile: boolean; is_default: boolean; created_at: string;
+  ownership_check?: 'bvn_matched' | 'name_only' | 'unchecked';
 };
 export type Say = (message: string, isError?: boolean) => void;
 
@@ -67,6 +68,7 @@ export default function AddAccountForm({ banks, onSaved, onCancel, say }: {
     {state === 'found' && found && <div className="resolved">
       <div className="resolved-name"><CheckCircle2 size={22} /><div><small>Account name</small><b>{found.name}</b></div></div>
       {!found.matches && <p className="neg">This name does not match the name on your profile. Payouts should go to an account in your own name, so an admin will review it before paying.</p>}
+      <p className="fine">When you save, we also check that this account is linked to the BVN on your profile.</p>
       <button className="btn ok wide" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Yes, this is my account'} <ArrowRight size={18} /></button>
     </div>}
     {onCancel && <button className="link addacct-cancel" onClick={onCancel}>Cancel</button>}

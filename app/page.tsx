@@ -93,7 +93,7 @@ export default function App() {
       supabase.from('withdrawal_requests').select('id,slot_id,amount_kobo,status,review_note,created_at').eq('member_id', user.id).order('created_at', { ascending: false }),
       supabase.from('paystack_customers').select('status,account_name,account_number,bank_name').eq('member_id', user.id).maybeSingle(),
       supabase.from('member_kyc').select('bvn_last4,status,review_note').eq('member_id', user.id).maybeSingle(),
-      supabase.from('payout_accounts').select('id,bank_code,bank_name,account_number,account_name,name_matches_profile,is_default,created_at').eq('member_id', user.id).order('is_default', { ascending: false }).order('created_at'),
+      supabase.from('payout_accounts').select('id,bank_code,bank_name,account_number,account_name,name_matches_profile,is_default,created_at,ownership_check').eq('member_id', user.id).order('is_default', { ascending: false }).order('created_at'),
       supabase.from('notifications').select('id,kind,title,body,data,read_at,created_at').eq('member_id', user.id).order('created_at', { ascending: false }).limit(50),
       supabase.rpc('get_my_chain'),
       supabase.rpc('get_legal_info'),

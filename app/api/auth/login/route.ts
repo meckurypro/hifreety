@@ -1,3 +1,4 @@
+// app/api/auth/login/route.ts
 import { serviceClient, userClient } from '@/lib/supabase/server';
 import { normalizePhone } from '@/lib/phone';
 
@@ -27,8 +28,9 @@ export async function POST(req: Request) {
     const phone = normalizePhone(id);
     if (phone) {
       const db = serviceClient();
-      const { data: p } = await db.from('profiles').select('id').eq('phone', phone).maybeSingle();
-      if (p) { const { data: u } = await db.auth.admin.getUserById(p.id); email = u?.user?.email ?? null; }
+      // service_role has no table access in this project: resolve the phone through a server-only function.
+      const { data: pid } = await db.rpc('svc_profile_id_by_phone', { p_phone: phone });
+      if (pid) { const { data: u } = await db.auth.admin.getUserById(pid as string); email = u?.user?.email ?? null; }
     }
   }
   if (!email) return Response.json({ error: 'invalid_credentials' }, { status: 401 });

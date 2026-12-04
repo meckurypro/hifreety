@@ -1,3 +1,4 @@
+// app/api/admin/payments/reconcile/route.ts
 import { serviceClient, userClient } from '@/lib/supabase/server';
 import { PAYSTACK, logPayment, processCharge } from '@/lib/payments';
 
@@ -43,8 +44,9 @@ export async function POST(req: Request) {
       if (list.length < 100) break;
     }
     const refs = [...new Set(found)];
-    const { data: ledger } = refs.length ? await db.from('wallet_ledger').select('reference').in('reference', refs.map(x => `paystack:${x}`)) : { data: [] as { reference: string }[] };
-    const done = new Set((ledger ?? []).map(l => l.reference));
+    const ledger = refs.length ? await db.rpc('svc_credited_references', { p_references: refs.map(x => `paystack:${x}`) }) : { data: [] as string[], error: null };
+    if (ledger.error) return Response.json({ error: 'Could not read the wallet ledger. Try again.' }, { status: 500 });
+    const done = new Set((ledger.data ?? []) as string[]);
     const missing = refs.filter(x => !done.has(`paystack:${x}`));
     const summary = { checked: refs.length, alreadyCredited: refs.length - missing.length, newlyCredited: 0, unmatched: 0, failed: 0 };
     for (const ref of missing) {
