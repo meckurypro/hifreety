@@ -183,3 +183,43 @@ select.field{appearance:auto;background:#fff}
 @keyframes loader-spin{to{transform:rotate(360deg)}}
 @keyframes loader-pulse{0%,100%{transform:scale(.94);opacity:.85}50%{transform:scale(1.04);opacity:1}}
 @media(prefers-reduced-motion:reduce){.loader-ring,.loader-mark img{animation-duration:3s}}
+
+/* ===== Additions: Saturday warning, confirm summary, slot detail, transfer watch, activity filters, a11y ===== */
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}
+.field:focus-visible{outline:0;border-color:var(--teal);box-shadow:0 0 0 3px #9ad93c55}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skel{border-radius:16px;margin-top:14px;background:linear-gradient(90deg,#edf1e3 25%,#f7f9f0 37%,#edf1e3 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.skel,.spin{animation:none}}
+
+.shortfall{display:flex;align-items:center;gap:14px;margin-top:14px;padding:16px;background:var(--amber-l);border:1.5px solid #e9cf7a;border-left:6px solid var(--gold);border-radius:16px;color:var(--amber)}
+.shortfall b{color:var(--ink);display:block}.shortfall p{margin:4px 0 0;color:#5b4a14;font-size:.95rem}
+.shortfall .btn{min-height:46px;padding:0 16px;flex:none}
+@media(max-width:560px){.shortfall{flex-wrap:wrap}.shortfall .btn{width:100%}}
+
+.kvs{margin:14px 0 6px;border:1px solid var(--line);border-radius:14px;padding:4px 14px;background:#fafbf6}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eef1e6}.kv:last-child{border:0}
+.kv span{color:var(--muted)}.kv b{text-align:right}.kv.strong b{font-size:1.1rem;color:var(--teal-d)}
+.next{margin:12px 0 16px;color:var(--muted);font-size:.95rem}.next b{color:var(--ink)}
+
+.detail-link{display:flex;align-items:center;gap:4px;margin:6px 0 -6px auto}
+.back{display:flex;align-items:center;gap:6px;padding-left:0}
+.detail .inline-hint{display:flex;gap:8px;align-items:center}
+section>h2 svg{vertical-align:-3px;color:var(--teal)}
+.tl{list-style:none;margin:0;padding:6px 18px}
+.tl li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eef1e6}.tl li:last-child{border:0}
+.tl .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#eef0ea;color:#8a968c;flex:none}
+.tl .paid .dot{background:var(--lime);color:#0d3a1a}.tl .cleared .dot{background:var(--gold);color:#3b2c00}
+.tl .missed .dot{background:var(--red);color:#fff}.tl .missed b{color:var(--red)}
+.tl .due .dot{background:var(--amber-l);color:var(--amber);box-shadow:0 0 0 2px var(--gold)}
+.tl .upcoming{opacity:.75}
+
+.watch{margin-top:12px}.watch .btn{margin-top:4px}
+.suggest{margin:0 0 12px;padding:12px 14px;background:var(--lime-l);border-radius:12px}
+.waiting{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed var(--lime-d);border-radius:14px;background:#f7fbee}.waiting small{display:block}.waiting svg{color:var(--teal);flex:none}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--line);background:#fff;border-radius:22px;font-weight:600;color:var(--muted)}
+.chips .on{background:var(--lime-l);border-color:var(--lime-d);color:var(--teal-d)}
+.sec.tools{margin:2px 0 12px}.sec.tools .link{display:flex;gap:6px;align-items:center}.link:disabled{opacity:.4}

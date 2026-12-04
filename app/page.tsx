@@ -7,6 +7,13 @@ import { BANKS } from '@/lib/banks';
 import { normalizePhone } from '@/lib/phone';
 import { toAvatarJpeg } from '@/lib/image';
 import { TERMS, STEPS, PAYOUT_NOTICE, planRows } from '@/lib/terms';
+import { forecastNextDeduction } from '@/lib/forecast';
+import { useTransferWatch } from '@/lib/useTransferWatch';
+import ShortfallBanner from '@/components/ShortfallBanner';
+import TransferWatch from '@/components/TransferWatch';
+import ConfirmSummary from '@/components/ConfirmSummary';
+import ActivityList from '@/components/ActivityList';
+import SlotDetail from '@/components/SlotDetail';
 
 type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin' };
 type Kyc = { bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
@@ -16,8 +23,8 @@ type LedgerRow = { id: string; reference: string; kind: string; direction: 'cred
 type WdRow = { id: string; slot_id: string; amount_kobo: number; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; review_note: string | null; created_at: string };
 type Dva = { status: 'pending' | 'active' | 'failed' | 'disabled'; account_name: string | null; account_number: string | null; bank_name: string | null };
 type Note = { id: string; title: string; body: string; when: string };
-type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support';
-type Confirm = { title: string; body: string; label: string; notice?: string; run: () => Promise<void> };
+type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot';
+type Confirm = { title: string; body: string; label: string; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
@@ -26,7 +33,7 @@ const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_registrati
 
 const TABS = [['home', 'Home', House], ['savings', 'Invest', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
 const MORE = [['packages', 'Plans & rules', Package], ['support', 'Help & support', LifeBuoy]] as const;
-const TITLES: Record<View, string> = { home: 'Home', savings: 'My investments', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support' };
+const TITLES: Record<View, string> = { home: 'Home', savings: 'My investments', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support', slot: 'Investment' };
 
 export default function App() {
   const supabase = useMemo(() => createClient(), []);
@@ -55,6 +62,7 @@ export default function App() {
   const [pName, setPName] = useState(''); const [pPhone, setPPhone] = useState('');
   const [toast, setToast] = useState(''); const [toastErr, setToastErr] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [slotId, setSlotId] = useState('');
   const [readIds, setReadIds] = useState<string[]>([]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,6 +125,11 @@ export default function App() {
   const next = useMemo(() => slots.filter(s => s.status === 'active' && s.next_due_at).map(s => s.next_due_at!).sort()[0], [slots]);
   const dueTotal = useMemo(() => next ? slots.filter(s => s.status === 'active' && s.next_due_at && s.next_due_at <= new Date(new Date(next).getTime() + 3600000).toISOString()).reduce((a, s) => a + s.weekly_amount_kobo, 0) : 0, [slots, next]);
   const saved = slots.reduce((a, s) => a + s.weeks_paid * s.weekly_amount_kobo, 0);
+  const forecast = useMemo(() => forecastNextDeduction(slots, balance), [slots, balance]);
+  const watch = useTransferWatch(balance, load, n => say(`${naira(n)} received. Your wallet has been credited.`));
+  const openSlot = (id: string) => { setSlotId(id); go('slot'); };
+  const tabOn = (k: View) => view === k || (view === 'slot' && k === 'savings');
+  const fundNow = () => { go('wallet'); };
 
   function openCreate() { setPick(pkgs[0]?.id ?? ''); setSlotName(''); setModal('create'); }
   function createSlot() {
@@ -129,21 +142,21 @@ export default function App() {
   function askDefault(s: SlotRow) {
     const fee = defaultFee(s);
     if (needFunds(fee)) return;
-    setConfirm({ title: 'Clear default', body: `You missed ${naira(s.weekly_amount_kobo)}. A default is cleared by paying double: ${naira(fee)} will be taken from your wallet and your investment becomes active again.`, label: `Pay ${naira(fee)}`, run: async () => { await act(() => supabase.rpc('clear_savings_default', { p_slot_id: s.id }), 'Default cleared. Your investment is active again.'); } });
+    setConfirm({ title: 'Clear default', body: `You missed ${naira(s.weekly_amount_kobo)}. A default is cleared by paying double: ${naira(fee)} will be taken from your wallet and your investment becomes active again.`, label: `Pay ${naira(fee)}`, amount: fee, next: s.weeks_paid + 1 >= s.duration_weeks ? `This payment counts as your final week, so your investment becomes ${TERMS.due.toLowerCase()}. You can then pay the ${TERMS.clearance} and request your withdrawal.` : `This payment counts as one week paid. Your investment becomes active again and ${TERMS.thrift} continues from the next Saturday.`, run: () => act(() => supabase.rpc('clear_savings_default', { p_slot_id: s.id }), 'Default cleared. Your investment is active again.') });
     setModal('confirm');
   }
   function askAllDefaults() {
     if (!defaulted.length || needFunds(allDefaultsFee)) return;
-    setConfirm({ title: `Clear all defaults (${defaulted.length})`, body: `Each default is cleared by paying double the missed ${TERMS.thrift}. ${defaulted.map(s => `${s.name}: ${naira(defaultFee(s))}`).join(' · ')}. Total ${naira(allDefaultsFee)} will be taken from your wallet.`, label: `Pay ${naira(allDefaultsFee)}`, run: async () => { await act(() => supabase.rpc('clear_all_savings_defaults'), `All ${defaulted.length} default${defaulted.length > 1 ? 's' : ''} cleared. Your investments are active again.`); } });
+    setConfirm({ title: `Clear all defaults (${defaulted.length})`, body: `Each default is cleared by paying double the missed ${TERMS.thrift}. ${defaulted.map(s => `${s.name}: ${naira(defaultFee(s))}`).join(' · ')}. Total ${naira(allDefaultsFee)} will be taken from your wallet.`, label: `Pay ${naira(allDefaultsFee)}`, amount: allDefaultsFee, next: `Each cleared default counts as one week paid. Those investments become active again and ${TERMS.thrift} continues from the next Saturday.`, run: () => act(() => supabase.rpc('clear_all_savings_defaults'), `All ${defaulted.length} default${defaulted.length > 1 ? 's' : ''} cleared. Your investments are active again.`) });
     setModal('confirm');
   }
   function askMaturity(s: SlotRow) {
     if (needFunds(s.maturity_fee_kobo)) return;
-    setConfirm({ title: 'Clear investment', body: s.maturity_fee_kobo > 0 ? `The ${TERMS.clearance} of ${naira(s.maturity_fee_kobo)} will be taken from your wallet. Then you can request your ${TERMS.total} of ${naira(s.fixed_maturity_amount_kobo)}.` : `There is no ${TERMS.clearance}. Then you can request your ${TERMS.total}.`, label: s.maturity_fee_kobo > 0 ? `Pay ${naira(s.maturity_fee_kobo)}` : 'Clear investment', notice: PAYOUT_NOTICE, run: async () => { await act(() => supabase.rpc('clear_savings_maturity', { p_slot_id: s.id }), 'Investment cleared. You can now request withdrawal.'); } });
+    setConfirm({ title: 'Clear investment', body: s.maturity_fee_kobo > 0 ? `The ${TERMS.clearance} of ${naira(s.maturity_fee_kobo)} will be taken from your wallet. Then you can request your ${TERMS.total} of ${naira(s.fixed_maturity_amount_kobo)}.` : `There is no ${TERMS.clearance}. Then you can request your ${TERMS.total}.`, label: s.maturity_fee_kobo > 0 ? `Pay ${naira(s.maturity_fee_kobo)}` : 'Clear investment', notice: PAYOUT_NOTICE, amount: s.maturity_fee_kobo, next: `Your investment is marked cleared and you can request your ${TERMS.total} of ${naira(s.fixed_maturity_amount_kobo)}.`, run: () => act(() => supabase.rpc('clear_savings_maturity', { p_slot_id: s.id }), 'Investment cleared. You can now request withdrawal.') });
     setModal('confirm');
   }
   function askCancel(w: WdRow) {
-    setConfirm({ title: 'Cancel request', body: `Your ${naira(w.amount_kobo)} withdrawal request will be cancelled. You can submit a new one afterwards.`, label: 'Cancel request', run: async () => { await act(() => supabase.rpc('cancel_withdrawal_request', { p_withdrawal_id: w.id }), 'Withdrawal request cancelled.'); } });
+    setConfirm({ title: 'Cancel request', body: `Your ${naira(w.amount_kobo)} withdrawal request will be cancelled. You can submit a new one afterwards.`, label: 'Cancel request', run: () => act(() => supabase.rpc('cancel_withdrawal_request', { p_withdrawal_id: w.id }), 'Withdrawal request cancelled.') });
     setModal('confirm');
   }
   function openWithdraw(s: SlotRow) { setWdSlot(s); setBank(''); setAcct(''); setAcctName(profile?.full_name ?? ''); setModal('withdraw'); }
@@ -236,6 +249,7 @@ export default function App() {
     {s.incentive_title && <div className="meta"><span>{TERMS.incentives}</span><b>{s.incentive_title}</b></div>}
     {st.hint && <p className="hint">{st.hint}</p>}
     {st.text && <button className={`btn ${st.tone}`} disabled={busy} onClick={st.run}>{st.text} <ArrowRight size={18} /></button>}
+    <button className="link detail-link" onClick={() => openSlot(s.id)} aria-label={`View details for ${s.name}`}>View details <ChevronRight size={16} aria-hidden="true" /></button>
   </div>; };
   const TxRow = ({ t }: { t: LedgerRow }) => { const cr = t.direction === 'credit'; return <div className="row"><div className={`ico ${cr ? 'in' : ''}`}>{cr ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}</div><div className="grow"><b>{KIND[t.kind] ?? t.kind}</b><small>{shortDate(t.created_at)}{t.kind === 'top_up' ? ` · Ref ${t.reference.replace(/^paystack:/, '')}` : ''}</small></div><strong className={cr ? 'pos' : 'neg'}>{cr ? '+' : '−'}{naira(t.amount_kobo)}</strong></div>; };
   const ClearAll = () => defaulted.length > 0 ? <button className="btn warn wide" disabled={busy} onClick={askAllDefaults}>Clear all defaults · {naira(allDefaultsFee)} ({defaulted.length}) <ArrowRight size={18} /></button> : null;
@@ -246,7 +260,7 @@ export default function App() {
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const initials = (profile?.full_name || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const chosen = pkgs.find(p => p.id === pick);
-  const FundingBox = () => dva?.status === 'active' && dva.account_number ? <div className="dva"><small>Transfer any amount to</small><span className="num">{dva.account_number}</span><b>{dva.account_name}</b><small>{dva.bank_name}</small><button className="btn ghost" onClick={() => copy(dva.account_number!)}><Copy size={18} /> Copy account number</button></div>
+  const FundingBox = () => dva?.status === 'active' && dva.account_number ? <div className="dva"><small>Transfer any amount to</small><span className="num">{dva.account_number}</span><b>{dva.account_name}</b><small>{dva.bank_name}</small><button className="btn ghost" onClick={() => copy(dva.account_number!)}><Copy size={18} /> Copy account number</button><TransferWatch waiting={watch.waiting} timedOut={watch.timedOut} onStart={watch.start} onStop={watch.stop} suggested={forecast && forecast.shortfall > 0 ? naira(forecast.shortfall) : undefined} /></div>
     : dva?.status === 'pending' ? <p className="fine">Your funding account is being created. This usually takes a few moments.</p>
     : <><p className="fine">{dva?.status === 'failed' ? 'We could not create your funding account last time. You can try again.' : 'Get your personal bank account number to fund your wallet.'}</p><button className="btn ok wide" disabled={busy} onClick={setupFunding}>Get my funding account <ArrowRight size={18} /></button></>;
 
@@ -258,7 +272,7 @@ export default function App() {
       <div className="brand"><img src="/logo-mark.png" alt="Hifreety" className="logo" /><div className="brand-text"><b>Hifreety</b><small>INVESTMENTS</small></div><button className="x" aria-label="Close menu" onClick={() => setDrawer(false)}><X size={24} /></button></div>
       <nav>
         <div className="group desk">MAIN</div>
-        {TABS.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''} desk`} onClick={() => go(k)}><I size={22} />{l}</button>)}
+        {TABS.map(([k, l, I]) => <button key={k} className={`nav ${tabOn(k) ? 'on' : ''} desk`} onClick={() => go(k)}><I size={22} />{l}</button>)}
         <div className="group">MORE</div>
         {MORE.map(([k, l, I]) => <button key={k} className={`nav ${view === k ? 'on' : ''}`} onClick={() => go(k)}><I size={22} /><span className="grow">{l}</span><ChevronRight size={18} className="chev" /></button>)}
       </nav>
@@ -273,6 +287,7 @@ export default function App() {
         {view === 'home' && <>
           <p className="hello">{greet}, {(profile?.full_name || '').split(/\s+/)[0] || 'there'}</p>
           <div className="balance"><span>Wallet balance</span><b>{naira(balance)}</b><div className="bal-row"><button className="btn light" onClick={() => setModal('fund')}><Plus size={18} /> Fund wallet</button></div></div>
+          <ShortfallBanner f={forecast} balance={balance} naira={naira} weekday={iso => lagos(iso, { weekday: 'long' })} onFund={fundNow} />
           {(!profile?.phone || !kyc || kyc.status === 'rejected') && <div className="card prompt"><div className="grow"><b>Complete your profile</b><small>{!profile?.phone ? 'Add your phone number' : ''}{!profile?.phone && (!kyc || kyc.status === 'rejected') ? ' and ' : ''}{!kyc || kyc.status === 'rejected' ? (!profile?.phone ? 'your BVN' : 'Add your BVN') : ''} to finish setting up.</small></div><button className="btn ok" onClick={openProfile}>Continue <ArrowRight size={18} /></button></div>}
           <div className="stats"><div className="card"><span>Total invested</span><b>{naira(saved)}</b></div><div className="card"><span>Next deduction</span><b>{next ? lagos(next, { weekday: 'long' }) : 'None'}</b><small>{next ? `${naira(dueTotal)} · 12:00 am` : 'No active slots'}</small></div></div>
           {attention.length > 0 && <section><h2>Needs your attention</h2>{defaulted.length > 1 && <ClearAll />}{attention.map(s => <SlotCard key={s.id} s={s} />)}</section>}
@@ -280,8 +295,9 @@ export default function App() {
         </>}
         {view === 'savings' && <><button className="btn ok wide" onClick={openCreate}><Plus size={20} /> New investment</button><ClearAll />{slots.length ? slots.map(s => <SlotCard key={s.id} s={s} />) : <p className="empty">You have no investments yet.</p>}{wds.length > 0 && <section><h2>Withdrawal requests</h2><div className="card">{wds.map(w => <div className="row" key={w.id}><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{shortDate(w.created_at)}{w.review_note ? ` · ${w.review_note}` : ''}</small></div><span className={`status ${w.status}`}>{w.status}</span>{w.status === 'pending' && <button className="link" disabled={busy} onClick={() => askCancel(w)}>Cancel</button>}</div>)}</div></section>}</>}
         {view === 'wallet' && <><div className="balance"><span>Available balance</span><b>{naira(balance)}</b></div>
-          <div className="card"><div className="info"><b>Bank transfer funding</b></div><FundingBox /><div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is an investment ledger, not a bank account. Every payment is logged with a reference you can see under Activity. If your bank debited you but your wallet was not credited, contact support with your transfer details and we will trace it.</p></div></div></div></>}
-        {view === 'activity' && <div className="card">{ledger.length ? ledger.map(t => <TxRow key={t.id} t={t} />) : <p className="empty">No transactions yet.</p>}</div>}
+          <ShortfallBanner f={forecast} balance={balance} naira={naira} weekday={iso => lagos(iso, { weekday: 'long' })} onFund={() => document.getElementById('funding')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          <div className="card" id="funding"><div className="info"><b>Bank transfer funding</b></div><FundingBox /><div className="notice"><ShieldCheck size={24} /><div><p>Your wallet is credited only after Paystack confirms the payment. It is an investment ledger, not a bank account. Every payment is logged with a reference you can see under Activity. If your bank debited you but your wallet was not credited, contact support with your transfer details and we will trace it.</p></div></div></div></>}
+        {view === 'activity' && <ActivityList rows={ledger} Item={TxRow} kindLabel={k => KIND[k] ?? k} when={iso => lagos(iso, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })} limit={100} />}
         {view === 'notifications' && (notes.length ? <>{unread > 0 && <button className="link end" onClick={markRead}>Mark all as read</button>}<div className="card">{notes.map(n => <div className={`note ${readIds.includes(n.id) ? '' : 'new'}`} key={n.id}><div className="grow"><b>{n.title}</b><p>{n.body}</p></div><small className={n.when === 'Action needed' ? 'neg' : ''}>{n.when}</small></div>)}</div></> : <p className="empty">You’re all caught up.</p>)}
         {view === 'packages' && <>{pkgs.length ? pkgs.map(p => <div className="card pkg" key={p.id}><b>{p.name}</b>{p.description && <p>{p.description}</p>}{planRows(p, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{p.incentive_details && <small>{p.incentive_details}</small>}<small>Default clearance: {p.default_clearance_multiplier}× {TERMS.thrift.toLowerCase()}</small>{p.maturity_terms && <small>{p.maturity_terms}</small>}</div>) : <p className="empty">No plans are available right now.</p>}<div className="card"><div className="info"><b>How it works</b></div>{STEPS.map(([a, c], i) => <div className="info" key={a}><b>{i + 1}. {a}</b><p>{c}</p></div>)}</div><Info rows={[['When we deduct', `Your ${TERMS.thrift} is debited every Saturday at 12:00 am (Lagos time) from your wallet.`], ['If your wallet is short', `That investment is marked as defaulted. You clear a default by paying double the missed ${TERMS.thrift}, one at a time or all at once.`], ['When your money arrives', PAYOUT_NOTICE]]} /></>}
         {view === 'profile' && <>
@@ -296,16 +312,22 @@ export default function App() {
               <small className="fine">Encrypted when stored. Dial *565*0# on your registered phone to see your BVN.</small>
               <button className="btn ok wide" disabled={busy || bvn.length !== 11} onClick={submitBvn}>Submit BVN</button></>}</div>
           <p className="fine">Bank account details are entered when you request a withdrawal.</p></>}
+        {view === 'slot' && (() => {
+          const cur = slots.find(x => x.id === slotId);
+          if (!cur) return <><button className="link back" onClick={() => go('savings')}>← My investments</button><p className="empty">We couldn’t find that investment.</p></>;
+          const st = step(cur);
+          return <SlotDetail supabase={supabase} slotId={cur.id} memberId={profile!.id} status={label(cur)} cta={st.text ? { text: st.text, tone: st.tone, run: st.run } : null} hint={st.hint} naira={naira} version={`${cur.weeks_paid}:${cur.status}:${wds.length}`} onBack={() => go('savings')} />;
+        })()}
         {view === 'support' && <><Info rows={[['Contact support', 'Contact details will be set by the administrator.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules.']]} /></>}
       </div>
     </main>
-    <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}><span className="pill"><I size={24} /></span><span>{l}</span></button>)}<button onClick={() => setDrawer(true)}><span className="pill"><Menu size={24} /></span><span>More</span></button></nav>
+    <nav className="bottom">{TABS.map(([k, l, I]) => <button key={k} className={tabOn(k) ? 'on' : ''} aria-current={tabOn(k) ? 'page' : undefined} onClick={() => go(k)}><span className="pill"><I size={24} /></span><span>{l}</span></button>)}<button onClick={() => setDrawer(true)}><span className="pill"><Menu size={24} /></span><span>More</span></button></nav>
     {toast && <div className={`toast${toastErr ? ' err' : ''}`} role={toastErr ? 'alert' : 'status'}>{toastErr ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}{toast}</div>}
     {modal && <div className="backdrop" onClick={() => !busy && setModal('')}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}><button className="x show" aria-label="Close" onClick={() => setModal('')}><X size={24} /></button>
       {modal === 'fund' && <><h2>Fund your wallet</h2><p>Transfer any amount from your bank app. Your wallet updates after payment is verified.</p><FundingBox /></>}
       {modal === 'create' && <><h2>New investment</h2><p>Choose a plan. Its terms are locked once you start.</p>{pkgs.length ? pkgs.map(p => <button key={p.id} className={`choice ${pick === p.id ? 'on' : ''}`} onClick={() => setPick(p.id)}><b>{p.name}</b><span>{naira(p.weekly_amount_kobo)} × {p.duration_weeks} weeks</span><span>{TERMS.total} {naira(p.fixed_maturity_amount_kobo)}</span></button>) : <p className="empty">No plans are available right now.</p>}
         {chosen && <>{planRows(chosen, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{chosen.maturity_terms && <small className="fine">{chosen.maturity_terms}</small>}<label htmlFor="sn">Investment name (optional)</label><input id="sn" className="field" maxLength={60} value={slotName} placeholder={chosen.name} onChange={e => setSlotName(e.target.value)} /><small className="fine">Paid from your wallet now: {TERMS.activation} {naira(chosen.registration_fee_kobo)} + first {TERMS.thrift} {naira(chosen.weekly_amount_kobo)} = <b>{naira(chosen.registration_fee_kobo + chosen.weekly_amount_kobo)}</b>. Wallet: {naira(balance)}.</small><button className="btn ok wide" disabled={busy} onClick={createSlot}>Start investing <ArrowRight size={18} /></button></>}</>}
-      {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p>{confirm.notice && <div className="notice"><Clock size={24} /><div><p>{confirm.notice}</p></div></div>}<button className="btn ok wide" disabled={busy} onClick={async () => { await confirm.run(); setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button></>}
+      {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p>{confirm.amount != null && confirm.amount > 0 && <ConfirmSummary amount={confirm.amount} balance={balance} next={confirm.next} naira={naira} />}{(confirm.amount == null || confirm.amount === 0) && confirm.next && <p className="next"><b>What happens next</b><br />{confirm.next}</p>}{confirm.notice && <div className="notice"><Clock size={24} /><div><p>{confirm.notice}</p></div></div>}<button className="btn ok wide" disabled={busy} onClick={async () => { const ok = await confirm.run(); if (ok !== false) setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button></>}
       {modal === 'withdraw' && wdSlot && <><h2>Request withdrawal</h2><p>{naira(wdSlot.fixed_maturity_amount_kobo)} from {wdSlot.name}. Use an account in your own name; details are reviewed before payout.</p><div className="notice"><Clock size={24} /><div><p>{PAYOUT_NOTICE}</p></div></div>
         <label htmlFor="bk">Bank</label><select id="bk" className="field" value={bank} onChange={e => setBank(e.target.value)}><option value="">Select bank</option>{BANKS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
         <label htmlFor="an">Account number (10 digits)</label><input id="an" className="field" inputMode="numeric" maxLength={10} value={acct} onChange={e => setAcct(e.target.value.replace(/\D/g, ''))} />

@@ -36,4 +36,4 @@ export async function middleware(req: NextRequest) {
 }
 
 // The Paystack webhook authenticates by HMAC signature, not by session.
-export const config = { matcher: ['/((?!api/paystack/webhook|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|logo.png|logo-mark.png).*)'] };
+export const config = { matcher: ['/((?!api/paystack/webhook|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|logo.png|logo-mark.png|manifest.webmanifest|sw.js|offline.html|icons/).*)'] };
