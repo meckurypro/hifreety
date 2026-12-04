@@ -9,7 +9,7 @@
 //  - Items marked CONFIRM are business decisions the owner has not yet made explicitly.
 import { TERMS, PAYOUT_DAYS, WALLET_INACTIVITY_DAYS } from './terms';
 
-export const TERMS_VERSION = '2026-12-04-3';
+export const TERMS_VERSION = '2026-12-04-4';
 export const TERMS_EFFECTIVE = '4 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -127,13 +127,13 @@ export function buildSections(info: LegalInfo): Section[] { return [
     id: 'default',
     title: '7. Defaults',
     clauses: [
-      { h: 'What a default is.', t: `If your wallet cannot cover the full ${TERMS.thrift} on a Saturday, that investment is marked Default (shown in red). Only that investment is affected.` },
+      { h: 'What a default is.', t: `If your wallet cannot cover the full ${TERMS.thrift} of an investment on a Saturday, that investment is marked Default (shown in red). As Section 6 explains, every newer investment of yours that was due the same Saturday is also marked Default. Investments that were collected in full are not affected.` },
       { h: 'While in default.', t: `Nothing more is taken from that investment while it stays in default, and no other penalty builds up. A defaulted investment cannot be cleared when it is ${TERMS.due}, and it is not in good standing (Section 8).` },
       { h: 'How to clear a default.', t: `You clear a default yourself, in the app, by paying double the missed ${TERMS.thrift}. It is never taken automatically. This double amount is the whole payment: it also counts as that week paid. You will not be charged the missed ${TERMS.thrift} on top of it. Your plan then carries on from the next Saturday.` },
       { h: 'Clear one or clear all.', t: `You can clear defaults one at a time, or all at once. “Clear all” is all or nothing: your wallet must hold the full total for every defaulted investment, or none will be cleared.` },
       { h: 'Paid weeks, not calendar weeks.', t: `Your plan is counted in paid weeks. A plan of 50 weeks means 50 paid ${TERMS.thrift} payments. It does not end after 50 calendar weeks. A week you missed and cleared is paid late, so your investment becomes ${TERMS.due} later than it would have.` },
       { h: 'No other default charge.', t: `The double payment is the only charge for a default.` }, // CONFIRM
-      { h: 'No deadline, but no progress.', t: `We do not set a deadline for clearing a default. Until you clear it, that investment waits: it does not move forward, cannot reach ${TERMS.due}, and cannot be cleared or paid out. The rest of your investments carry on as normal. Your account is still subject to Section 12.` },
+      { h: 'No deadline, but no progress.', t: `We do not set a deadline for clearing a default. Until you clear it, that investment waits: it does not move forward, cannot reach ${TERMS.due}, and cannot be cleared or paid out. Investments that are not in default carry on as normal. Your account is still subject to Section 12.` },
     ],
   },
   {
@@ -222,7 +222,7 @@ export function buildSections(info: LegalInfo): Section[] { return [
     id: 'law',
     title: '16. Notices, contact and the law',
     clauses: [
-      { h: 'How we reach you.', t: `We will contact you through in-app notifications, your email address and your phone number. Keep them up to date.` },
+      { h: 'How we reach you.', t: `We will contact you through in-app notifications, your email address and your phone number. We may send notices and announcements about the Service this way, for example about plans, payments, these Terms or changes to the app. Keep your details up to date.` },
       { h: 'How to reach us.', t: `Use Help & support in the app.` },
       { h: 'Complaints.', t: `If you are unhappy, tell support first and give us a fair chance to put it right.` },
       { h: 'Governing law.', t: `These Terms are governed by the laws of the Federal Republic of Nigeria. If a dispute cannot be settled by talking, the courts of Lagos State, Nigeria may hear it.` }, // CONFIRM jurisdiction
