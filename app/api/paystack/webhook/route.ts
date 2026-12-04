@@ -1,6 +1,7 @@
+// app/api/paystack/webhook/route.ts
 import { createHmac, timingSafeEqual } from 'crypto';
 import { serviceClient } from '@/lib/supabase/server';
-import { logPayment, processCharge } from '@/lib/payments';
+import { logPayment, processCharge, PAYSTACK } from '@/lib/payments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,35 @@ export async function POST(req: Request) {
       const r = await processCharge(db, secret, reference, { source: 'webhook', signatureValid: true, eventType: evt.event });
       if (r.http >= 500) return new Response(r.http === 502 ? 'Verification unavailable' : 'Processing failed', { status: r.http }); // Paystack retries
       return Response.json({ ok: true, outcome: r.outcome });
+    }
+
+    // Payout outcomes (money OUT to a member's bank account). Re-verify with Paystack and act on the verified status.
+    if (evt.event === 'transfer.success' || evt.event === 'transfer.failed' || evt.event === 'transfer.reversed') {
+      const reference = String(evt.data?.reference ?? '');
+      if (!reference.startsWith('hf-wd-')) return Response.json({ ok: true, ignored: 'not a Hifreety payout' });
+      const base = { source: 'webhook' as const, event_type: evt.event, provider_reference: reference, signature_valid: true };
+      const vr = await fetch(`${PAYSTACK}/transfer/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${secret}` }, cache: 'no-store' }).catch(() => null);
+      if (!vr || !vr.ok) {
+        await logPayment(db, { ...base, outcome: 'verify_failed', detail: `Could not verify payout (HTTP ${vr?.status ?? 'no response'})` });
+        return new Response('Verification unavailable', { status: 502 }); // Paystack will retry
+      }
+      const v = (await vr.json())?.data;
+      const status = String(v?.status ?? '');
+      const outcome = status === 'success' ? 'success' : status === 'reversed' ? 'reversed'
+        : ['failed', 'abandoned', 'blocked', 'rejected', 'cancelled'].includes(status) ? 'failed' : null;
+      if (!outcome) {
+        await logPayment(db, { ...base, outcome: 'ignored', detail: `Payout status "${status}" needs no action yet` });
+        return Response.json({ ok: true, ignored: status });
+      }
+      const { data: result, error } = await db.rpc('payout_mark_result', {
+        p_reference: reference, p_outcome: outcome, p_transfer_code: v?.transfer_code ?? evt.data?.transfer_code ?? null, p_reason: `Transfer ${status}`,
+      });
+      if (error) {
+        await logPayment(db, { ...base, outcome: 'error', detail: `Could not record payout result: ${error.message}` });
+        return new Response('Processing failed', { status: 500 });
+      }
+      await logPayment(db, { ...base, amount_kobo: Number.isInteger(v?.amount) ? v.amount : null, currency: v?.currency ?? null, outcome: 'received', detail: `Payout ${status}; withdrawal is now ${result}` });
+      return Response.json({ ok: true, withdrawal: result });
     }
     return Response.json({ ok: true, ignored: evt.event ?? 'unknown' });
   } catch (e) {

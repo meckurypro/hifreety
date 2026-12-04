@@ -1,3 +1,4 @@
+// app/admin/page.tsx
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
@@ -9,7 +10,7 @@ import { TERMS, planRows } from '@/lib/terms';
 type PayLog = { id: string; created_at: string; source: string; event_type: string | null; provider_reference: string | null; customer_code: string | null; member_id: string | null; amount_kobo: number | null; channel: string | null; signature_valid: boolean | null; outcome: string; detail: string | null };
 
 type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; registration_fee_kobo: number; bonus_kobo: number; incentive_title: string | null; incentive_details: string | null; is_published: boolean };
-type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string };
+type Wd = { id: string; member_id: string; slot_id: string; amount_kobo: number; bank_code: string; account_number: string; account_name: string | null; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; provider_reference: string | null; review_note: string | null; created_at: string; bank_name: string | null; payout_failure_reason: string | null; account_name_matches: boolean | null; payout_attempts: number };
 type Audit = { id: string; action: string; target_type: string | null; created_at: string };
 type Form = { id?: string; name: string; description: string; weekly: string; weeks: string; bonus: string; reg: string; fee: string; mult: string; incentive: string; incentiveDetails: string; terms: string };
 type Member = { id: string; full_name: string; phone: string | null; role: string };
@@ -21,12 +22,12 @@ const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currenc
 const toKobo = (v: string) => { const n = Number(v.replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const empty: Form = { name: '', description: '', weekly: '', weeks: '', bonus: '0', reg: '0', fee: '0', mult: '2', incentive: '', incentiveDetails: '', terms: '' };
-const NEXT: Record<Wd['status'], Act['to'][]> = { pending: ['approved', 'rejected'], approved: ['processing', 'rejected'], processing: ['paid', 'rejected'], paid: [], rejected: [], cancelled: [] };
+const NEXT: Record<Wd['status'], Act['to'][]> = { pending: ['approved', 'rejected'], approved: ['rejected'], processing: ['paid'], paid: [], rejected: [], cancelled: [] };
 const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark processing', paid: 'Mark paid', rejected: 'Reject' };
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'payments' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'payments' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
@@ -36,13 +37,14 @@ export default function Admin() {
   const [loaded, setLoaded] = useState(false); const [err, setErr] = useState('');
   const [form, setForm] = useState<Form | null>(null); const [act, setAct] = useState<Act | null>(null);
   const [note, setNote] = useState(''); const [ref, setRef] = useState('');
+  const [maxBvn, setMaxBvn] = useState('3'); const [share, setShare] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
 
   const load = useCallback(async () => {
     const [p, w, a, mb, kc, me] = await Promise.all([
       supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,registration_fee_kobo,bonus_kobo,incentive_title,incentive_details,is_published').order('display_order').order('created_at', { ascending: false }),
-      supabase.from('withdrawal_requests').select('id,member_id,slot_id,amount_kobo,bank_code,account_number,account_name,status,provider_reference,review_note,created_at').order('created_at', { ascending: false }).limit(200),
+      supabase.from('withdrawal_requests').select('id,member_id,slot_id,amount_kobo,bank_code,account_number,account_name,status,provider_reference,review_note,created_at,bank_name,payout_failure_reason,account_name_matches,payout_attempts').order('created_at', { ascending: false }).limit(200),
       supabase.from('admin_audit_log').select('id,action,target_type,created_at').order('created_at', { ascending: false }).limit(50),
       supabase.from('profiles').select('id,full_name,phone,role').order('created_at', { ascending: false }).limit(500),
       supabase.from('member_kyc').select('member_id,bvn_last4,status,review_note').limit(500),
@@ -55,6 +57,9 @@ export default function Admin() {
     const prefs = [...new Set(plist.map(x => x.provider_reference).filter((x): x is string => !!x))];
     if (prefs.length) { const { data: cs } = await supabase.rpc('admin_payment_credit_status', { p_references: prefs }); setCredited(Object.fromEntries(((cs ?? []) as { provider_reference: string; credited: boolean }[]).map(c => [c.provider_reference, c.credited]))); }
     setPlog(plist);
+    const [lim, sh] = await Promise.all([supabase.from('system_settings').select('value').eq('key', 'max_accounts_per_bvn').maybeSingle(), supabase.rpc('admin_bvn_share_counts')]);
+    if (!lim.error && lim.data) setMaxBvn(String(lim.data.value));
+    setShare(Object.fromEntries(((sh.data ?? []) as { member_id: string; shared_count: number }[]).map(x => [x.member_id, x.shared_count])));
     const ids = [...new Set([...wl.map(x => x.member_id), ...plist.map(x => x.member_id).filter((x): x is string => !!x)])];
     if (ids.length) {
       const { data: pr } = await supabase.from('profiles').select('id,full_name,phone').in('id', ids);
@@ -85,6 +90,21 @@ export default function Admin() {
     if (ok) setForm(null);
   }
   const togglePkg = (p: Pkg) => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: !p.is_published }), p.is_published ? 'Plan hidden from members.' : 'Plan is live for members.');
+
+  async function payout(w: Wd, action: 'send' | 'verify') {
+    if (busy) return; setBusy(true);
+    try {
+      const r = await fetch('/api/admin/payout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ withdrawal_id: w.id, action }) });
+      const j = await r.json().catch(() => ({}));
+      say(j.error || j.warning || j.note || (j.status === 'paid' ? 'Payout confirmed as paid.' : action === 'send' ? 'Payout sent to Paystack. It updates when Paystack confirms.' : 'Status checked.'));
+      await load();
+    } catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
+  }
+  async function saveBvnLimit() {
+    const v = Number(maxBvn);
+    if (!Number.isInteger(v) || v < 1 || v > 20) return say('Enter a whole number from 1 to 20.');
+    await run(() => supabase.rpc('admin_set_max_accounts_per_bvn', { p_max: v }), `Saved. One BVN can be used on up to ${v} account${v > 1 ? 's' : ''}.`);
+  }
 
   function openAct(a: Act) { setAct(a); setNote(''); setRef(''); }
   async function submitAct() {
@@ -129,6 +149,7 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
       <button role="tab" aria-selected={tab === 'payments'} className={tab === 'payments' ? 'on' : ''} onClick={() => setTab('payments')}>Payments{plog.some(x => ['error', 'unmatched', 'verify_failed'].includes(x.outcome)) && <em className="badge">!</em>}</button>
+      <button role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
 
@@ -146,10 +167,12 @@ export default function Admin() {
 
     {tab === 'withdrawals' && (wds.length ? wds.map(w => <div className="card pkg" key={w.id}>
       <div className="row"><div className="grow"><b>{naira(w.amount_kobo)}</b><small>{names[w.member_id] ?? 'Member'} · {when(w.created_at)}</small></div><span className={`status ${w.status}`}>{w.status}</span></div>
-      <p>{bankName(w.bank_code)} · <b>{w.account_number}</b><br />{w.account_name}</p>
+      <p>{w.bank_name ?? bankName(w.bank_code)} · <b>{w.account_number}</b><br />{w.account_name}</p>
+      {w.account_name_matches === false && <small className="neg">The account name differs from the member’s profile name. Check it before paying.</small>}
+      {w.payout_failure_reason && <small className="neg">Last payout attempt failed: {w.payout_failure_reason}</small>}
       {w.provider_reference && <small>Reference: {w.provider_reference}</small>}
       {w.review_note && <small>Note: {w.review_note}</small>}
-      {NEXT[w.status].length > 0 && <div className="ad-actions">{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
+      {(NEXT[w.status].length > 0 || w.status === 'approved' || w.status === 'processing') && <div className="ad-actions">{w.status === 'approved' && <button className="btn ok" disabled={busy} onClick={() => payout(w, 'send')}>{w.payout_attempts > 0 ? 'Retry payout via Paystack' : 'Send payout via Paystack'}</button>}{w.status === 'processing' && <button className="btn ghost" disabled={busy} onClick={() => payout(w, 'verify')}>Check status</button>}{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
     </div>) : <p className="empty">No withdrawal requests yet.</p>)}
 
     {tab === 'members' && <>
@@ -157,6 +180,7 @@ export default function Admin() {
       {shownMembers.length ? shownMembers.map(m => { const k = kycs[m.id]; return <div className="card pkg" key={m.id}>
         <div className="row"><div className="grow"><b>{m.full_name || 'Unnamed'}</b><small>{m.phone ?? 'No phone'}{m.role !== 'member' ? ` · ${m.role.replace('_', ' ')}` : ''}</small></div><span className={`status ${k ? k.status : 'none'}`}>{k ? `BVN ${k.status}` : 'No BVN'}</span></div>
         {k && <small>BVN ending {k.bvn_last4}{k.review_note ? ` · ${k.review_note}` : ''}</small>}
+        {k && (share[m.id] ?? 1) > 1 && <small className={(share[m.id] ?? 1) >= Number(maxBvn || 0) ? 'neg' : ''}>This BVN is used on {share[m.id]} accounts (limit {maxBvn}).</small>}
         {k && <div className="ad-actions">
           {isSuper && <button className="btn ghost" disabled={busy} onClick={() => reveal(m)}>View BVN</button>}
           {k.status === 'submitted' && <button className="btn ok" disabled={busy} onClick={() => { setKact({ m, to: 'verified' }); setNote(''); }}>Verify</button>}
@@ -180,6 +204,8 @@ export default function Admin() {
           {x.detail && <small>{x.detail}</small>}</div>
         <span className={`status ${x.outcome === 'credited' ? 'paid' : x.outcome === 'duplicate' || x.outcome === 'received' || x.outcome === 'ignored' ? 'cancelled' : 'rejected'}`}>{x.outcome.replace('_', ' ')}</span></div>)}</div> : <p className="empty">No payment activity recorded yet.</p>}
     </>}
+
+    {tab === 'settings' && <div className="card"><div className="info"><b>BVN reuse limit</b></div><p>The same BVN can be used on up to this many accounts. A member who goes over the limit is refused when they submit their BVN. Lowering it does not affect accounts that already exist.</p><label htmlFor="mb">Maximum accounts per BVN</label><input id="mb" className="field" inputMode="numeric" maxLength={2} value={maxBvn} onChange={e => setMaxBvn(e.target.value.replace(/\D/g, ''))} /><button className="btn ok wide" disabled={busy} onClick={saveBvnLimit}>Save limit <ArrowRight size={18} /></button></div>}
 
     {tab === 'audit' && (audit.length ? <div className="card">{audit.map(a => <div className="row" key={a.id}><div className="grow"><b>{a.action.replace(/_/g, ' ')}</b><small>{a.target_type ?? 'system'} · {when(a.created_at)}</small></div></div>)}</div> : <p className="empty">No admin activity recorded yet.</p>)}
 
