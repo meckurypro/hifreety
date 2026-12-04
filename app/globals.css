@@ -283,3 +283,44 @@ button.note:hover{background:var(--bg)}button.note small{white-space:nowrap;colo
   .view>*,.backdrop,.modal,.toast,.toast svg,.progress i,.badge.pop,.bell.ring svg,.status.processing,.status.pending,.resolved{animation:none}
   .btn,.card,.slot,.choice,.link,.nav,.icon,.avatar{transition:none}
 }
+
+/* ---- Investment standing, chain and referrals ---- */
+/* Status colour code: Active green, Due amber, Cleared blue, Default red. */
+.status.cleared{background:#e3f1f7;color:#14587a}
+.slot.s-active{border-left:6px solid var(--lime-d)}.slot.s-matured{border-left:6px solid var(--gold)}
+.slot.s-cleared{border-left:6px solid #2a8bb8}.slot.s-cancelled{border-left:6px solid #9aa89f}
+.slot.s-defaulted{border-left:6px solid var(--red);background:#fffafa;border-color:#f0c9c4}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;font-size:.875rem;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .c-active{background:var(--lime-d)}.legend .c-matured{background:var(--gold)}.legend .c-cleared{background:#2a8bb8}.legend .c-defaulted{background:var(--red)}
+.stand{display:inline-block;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.stand.good{background:var(--lime-l);color:#1f5f0f}.stand.building{background:#e3f1f7;color:#14587a}
+.stand.defaulted{background:var(--red-l);color:var(--red)}.stand.inactive{background:#eef0ea;color:#4d5c50}
+.standbar{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;margin:14px 0;padding:14px 16px;border-radius:14px;border:1.5px solid;font:inherit;color:inherit}
+.standbar b{display:block}.standbar small{display:block;color:inherit;opacity:.85}.standbar svg{flex:none;margin-top:2px}
+.standbar.good{background:var(--lime-l);border-color:#cfe6a7;color:#1f5f0f}
+.standbar.building{background:#e3f1f7;border-color:#b9dcea;color:#14587a}
+.standbar.defaulted{background:var(--red-l);border-color:#f0c9c4;color:var(--red)}
+.standbar.none{background:#f3f5ef;border-color:var(--line);color:var(--muted)}
+.bonus{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:.92rem;line-height:1.4}
+.bonus svg{flex:none;margin-top:2px}.bonus.yes{background:var(--lime-l);color:#1f5f0f}.bonus.no{background:var(--amber-l);color:var(--amber)}
+.refcode{font-family:Manrope,'DM Sans',sans-serif;font-size:2rem;font-weight:800;letter-spacing:.14em;text-align:center;color:var(--teal-d);margin:12px 0;padding:14px;border:2px dashed var(--gold);border-radius:14px;background:var(--amber-l);user-select:all}
+.refbtns{display:flex;flex-wrap:wrap;gap:10px}.refbtns .btn{flex:1;min-width:120px;justify-content:center}
+.chain{position:relative;margin-top:10px;padding-left:20px}
+.chain::before{content:'';position:absolute;left:5px;top:18px;bottom:18px;width:3px;background:var(--line);border-radius:3px}
+.chain-item{position:relative;margin-bottom:14px}
+.chain-item::before{content:'';position:absolute;left:-20px;top:20px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--lime-d)}
+.chain-item.st-matured::before{border-color:var(--gold)}.chain-item.st-cleared::before{border-color:#2a8bb8}.chain-item.st-defaulted::before{border-color:var(--red)}.chain-item.st-cancelled::before{border-color:#9aa89f}
+.cnode{background:#fff;border:1px solid var(--line);border-left:6px solid var(--lime-d);border-radius:16px;padding:16px}
+.st-matured .cnode{border-left-color:var(--gold)}.st-cleared .cnode{border-left-color:#2a8bb8}.st-cancelled .cnode{border-left-color:#9aa89f}
+.st-defaulted .cnode{border-left-color:var(--red);background:#fffafa;border-color:#f0c9c4}
+.cnode .progress{margin-top:12px}.cnode .detail-link{margin:10px 0 -4px auto}
+.badges-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.badges{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.kids{margin-top:14px;padding-left:12px;border-left:3px dashed var(--line)}.kids-title{display:block;margin-bottom:4px}
+.kid{display:flex;align-items:center;gap:12px;padding:10px 0}.kid+.kid{border-top:1px solid #eef1f5}
+.pfp{width:48px;height:48px;border-radius:50%;flex:none;overflow:hidden;padding:0;display:grid;place-items:center;border:2px solid var(--gold);background:var(--lime-l);color:var(--teal-d);font-weight:700;font-size:.95rem}
+.pfp img{width:100%;height:100%;object-fit:cover;display:block}.pfp.self{border-color:var(--lime-d)}
+button.pfp{cursor:zoom-in}
+.row.ref{align-items:flex-start}.row.ref .grow small{display:block}
+.photo-full{display:block;width:100%;max-height:68vh;object-fit:contain;border-radius:14px;background:#10150f}

@@ -7,7 +7,7 @@ import { normalizePhone } from '@/lib/phone';
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
-  const [name, setName] = useState(''); const [phone, setPhone] = useState('');
+  const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [ref, setRef] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [sentTo, setSentTo] = useState('');      // when set, show the "check your email" page
@@ -16,8 +16,10 @@ export default function Login() {
   const [resetSent, setResetSent] = useState(false); // "check your email" for password reset
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('error');
-    if (q) setErr('That link has expired or was already used. Please request a new one.');
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('error')) setErr('That link has expired or was already used. Please request a new one.');
+    const r = (sp.get('ref') || '').trim().toUpperCase();
+    if (/^[A-Z0-9]{4,12}$/.test(r)) { setRef(r); setMode('up'); } // opened from a referral link
   }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
@@ -65,9 +67,14 @@ export default function Login() {
       } else {
         const taken = await supabase.rpc('phone_in_use', { p_phone: phone });
         if (taken.data === true) return setErr('That phone number is already registered. Sign in instead, or use a different number.');
+        const code = ref.trim().toUpperCase();
+        if (code) {
+          const v = await supabase.rpc('referral_code_valid', { p_code: code });
+          if (v.data !== true) return setErr('That referral code is not valid. Check it, or clear the field to continue without one.');
+        }
         const { data, error } = await supabase.auth.signUp({
           email: mail, password,
-          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone) } },
+          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), ...(code ? { referral_code: code } : {}) } },
         });
         if (error) return setErr(/database error/i.test(error.message) ? 'That phone number is already registered. Sign in instead, or use a different number.' : 'We could not create your account. Please check your details and try again.');
         if (data.session) { window.location.assign('/'); return; }
@@ -117,7 +124,8 @@ export default function Login() {
       <h2>{mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create your account' : 'Reset your password'}</h2>
       {mode === 'reset' && <p className="fine reset-lead">Enter the email you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
-        <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} /></>}
+        <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} />
+        <label htmlFor="rc">Referral code (optional)</label><input id="rc" className="field" autoComplete="off" autoCapitalize="characters" maxLength={12} value={ref} onChange={e => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} /></>}
       <label htmlFor="e">{mode === 'in' ? 'Email or phone number' : 'Email'}</label><input id="e" className="field" type={mode === 'in' ? 'text' : 'email'} autoComplete={mode === 'in' ? 'username' : 'email'} value={email} onChange={e => setEmail(e.target.value)} />
       {mode !== 'reset' && <>      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'in' && <button type="button" className="link forgot" onClick={() => { setMode('reset'); setErr(''); }}>Forgot your password?</button>}

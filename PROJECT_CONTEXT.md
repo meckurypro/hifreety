@@ -247,3 +247,13 @@ Member-facing words live in `lib/terms.ts`: Activation Fee (registration), Weekl
 - **BVN reuse limit.** One BVN may be used on up to `max_accounts_per_bvn` accounts (default 3, admin-editable, 1 to 20). Rejected BVNs do not count. Lowering it does not touch existing accounts. Admin → Members shows how many accounts share a BVN.
 - **Profile gate.** No investment can start until full name, phone and a non-rejected BVN exist. Enforced in the database (trigger on `savings_slots`) and mirrored in the UI. Funding the wallet is always allowed.
 - **Notifications** are server-generated rows in `notifications` (RLS: own rows only), pushed live over Realtime, marked read through `mark_notifications_read`. Admins receive new BVN, new withdrawal and failed payout notices. Not built: email or push notifications (they need a provider).
+
+## Investment chain, referrals and the cash bonus (December 2026)
+
+- **Good standing** (per investment): not in default AND more than 50% of its weeks paid. Computed by `slot_standing()`; the UI never recomputes it.
+- **Chain**: each member's investments are chained in order (`chain_index` 1..50: the master plus up to 49 child investments). Each new one gets `parent_slot_id` = the member's latest.
+- **Referral**: every profile has a `referral_code`; the link is `/login?ref=CODE` (the field also accepts typing the code). A referred member's master investment becomes a child of the referrer's latest investment at that moment.
+- **Cash bonus**: decided when `clear_savings_maturity` runs. If at least one child investment (own next investment or a referral's) is in good standing at that moment, `payout_kobo` = Total Payout; otherwise it is weekly thrift x weeks (total thrift only). `bonus_awarded` and `payout_kobo` are stored and withdrawals pay `payout_kobo`.
+- The clearance confirmation warns the member before they forfeit the bonus; they can wait and clear later.
+- Status colours: Active green, Due amber, Cleared blue, Default red (`globals.css`, `s-*` classes on slot cards).
+- Assumptions to confirm with the business: "without default" means not currently in default (a cleared default counts as clean); incentives are treated as part of the reward that needs a child in good standing (no incentive tracking is built).
