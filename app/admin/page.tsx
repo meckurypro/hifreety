@@ -194,6 +194,7 @@ export default function Admin() {
         {k && (share[m.id] ?? 1) > 1 && <small className={(share[m.id] ?? 1) >= Number(maxBvn || 0) ? 'neg' : ''}>This BVN is used on {share[m.id]} accounts (limit {maxBvn}).</small>}
         {k && <div className="ad-actions">
           {isSuper && <button className="btn ghost" disabled={busy} onClick={() => reveal(m)}>View BVN</button>}
+          {k.status === 'submitted' && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { const j = await fetch('/api/kyc/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member_id: m.id }) }).then(r => r.json()).catch(() => null); return j?.status === 'verified' ? { error: null } : { error: { message: 'The automatic check could not confirm this BVN. Review it yourself.' } }; }, 'BVN verified automatically.')}>Check automatically</button>}
           {k.status === 'submitted' && <button className="btn ok" disabled={busy} onClick={() => { setKact({ m, to: 'verified' }); setNote(''); }}>Verify</button>}
           {k.status !== 'rejected' && <button className="btn warn" disabled={busy} onClick={() => { setKact({ m, to: 'rejected' }); setNote(''); }}>Reject</button>}
         </div>}

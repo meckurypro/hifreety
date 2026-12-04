@@ -274,7 +274,13 @@ export default function App() {
   async function submitBvn() {
     if (!/^[0-9]{11}$/.test(bvn)) return say('A BVN is exactly 11 digits.', true);
     const ok = await act(() => supabase.rpc('submit_bvn', { p_bvn: bvn }), 'BVN submitted.');
-    if (ok) setBvn('');
+    if (ok) {
+      setBvn('');
+      // Automatic review: the server checks the BVN with Paystack and approves it when the name matches.
+      const j = await fetch('/api/kyc/verify', { method: 'POST' }).then(r => r.json()).catch(() => null);
+      if (j?.status === 'verified') say('BVN verified.');
+      load();
+    }
   }
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = '';
