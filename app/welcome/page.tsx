@@ -6,7 +6,6 @@ import { ArrowRight } from 'lucide-react';
 import LandingFx from '@/components/landing/LandingFx';
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
-import { STEPS } from '@/lib/terms';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -15,8 +14,9 @@ export const metadata: Metadata = {
 };
 export const dynamic = 'force-dynamic';
 
-const STATEMENT = ['Hifreety', 'invests', 'in', 'agriculture.', 'Every', 'plan’s', 'amounts', 'are', 'fixed', 'before', 'you', 'begin,', 'so', 'you', 'always', 'know', 'what', 'you', 'are', 'working', 'towards.'];
 const BARS = [22, 30, 38, 46, 55, 63, 72, 80, 88, 100];
+
+const STEPS_SHORT: [string, string][] = [['Activate', 'Open your plan.'], ['Thrift', 'Paid every Saturday.'], ['Due', 'Your plan completes.'], ['Clear', 'Unlock your payout.'], ['Withdraw', 'To your bank account.']];
 
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
@@ -26,7 +26,6 @@ export default async function Welcome() {
 
   return <div className="lp">
     <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('lp-js')" }} />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" />
     <LandingFx />
 
     <header className="lp-nav">
@@ -72,64 +71,20 @@ export default async function Welcome() {
         <span className="lp-cue" aria-hidden="true" />
       </section>
 
-      <section className="lp-state">
-        <div className="lp-wrap">
-          <p className="lp-words" aria-label="Hifreety invests in agriculture. Every plan’s amounts are fixed before you begin, so you always know what you are working towards.">
-            {STATEMENT.map((w, i) => <span key={i} className={`w${w === 'fixed' ? ' gl' : ''}`} aria-hidden="true">{w}{' '}</span>)}
-          </p>
-        </div>
-      </section>
-
       <section className="lp-how">
         <div className="lp-wrap">
-          <div className="lp-how-l">
-            <span className="lp-kick">How it works</span>
-            <h2>Five steps. Nothing hidden.</h2>
-            <p>From opening a plan to the money in your bank.</p>
-          </div>
-          <ol className="lp-steps" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {STEPS.map(([t, d], i) => <li className="lp-step" key={t}>
+          <ol className="lp-steps">
+            {STEPS_SHORT.map(([t, d], i) => <li className="lp-step" key={t} data-r style={{ ['--d' as string]: `${i * 70}ms` }}>
               <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <div><h3>{t}</h3><p>{d}</p></div>
+              <h3>{t}</h3><p>{d}</p>
             </li>)}
           </ol>
-        </div>
-      </section>
-
-      <section className="lp-prod">
-        <div className="lp-wrap">
-          <div className="lp-head" data-r><span className="lp-kick" style={{ color: 'var(--gold-d)' }}>What you can join</span><h2>Two ways to put money to work.</h2></div>
-          <div className="lp-prod-grid">
-            <a className="lp-pc a" href="/login?mode=signup" data-r>
-              <span className="arc" />
-              <div><h3>Investment plans</h3><p>Pay a Weekly Thrift into a plan with a fixed Total Payout. You see every figure before you open one.</p></div>
-              <span className="go">Get started <ArrowRight size={18} /></span>
-            </a>
-            <a className="lp-pc b" href="/login?mode=signup" data-r style={{ ['--d' as string]: '140ms' }}>
-              <span className="arc" />
-              <div><h3>Foodie</h3><p>Save monthly toward a foodstuff package, delivered in the month it is set for.</p></div>
-              <span className="go">Get started <ArrowRight size={18} /></span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="lp-sure">
-        <div className="lp-wrap">
-          <div className="lp-head" data-r><h2>Built so you can check it.</h2></div>
-          <div className="lp-sure-grid">
-            <div className="lp-sure-i" data-r><h3>Fixed before you start</h3><p>The figures on your plan are recorded when you open it. Later changes to a plan do not reach yours.</p></div>
-            <div className="lp-sure-i" data-r style={{ ['--d' as string]: '100ms' }}><h3>Every naira has a reference</h3><p>Funding, Saturday deductions and payouts all appear in your Activity, each with a reference you can quote.</p></div>
-            <div className="lp-sure-i" data-r><h3>Your own account number</h3><p>Fund your wallet by transfer to an account number made for you.</p><small>Your wallet is a record kept by Hifreety. It is not a bank account.</small></div>
-            <div className="lp-sure-i" data-r style={{ ['--d' as string]: '100ms' }}><h3>Paid to your bank</h3><p>Payouts go to a bank account in your name, checked against your profile before it is saved.</p></div>
-          </div>
         </div>
       </section>
 
       <section className="lp-end">
         <div className="lp-wrap">
           <div className="lp-end-box" data-r>
-            <svg className="sw" viewBox="0 0 1000 300" aria-hidden="true"><path d="M0 260 C 260 90, 620 30, 1000 40" fill="none" stroke="#ecc650" strokeOpacity=".55" strokeWidth="2" /><path d="M0 290 C 300 150, 660 90, 1000 110" fill="none" stroke="#ecc650" strokeOpacity=".3" strokeWidth="1.2" /></svg>
             <h2>Ready when <em>you are.</em></h2>
             <div className="row">
               <a className="lp-btn gold" href="/login?mode=signup">Create account <ArrowRight size={18} /></a>
