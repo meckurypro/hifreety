@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-re
 import { createClient } from '@/lib/supabase/client';
 import { normalizePhone } from '@/lib/phone';
 import { TERMS_VERSION } from '@/lib/legal';
+import { normalizeFlags } from '@/lib/features';
 
 export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
@@ -16,6 +17,7 @@ export default function Login() {
   const [wait, setWait] = useState(0);           // resend cooldown (seconds)
   const [resent, setResent] = useState(false);
   const [resetSent, setResetSent] = useState(false); // "check your email" for password reset
+  const [signupsOpen, setSignupsOpen] = useState(true); // admins can close new sign-ups (Admin -> Features)
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -24,6 +26,7 @@ export default function Login() {
     if (/^[A-Z0-9]{4,12}$/.test(r)) { setRef(r); setMode('up'); } // opened from a referral link
     else if (sp.get('mode') === 'signup') setMode('up'); // opened from the landing page's Create account button
   }, []);
+  useEffect(() => { createClient().rpc('get_feature_flags').then(({ data, error }) => { if (!error) setSignupsOpen(normalizeFlags(data).new_signups); }); }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   const redirectTo = () => `${window.location.origin}/auth/callback`;
@@ -45,6 +48,7 @@ export default function Login() {
       return;
     }
     if (mode === 'up') {
+      if (!signupsOpen) return;
       if (name.trim().length < 2) return setErr('Please enter your full name.');
       if (!normalizePhone(phone)) return setErr('Please enter a valid phone number, for example 08012345678.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
@@ -80,7 +84,15 @@ export default function Login() {
           email: mail, password,
           options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(code ? { referral_code: code } : {}) } },
         });
-        if (error) return setErr(/database error/i.test(error.message) ? 'That phone number is already registered. Sign in instead, or use a different number.' : 'We could not create your account. Please check your details and try again.');
+        if (error) {
+          if (/database error/i.test(error.message)) {
+            // The database refuses sign-ups while an admin has them closed; tell that apart from a phone number already in use.
+            const fl = await supabase.rpc('get_feature_flags');
+            if (!fl.error && !normalizeFlags(fl.data).new_signups) { setSignupsOpen(false); return; }
+            return setErr('That phone number is already registered. Sign in instead, or use a different number.');
+          }
+          return setErr('We could not create your account. Please check your details and try again.');
+        }
         if (data.session) { window.location.assign('/'); return; }
         // Same screen whether or not the email already exists (does not reveal who has an account).
         setSentTo(mail); setResent(false); setWait(60);
@@ -122,6 +134,15 @@ export default function Login() {
     </div>
   </div>;
 
+  if (mode === 'up' && !signupsOpen) return <div className="auth">
+    <div className="card auth-card" role="status" aria-live="polite">
+      <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
+      <h2>Sign-ups are closed right now</h2>
+      <p className="fine reset-lead">We are not opening new accounts at the moment. Please check back soon. If you already have an account, you can sign in.</p>
+      <button className="btn ok wide" onClick={() => { setMode('in'); setErr(''); }}>Sign in <ArrowRight size={18} /></button>
+    </div>
+  </div>;
+
   return <div className="auth">
     <form className="card auth-card" onSubmit={submit} noValidate>
       <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
@@ -137,7 +158,7 @@ export default function Login() {
       {mode === 'up' && <label className="agree" htmlFor="ag"><input id="ag" type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I have read and accept the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label>}
       {err && <p className="auth-err" role="alert"><AlertCircle size={20} /> {err}</p>}
       <button className="btn ok wide" disabled={busy || !email || (mode !== 'reset' && !password)}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'} <ArrowRight size={18} /></button>
-      <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'up' ? 'in' : mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'New here? Create an account' : mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}</button>
+      {(mode !== 'in' || signupsOpen) && <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'up' ? 'in' : mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'New here? Create an account' : mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}</button>}
     </form>
   </div>;
 }

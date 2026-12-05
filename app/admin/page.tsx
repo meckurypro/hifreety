@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
+import AdminFeatures from '@/components/admin/AdminFeatures';
 import { createClient } from '@/lib/supabase/client';
 import Loader from '../loader';
 import { bankName } from '@/lib/banks';
@@ -30,7 +31,7 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'settings' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'features' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
@@ -162,11 +163,13 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
       <button role="tab" aria-selected={tab === 'announce'} className={tab === 'announce' ? 'on' : ''} onClick={() => setTab('announce')}>Announcements</button>
       <button role="tab" aria-selected={tab === 'payments'} className={tab === 'payments' ? 'on' : ''} onClick={() => setTab('payments')}>Payments{plog.some(x => ['error', 'unmatched', 'verify_failed'].includes(x.outcome)) && <em className="badge">!</em>}</button>
+      <button role="tab" aria-selected={tab === 'features'} className={tab === 'features' ? 'on' : ''} onClick={() => setTab('features')}>Features</button>
       <button role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
 
     {tab === 'foodie' && <AdminFoodie supabase={supabase} say={say} />}
+    {tab === 'features' && <AdminFeatures supabase={supabase} say={say} />}
 
     {tab === 'packages' && <>
       <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New plan</button>

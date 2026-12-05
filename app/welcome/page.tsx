@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import LandingFx from '@/components/landing/LandingFx';
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
+import { normalizeFlags } from '@/lib/features';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -26,8 +27,10 @@ const STEPS_SHORT: [string, string][] = [
 
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
-  const { data } = await (await userClient()).rpc('get_legal_info');
+  const supa = await userClient();
+  const [{ data }, fl] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags')]);
   const info = normalizeLegal(data);
+  const open = normalizeFlags(fl.data).new_signups; // admins can close new sign-ups (Admin -> Features)
   const year = new Date().getFullYear();
 
   return <div className="lp">
@@ -39,7 +42,7 @@ export default async function Welcome() {
         <a href="/" aria-label="Hifreety Empowerment"><img src="/logo.png" alt="Hifreety Empowerment" /></a>
         <nav className="lp-nav-r" aria-label="Account">
           <a className="in" href="/login">Sign in</a>
-          <a className="lp-btn dark sm" href="/login?mode=signup">Create account</a>
+          {open && <a className="lp-btn dark sm" href="/login?mode=signup">Create account</a>}
         </nav>
       </div>
     </header>
@@ -56,8 +59,8 @@ export default async function Welcome() {
             <h1 data-r>Weekly thrift.<br />A payout <em>fixed in advance.</em></h1>
             <p className="lp-sub" data-r style={{ ['--d' as string]: '120ms' }}>Choose a plan, fund your wallet by bank transfer, and your Weekly Thrift is taken every Saturday.</p>
             <div className="lp-cta" data-r style={{ ['--d' as string]: '240ms' }}>
-              <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a>
-              <a className="lp-link" href="/login">I already have an account</a>
+              {open ? <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a> : <span className="lp-closed">New sign-ups are closed right now.</span>}
+              <a className="lp-link" href="/login">{open ? 'I already have an account' : 'Sign in'}</a>
             </div>
           </div>
           <div className="lp-card" aria-hidden="true" data-r style={{ ['--d' as string]: '200ms' }}>
@@ -98,7 +101,7 @@ export default async function Welcome() {
           <div className="lp-end-box" data-r>
             <h2>Ready when <em>you are.</em></h2>
             <div className="row">
-              <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a>
+              {open ? <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a> : <span className="lp-closed">New sign-ups are closed right now.</span>}
               <a className="lp-link" href="/login">Sign in</a>
             </div>
           </div>

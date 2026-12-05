@@ -124,3 +124,5 @@
 .lp-card-bot{gap:14px}.lp-card-bot .gold{white-space:nowrap;font-size:clamp(1.05rem,4vw,1.35rem)}
 
 @media(max-width:900px){.lp-bars{flex:none;height:190px}.lp-card{min-height:0;gap:6px}}
+
+.lp-closed{font-weight:600;color:var(--g8)}

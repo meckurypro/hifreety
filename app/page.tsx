@@ -21,6 +21,7 @@ import ChainView, { StandingBadge, StandingBanner, BonusLine, type SlotInfo } fr
 import type { Chain } from '@/lib/standing';
 import TermsDocument from '@/components/TermsDocument';
 import FoodiePage from '@/components/foodie/FoodiePage';
+import { ALL_ON, PAUSED_MESSAGE, normalizeFlags, type FeatureFlags } from '@/lib/features';
 import { normalizeLegal, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 
 type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin' };
@@ -60,6 +61,7 @@ export default function App() {
   const [kyc, setKyc] = useState<Kyc | null>(null);
   const [avatarUrl, setAvatarUrl] = useState(''); const [avatarDl, setAvatarDl] = useState(false);
   const [expiry, setExpiry] = useState<Expiry | null>(null);
+  const [flags, setFlags] = useState<FeatureFlags>(ALL_ON); // admin feature switches; the database enforces them, this only explains them
   const [bvn, setBvn] = useState('');
   const photoInput = useRef<HTMLInputElement | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -87,7 +89,7 @@ export default function App() {
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.assign('/login'); return; }
-    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, ex, fd] = await Promise.all([
+    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, ex, fd, ff] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
       supabase.from('savings_slots').select('id,package_id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,default_clearance_multiplier,maturity_fee_kobo,incentive_title,payout_kobo,bonus_awarded,chain_index,weeks_paid,status,next_due_at,created_at').eq('member_id', user.id).order('created_at'),
@@ -102,6 +104,7 @@ export default function App() {
       supabase.rpc('get_legal_info'),
       supabase.rpc('get_my_wallet_expiry'),
       supabase.from('foodie_enrollments').select('id,package_name,monthly_amount_kobo,months,months_paid,cycles_due,status,next_due_at').eq('member_id', user.id).in('status', ['active', 'completed']).order('created_at'),
+      supabase.rpc('get_feature_flags'),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { setLoadErr('We could not load your account. Check your connection and try again.'); return; }
@@ -112,6 +115,7 @@ export default function App() {
     setFoodieMine((fd.data ?? []) as FoodieMini[]); // not in the failure check above: a Foodie problem must never break the rest of the app
     setChain(ch.error ? null : (ch.data as Chain)); // the chain is extra information: if it fails, the rest of the app still loads
     setExpiry(ex.error ? null : (ex.data as Expiry)); // extra information (needs SQL 21): if it is missing, the rest of the app still loads
+    if (!ff.error) setFlags(normalizeFlags(ff.data)); // extra information: if it fails, everything is treated as on and the database still decides
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
     setLoaded(true);
   }, [supabase]);
@@ -202,7 +206,7 @@ export default function App() {
 
   const expirySoon = !!expiry?.expires_at && balance > 0 && new Date(expiry.expires_at).getTime() - Date.now() <= 14 * 86_400_000;
   const profileComplete = !!profile?.full_name?.trim() && !!profile?.phone && !!kyc && kyc.status !== 'rejected';
-  function openCreate() { if (!profileComplete) { setModal('gate'); return; } setPick(masterPkgId ?? pkgs[0]?.id ?? ''); setSlotName(''); setModal('create'); }
+  function openCreate() { if (!flags.new_investments) { say(PAUSED_MESSAGE.new_investments, true); return; } if (!profileComplete) { setModal('gate'); return; } setPick(masterPkgId ?? pkgs[0]?.id ?? ''); setSlotName(''); setModal('create'); }
   function createSlot() {
     if (!profileComplete) { setModal('gate'); return; }
     const p = shownPkgs.find(x => x.id === pick); if (!p || needFunds(p.registration_fee_kobo + p.weekly_amount_kobo)) return;
@@ -245,7 +249,7 @@ export default function App() {
     setConfirm({ title: 'Cancel request', body: `Your ${naira(w.amount_kobo)} withdrawal request will be cancelled. You can submit a new one afterwards.`, label: 'Cancel request', run: () => act(() => supabase.rpc('cancel_withdrawal_request', { p_withdrawal_id: w.id }), 'Withdrawal request cancelled.') });
     setModal('confirm');
   }
-  function openWithdraw(s: SlotRow) { setWdSlot(s); setWdAcct(payouts.find(a => a.is_default)?.id ?? payouts[0]?.id ?? ''); setModal('withdraw'); }
+  function openWithdraw(s: SlotRow) { if (!flags.withdrawals) { say(PAUSED_MESSAGE.withdrawals, true); return; } setWdSlot(s); setWdAcct(payouts.find(a => a.is_default)?.id ?? payouts[0]?.id ?? ''); setModal('withdraw'); }
   function submitWithdraw() {
     if (!wdSlot || !wdAcct) return;
     act(() => supabase.rpc('request_savings_withdrawal', { p_slot_id: wdSlot.id, p_payout_account_id: wdAcct }), 'Withdrawal requested. We will notify you as it moves.').then(ok => { if (ok) setModal(''); });
@@ -431,7 +435,7 @@ export default function App() {
               <button className="btn ok wide" disabled={busy || bvn.length !== 11} onClick={submitBvn}>Submit BVN</button></>}</div>
           <p className="fine">The bank account you want to be paid into is set under More → Payout accounts.</p></>}
         {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} />}
-        {view === 'foodie' && profile && <FoodiePage supabase={supabase} userId={profile.id} balance={balance} profileComplete={profileComplete} missing={[!profile.full_name?.trim() && 'your full name', !profile.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean) as string[]} onFund={fundNow} onProfile={openProfile} say={say} onChanged={load} />}
+        {view === 'foodie' && profile && <FoodiePage supabase={supabase} userId={profile.id} joinPaused={!flags.foodie} balance={balance} profileComplete={profileComplete} missing={[!profile.full_name?.trim() && 'your full name', !profile.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean) as string[]} onFund={fundNow} onProfile={openProfile} say={say} onChanged={load} />}
         {view === 'chain' && <ChainView chain={chain} avatars={refAvatars} info={slotInfo} naira={naira} onPhoto={(url, name) => { setPhoto({ url, name }); setModal('photo'); }} onOpenSlot={openSlot} onNew={openCreate} say={say} onRetry={load} />}
         {view === 'slot' && (() => {
           const cur = slots.find(x => x.id === slotId);

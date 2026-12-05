@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, Info, Sprout, Truck, Wallet, X } from 'lucide-react';
 import PackageCard from './PackageCard';
+import { PAUSED_MESSAGE } from '@/lib/features';
 import EnrollmentCard from './EnrollmentCard';
 import { HERO_ICONS } from './FoodIcons';
 import {
@@ -17,8 +18,8 @@ type Dialog = { type: 'join'; pkg: FoodiePackage } | { type: 'missed'; e: Foodie
 
 const EN_COLS = 'id,package_id,package_name,monthly_amount_kobo,months,registration_fee_kobo,start_month,debit_day,months_paid,cycles_due,status,next_due_at,completed_at,delivered_at,delivery_note,created_at';
 
-export default function FoodiePage({ supabase, userId, balance, profileComplete, missing, onFund, onProfile, say, onChanged }: {
-  supabase: SupabaseClient; userId: string; balance: number; profileComplete: boolean; missing: string[];
+export default function FoodiePage({ supabase, userId, balance, profileComplete, missing, onFund, onProfile, say, onChanged, joinPaused = false }: {
+  supabase: SupabaseClient; userId: string; balance: number; profileComplete: boolean; missing: string[]; joinPaused?: boolean;
   onFund: () => void; onProfile: () => void; say: Say; onChanged: () => void;
 }) {
   const [pkgs, setPkgs] = useState<FoodiePackage[]>([]);
@@ -139,7 +140,9 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
               <div><dt>Foodstuff distributed</dt><dd>{monthLong(p.delivery_month)}</dd></div>
               <div><dt>Your wallet</dt><dd>{naira(balance)}</dd></div>
             </dl>
-            {!profileComplete
+            {joinPaused
+              ? <div className="notice"><AlertCircle size={22} /><div><p>{PAUSED_MESSAGE.foodie}</p></div></div>
+              : !profileComplete
               ? <><div className="notice"><AlertCircle size={22} /><div><p>Complete your profile first. Still needed: {missing.join(', ')}.</p></div></div>
                   <button className="btn ok wide" onClick={() => { setDialog(null); onProfile(); }}>Complete profile <ArrowRight size={18} /></button></>
               : !enough
