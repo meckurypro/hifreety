@@ -98,7 +98,7 @@ export default async function Welcome() {
           <div className="lp-end-box" data-r>
             <h2>Ready when <em>you are.</em></h2>
             <div className="row">
-              <a className="lp-btn gold" href="/login?mode=signup">Create account <ArrowRight size={18} /></a>
+              <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a>
               <a className="lp-link" href="/login">Sign in</a>
             </div>
           </div>
