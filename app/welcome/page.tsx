@@ -16,7 +16,13 @@ export const dynamic = 'force-dynamic';
 
 const BARS = [22, 30, 38, 46, 55, 63, 72, 80, 88, 100];
 
-const STEPS_SHORT: [string, string][] = [['Activate', 'Open your plan.'], ['Thrift', 'Paid every Saturday.'], ['Due', 'Your plan completes.'], ['Clear', 'Unlock your payout.'], ['Withdraw', 'To your bank account.']];
+const STEPS_SHORT: [string, string][] = [
+  ['Activate', 'Pay the one-time Activation Fee to open your plan.'],
+  ['Thrift', 'Your Weekly Thrift is taken from your wallet every Saturday.'],
+  ['Due', 'After the last week, your plan is due.'],
+  ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
+  ['Withdraw', 'Send your Total Payout to your bank account.'],
+];
 
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
@@ -73,10 +79,15 @@ export default async function Welcome() {
 
       <section className="lp-how">
         <div className="lp-wrap">
+          <div className="lp-how-l">
+            <span className="lp-kick">How it works</span>
+            <h2>Five steps. Nothing hidden.</h2>
+            <p>Hifreety invests in agriculture. Every plan’s amounts are fixed before you begin.</p>
+          </div>
           <ol className="lp-steps">
-            {STEPS_SHORT.map(([t, d], i) => <li className="lp-step" key={t} data-r style={{ ['--d' as string]: `${i * 70}ms` }}>
+            {STEPS_SHORT.map(([t, d], i) => <li className="lp-step" key={t}>
               <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <h3>{t}</h3><p>{d}</p>
+              <div><h3>{t}</h3><p>{d}</p></div>
             </li>)}
           </ol>
         </div>
