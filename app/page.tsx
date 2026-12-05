@@ -1,7 +1,7 @@
 // app/page.tsx
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText, Eye, Hourglass, Camera, ShoppingBasket } from 'lucide-react';
+import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText, Hourglass, Camera, ShoppingBasket } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import Loader from './loader';
 import { normalizePhone } from '@/lib/phone';
@@ -35,7 +35,7 @@ type FoodieMini = { id: string; package_name: string; monthly_amount_kobo: numbe
 type NoteRow = { id: string; kind: string; title: string; body: string; data: { view?: string; admin?: string } | null; read_at: string | null; created_at: string };
 type Expiry = { days: number; last_activity_at?: string; expires_at: string | null; balance_kobo: number };
 type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms' | 'foodie';
-type Confirm = { title: string; body: string; label: string; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
+type Confirm = { title: string; body: string; label: string; tone?: 'ok' | 'danger'; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
@@ -209,8 +209,13 @@ export default function App() {
   function openCreate() { if (!flags.new_investments) { say(PAUSED_MESSAGE.new_investments, true); return; } if (!profileComplete) { setModal('gate'); return; } setPick(masterPkgId ?? pkgs[0]?.id ?? ''); setSlotName(''); setModal('create'); }
   function createSlot() {
     if (!profileComplete) { setModal('gate'); return; }
-    const p = shownPkgs.find(x => x.id === pick); if (!p || needFunds(p.registration_fee_kobo + p.weekly_amount_kobo)) return;
-    act(() => supabase.rpc('create_savings_slot', { p_package_id: p.id, p_slot_name: slotName.trim() || null }), `Investment started. ${TERMS.activation} and first ${TERMS.thrift} paid from your wallet.`).then(ok => { if (ok) { setModal(''); go('savings'); } });
+    const p = shownPkgs.find(x => x.id === pick); const fee = p ? p.registration_fee_kobo + p.weekly_amount_kobo : 0;
+    if (!p || needFunds(fee)) return;
+    const name = slotName.trim() || null;
+    setConfirm({ title: `Start ${p.name}?`, body: `${TERMS.activation} ${naira(p.registration_fee_kobo)} and your first ${TERMS.thrift} ${naira(p.weekly_amount_kobo)} are paid from your wallet now. The plan's terms are locked once you start.`, label: fee > 0 ? `Pay ${naira(fee)} and start` : 'Start investing', amount: fee,
+      next: `Your ${TERMS.thrift} of ${naira(p.weekly_amount_kobo)} is then taken from your wallet every Saturday for ${p.duration_weeks} weeks.`,
+      run: () => act(() => supabase.rpc('create_savings_slot', { p_package_id: p.id, p_slot_name: name }), `Investment started. ${TERMS.activation} and first ${TERMS.thrift} paid from your wallet.`).then(ok => { if (ok) go('savings'); return ok; }) });
+    setModal('confirm');
   }
   const defaulted = slots.filter(s => s.status === 'defaulted');
   const defaultFee = (s: SlotRow) => Math.round(s.weekly_amount_kobo * s.default_clearance_multiplier);
@@ -252,7 +257,11 @@ export default function App() {
   function openWithdraw(s: SlotRow) { if (!flags.withdrawals) { say(PAUSED_MESSAGE.withdrawals, true); return; } setWdSlot(s); setWdAcct(payouts.find(a => a.is_default)?.id ?? payouts[0]?.id ?? ''); setModal('withdraw'); }
   function submitWithdraw() {
     if (!wdSlot || !wdAcct) return;
-    act(() => supabase.rpc('request_savings_withdrawal', { p_slot_id: wdSlot.id, p_payout_account_id: wdAcct }), 'Withdrawal requested. We will notify you as it moves.').then(ok => { if (ok) setModal(''); });
+    const a = payouts.find(x => x.id === wdAcct); const sl = wdSlot; const acct = wdAcct;
+    setConfirm({ title: 'Request this withdrawal?', body: `${naira(sl.payout_kobo ?? sl.fixed_maturity_amount_kobo)} from ${sl.name} will be paid to ${a ? `${a.bank_name} ${a.account_number} (${a.account_name})` : 'your selected account'}. It does not go into your wallet.`, label: 'Yes, request withdrawal', notice: PAYOUT_NOTICE,
+      next: 'An admin reviews your request, then the money is sent to that account. You can cancel it while it is still pending.',
+      run: () => act(() => supabase.rpc('request_savings_withdrawal', { p_slot_id: sl.id, p_payout_account_id: acct }), 'Withdrawal requested. We will notify you as it moves.') });
+    setModal('confirm');
   }
   const onAcctSaved = (a: PayoutAcct) => { setPayouts(list => [...list.map(x => a.is_default ? { ...x, is_default: false } : x), a]); setWdAcct(a.id); say('Payout account saved.'); load(); };
   const makeDefault = (a: PayoutAcct) => act(() => supabase.rpc('set_default_payout_account', { p_id: a.id }), 'Default payout account updated.');
@@ -269,19 +278,28 @@ export default function App() {
     } catch { say('Network problem. Please try again.', true); } finally { setBusy(false); }
   }
   function openProfile() { setPName(profile?.full_name ?? ''); setPPhone(profile?.phone ?? ''); go('profile'); }
-  async function saveProfile() {
-    if (!profile) return;
-    if (pName.trim().length < 2) return say('Enter your full name.', true);
-    const phone = pPhone.trim() ? normalizePhone(pPhone) : null;
-    if (pPhone.trim() && !phone) return say('Enter a valid phone number, for example 08012345678.', true);
-    await act(async () => {
+  async function doSaveProfile(phone: string | null) {
+    if (!profile) return false;
+    return act(async () => {
       const r = await supabase.from('profiles').update({ full_name: pName.trim(), phone }).eq('id', profile.id);
       if (r.error?.code === '23505') return { error: { message: 'That phone number is already registered to another account. Use a different number.' } };
       return r;
     }, 'Profile saved.');
   }
-  async function submitBvn() {
-    if (!/^[0-9]{11}$/.test(bvn)) return say('A BVN is exactly 11 digits.', true);
+  function saveProfile() {
+    if (!profile) return;
+    if (pName.trim().length < 2) return say('Enter your full name.', true);
+    const phone = pPhone.trim() ? normalizePhone(pPhone) : null;
+    if (pPhone.trim() && !phone) return say('Enter a valid phone number, for example 08012345678.', true);
+    const nameChanged = !!profile.full_name?.trim() && pName.trim() !== profile.full_name.trim();
+    const phoneChanged = !!profile.phone && phone !== profile.phone;
+    if (!nameChanged && !phoneChanged) { void doSaveProfile(phone); return; }
+    const parts = [nameChanged && `Name: ${profile.full_name!.trim()} → ${pName.trim()}`, phoneChanged && `Phone: ${profile.phone} → ${phone ?? 'none'}`].filter(Boolean).join(' · ');
+    const tail = `${phoneChanged ? ' You will sign in with the new number from now on.' : ''}${nameChanged ? ' Your name should match your bank accounts. Payouts to an account in a different name are reviewed by an admin.' : ''}`;
+    setConfirm({ title: 'Change your details?', body: `${parts}.${tail}`, label: 'Yes, save changes', run: () => doSaveProfile(phone) });
+    setModal('confirm');
+  }
+  async function doSubmitBvn() {
     const ok = await act(() => supabase.rpc('submit_bvn', { p_bvn: bvn }), 'BVN submitted.');
     if (ok) {
       setBvn('');
@@ -290,6 +308,12 @@ export default function App() {
       if (j?.status === 'verified') say('BVN verified.');
       load();
     }
+    return ok;
+  }
+  function submitBvn() {
+    if (!/^[0-9]{11}$/.test(bvn)) return say('A BVN is exactly 11 digits.', true);
+    setConfirm({ title: 'Submit this BVN?', body: `You entered ${bvn}. Check every digit against your bank records. We check it with Paystack, and an admin reviews it if we cannot match it to your name. You cannot change it afterwards unless it is rejected.`, label: 'Yes, submit BVN', run: doSubmitBvn });
+    setModal('confirm');
   }
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = '';
@@ -309,10 +333,15 @@ export default function App() {
       return { error: null };
     }, 'Profile photo updated.');
   }
-  async function removePhoto() {
+  function askRemovePhoto() {
     if (!profile?.avatar_path) return;
+    setConfirm({ title: 'Remove your profile photo?', body: 'Your photo will be deleted. People in your chain will see your initials instead. You can add a new photo any time.', label: 'Remove photo', tone: 'danger', run: removePhoto });
+    setModal('confirm');
+  }
+  async function removePhoto() {
+    if (!profile?.avatar_path) return false;
     const old = profile.avatar_path;
-    await act(async () => {
+    return act(async () => {
       const r = await supabase.from('profiles').update({ avatar_path: null }).eq('id', profile.id);
       if (!r.error) await supabase.storage.from('avatars').remove([old]);
       return r;
@@ -424,7 +453,7 @@ export default function App() {
           <div className="card photo">
             <button className={`avatar big${avatarUrl ? ' viewable' : ''}`} aria-label={avatarUrl ? 'View your photo' : 'Add a photo'} disabled={busy} onClick={() => (avatarUrl ? viewMyPhoto() : photoInput.current?.click())}>{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" onError={onAvatarError} /> : initials}</button>
             <div className="grow"><b>{profile?.full_name || 'Your profile'}</b><small>{profile?.avatar_path ? (avatarUrl ? 'Tap your photo to view it full size' : 'Loading your photo…') : 'Add a photo so people in your chain can recognise you'}</small>
-              <div className="photo-actions">{avatarUrl && <button className="link" onClick={viewMyPhoto}><Eye size={16} aria-hidden="true" /> View photo</button>}<button className="link" disabled={busy} onClick={() => photoInput.current?.click()}><Camera size={16} aria-hidden="true" /> {profile?.avatar_path ? 'Change' : 'Add photo'}</button>{profile?.avatar_path && <button className="link neg" disabled={busy} onClick={removePhoto}>Remove</button>}</div></div>
+              <div className="photo-actions"><button className="link" disabled={busy} onClick={() => photoInput.current?.click()}><Camera size={16} aria-hidden="true" /> {profile?.avatar_path ? 'Change' : 'Add photo'}</button>{profile?.avatar_path && <button className="link neg" disabled={busy} onClick={askRemovePhoto}>Remove</button>}</div></div>
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onPhoto} /></div>
           <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone number</label><input id="pp" className="field" inputMode="tel" autoComplete="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><small className="fine">Each phone number can belong to one account. You can use it to sign in.</small><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button></div>
           <div className="card"><div className="row"><div className="grow"><b>Bank Verification Number (BVN)</b>{kyc && <small>Ending {kyc.bvn_last4}</small>}</div>{kyc && <span className={`status ${kyc.status}`}>{kyc.status}</span>}</div>
@@ -433,8 +462,8 @@ export default function App() {
               <label htmlFor="bv">Enter your 11-digit BVN</label><input id="bv" className="field" inputMode="numeric" autoComplete="off" maxLength={11} value={bvn} onChange={e => setBvn(e.target.value.replace(/\D/g, ''))} />
               <small className="fine">Encrypted when stored. Dial *565*0# on your registered phone to see your BVN.</small>
               <button className="btn ok wide" disabled={busy || bvn.length !== 11} onClick={submitBvn}>Submit BVN</button></>}</div>
-          <p className="fine">The bank account you want to be paid into is set under More → Payout accounts.</p></>}
-        {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} />}
+          <button className="link-row" onClick={() => go('payouts')}><Landmark size={20} aria-hidden="true" /><span><b>Payout accounts</b><small>Where your withdrawals are paid</small></span><ChevronRight size={18} aria-hidden="true" /></button></>}
+        {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} onProfile={openProfile} />}
         {view === 'foodie' && profile && <FoodiePage supabase={supabase} userId={profile.id} joinPaused={!flags.foodie} balance={balance} profileComplete={profileComplete} missing={[!profile.full_name?.trim() && 'your full name', !profile.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean) as string[]} onFund={fundNow} onProfile={openProfile} say={say} onChanged={load} />}
         {view === 'chain' && <ChainView chain={chain} avatars={refAvatars} info={slotInfo} naira={naira} onPhoto={(url, name) => { setPhoto({ url, name }); setModal('photo'); }} onOpenSlot={openSlot} onNew={openCreate} say={say} onRetry={load} />}
         {view === 'slot' && (() => {
@@ -444,7 +473,7 @@ export default function App() {
           return <SlotDetail supabase={supabase} slotId={cur.id} memberId={profile!.id} status={label(cur)} cta={st.text ? { text: st.text, tone: st.tone, run: st.run } : null} hint={st.hint} naira={naira} version={`${cur.weeks_paid}:${cur.status}:${wds.length}`} chainInv={invOf(cur.id)} onBack={() => go('savings')} />;
         })()}
         {view === 'terms' && <TermsDocument plans={pkgs} naira={naira} info={legal} />}
-        {view === 'support' && <>{Info({ rows: [['Contact support', [legal.supportPhone, legal.supportEmail, legal.address].filter(Boolean).join(' · ') || 'Contact details have not been added yet.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules, and in full under Terms & conditions.']] })}</>}
+        {view === 'support' && <>{Info({ rows: [['Contact support', [legal.supportPhone, legal.supportEmail, legal.address].filter(Boolean).join(' · ') || 'Contact details have not been added yet.'], ['Common questions', 'Funding, defaults, due dates and withdrawals are explained under Plans & rules, and in full under Terms & conditions.']] })}<button className="link-row" onClick={() => go('packages')}><Package size={20} aria-hidden="true" /><span><b>Plans & rules</b><small>How plans, defaults and clearing work</small></span><ChevronRight size={18} aria-hidden="true" /></button><button className="link-row" onClick={() => go('terms')}><FileText size={20} aria-hidden="true" /><span><b>Terms & conditions</b><small>The full rules</small></span><ChevronRight size={18} aria-hidden="true" /></button></>}
         </div>
       </div>
     </main>
@@ -454,9 +483,9 @@ export default function App() {
       {modal === 'fund' && <><h2>Fund your wallet</h2><p>Transfer any amount from your bank app. Your wallet updates after payment is verified.</p>{FundingBox()}</>}
       {modal === 'create' && <><h2>New investment</h2><p>{masterPkgId ? 'Your next investments use the same plan as your first one, so they carry the same amount. Its terms are locked once you start.' : 'Choose a plan. Its terms are locked once you start.'}</p>{shownPkgs.length ? shownPkgs.map(p => <button key={p.id} className={`choice ${pick === p.id ? 'on' : ''}`} onClick={() => setPick(p.id)}><b>{p.name}</b><span>{naira(p.weekly_amount_kobo)} × {p.duration_weeks} weeks</span><span>{TERMS.total} {naira(p.fixed_maturity_amount_kobo)}</span></button>) : <p className="empty">{masterPkgId ? 'Your plan is not open for new investments right now.' : 'No plans are available right now.'}</p>}
         {chosen && <>{planRows(chosen, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{chosen.maturity_terms && <small className="fine">{chosen.maturity_terms}</small>}<label htmlFor="sn">Investment name (optional)</label><input id="sn" className="field" maxLength={60} value={slotName} placeholder={chosen.name} onChange={e => setSlotName(e.target.value)} /><small className="fine">Paid from your wallet now: {TERMS.activation} {naira(chosen.registration_fee_kobo)} + first {TERMS.thrift} {naira(chosen.weekly_amount_kobo)} = <b>{naira(chosen.registration_fee_kobo + chosen.weekly_amount_kobo)}</b>. Wallet: {naira(balance)}.</small><small className="fine">By tapping Start investing you accept these plan terms and our <button type="button" className="link inline" onClick={() => { setModal(''); go('terms'); }}>Terms &amp; conditions</button>.</small><button className="btn ok wide" disabled={busy} onClick={createSlot}>Start investing <ArrowRight size={18} /></button></>}</>}
-      {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p>{confirm.amount != null && confirm.amount > 0 && <ConfirmSummary amount={confirm.amount} balance={balance} next={confirm.next} naira={naira} />}{(confirm.amount == null || confirm.amount === 0) && confirm.next && <p className="next"><b>What happens next</b><br />{confirm.next}</p>}{confirm.notice && <div className="notice"><Clock size={24} /><div><p>{confirm.notice}</p></div></div>}<button className="btn ok wide" disabled={busy} onClick={async () => { const ok = await confirm.run(); if (ok !== false) setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button></>}
+      {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p>{confirm.amount != null && confirm.amount > 0 && <ConfirmSummary amount={confirm.amount} balance={balance} next={confirm.next} naira={naira} />}{(confirm.amount == null || confirm.amount === 0) && confirm.next && <p className="next"><b>What happens next</b><br />{confirm.next}</p>}{confirm.notice && <div className="notice"><Clock size={24} /><div><p>{confirm.notice}</p></div></div>}<button className={`btn wide ${confirm.tone === 'danger' ? 'warn' : 'ok'}`} disabled={busy} onClick={async () => { const ok = await confirm.run(); if (ok !== false) setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button><button className="btn ghost wide" disabled={busy} onClick={() => setModal('')}>Cancel</button></>}
       {modal === 'withdraw' && wdSlot && <><h2>Request withdrawal</h2><p>{naira(wdSlot.payout_kobo ?? wdSlot.fixed_maturity_amount_kobo)} from {wdSlot.name} will be paid straight to your bank account. It does not go into your wallet.</p><div className="notice"><Clock size={24} /><div><p>{PAYOUT_NOTICE}</p></div></div>
-        <label>Pay into</label><PayoutPicker accounts={payouts} selected={wdAcct} onSelect={setWdAcct} banks={banks} onAdded={onAcctSaved} say={say} />
+        <label>Pay into</label><PayoutPicker accounts={payouts} selected={wdAcct} onSelect={setWdAcct} banks={banks} onAdded={onAcctSaved} say={say} /><button type="button" className="link inline" onClick={() => { setModal(''); go('payouts'); }}>Manage payout accounts</button>
         <button className="btn ok wide" disabled={busy || !wdAcct} onClick={submitWithdraw}>Submit request <ArrowRight size={18} /></button></>}
       {modal === 'photo' && photo && <><h2>{photo.name}</h2><img className="photo-full" src={photo.url} alt={`Profile photo of ${photo.name}`} /></>}
       {modal === 'gate' && <><h2>Complete your profile first</h2><p>You can fund your wallet any time. To start an investment, your profile needs to be complete.</p>

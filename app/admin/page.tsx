@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucid
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
 import AdminFeatures from '@/components/admin/AdminFeatures';
+import ConfirmDialog, { type ConfirmSpec } from '@/components/ConfirmDialog';
 import { createClient } from '@/lib/supabase/client';
 import Loader from '../loader';
 import { bankName } from '@/lib/banks';
@@ -44,6 +45,7 @@ export default function Admin() {
   const [maxBvn, setMaxBvn] = useState('3'); const [share, setShare] = useState<Record<string, number>>({});
   const [legal, setLegal] = useState<LegalInfo>(EMPTY_LEGAL);
   const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
+  const [ask, setAsk] = useState<ConfirmSpec | null>(null); // the shared "are you sure?" step
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
 
   const load = useCallback(async () => {
@@ -92,10 +94,18 @@ export default function Admin() {
     if (Number.isNaN(bonus) || Number.isNaN(reg) || Number.isNaN(fee)) return say('Check the cash bonus, activation fee and clearance fee.');
     if (!(mult > 0)) return say('Default multiplier must be more than zero.');
     const row = { name: form.name.trim(), description: form.description.trim(), weekly_amount_kobo: weekly, duration_weeks: weeks, bonus_kobo: bonus, registration_fee_kobo: reg, maturity_fee_kobo: fee, incentive_title: form.incentive.trim() || null, incentive_details: form.incentive.trim() ? form.incentiveDetails.trim() || null : null, default_clearance_multiplier: mult, maturity_terms: form.terms.trim() };
-    const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Plan saved. Existing investments keep their original terms.' : 'Plan created as a draft. Publish it when ready.');
-    if (ok) setForm(null);
+    const save = async () => {
+      const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Plan saved. Existing investments keep their original terms.' : 'Plan created as a draft. Publish it when ready.');
+      if (ok) setForm(null);
+      return ok;
+    };
+    const live = !!form.id && pkgs.find(x => x.id === form.id)?.is_published;
+    if (live) { setAsk({ title: 'Save changes to a live plan?', body: `${row.name} is live. New investments will use these terms straight away. Existing investments keep the terms they started with.`, label: 'Save changes', run: save }); return; }
+    await save();
   }
-  const togglePkg = (p: Pkg) => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: !p.is_published }), p.is_published ? 'Plan hidden from members.' : 'Plan is live for members.');
+  const togglePkg = (p: Pkg) => setAsk(p.is_published
+    ? { title: `Unpublish ${p.name}?`, body: 'Members will no longer see this plan or be able to start it. Investments already running are not affected.', label: 'Unpublish', tone: 'danger', run: () => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: false }), 'Plan hidden from members.') }
+    : { title: `Publish ${p.name}?`, body: 'Members will see this plan straight away and can start it with their wallet money.', label: 'Publish', run: () => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: true }), 'Plan is live for members.') });
 
   async function payout(w: Wd, action: 'send' | 'verify') {
     if (busy) return; setBusy(true);
@@ -106,6 +116,9 @@ export default function Admin() {
       await load();
     } catch { say('Network problem. Please try again.'); } finally { setBusy(false); }
   }
+  const askSend = (w: Wd) => setAsk({ title: w.payout_attempts > 0 ? 'Retry this payout?' : 'Send this payout?', tone: 'danger', label: 'Send money',
+    body: `${naira(w.amount_kobo)} will be transferred to ${w.bank_name ?? bankName(w.bank_code)} ${w.account_number} (${w.account_name}) through Paystack. This moves real money and cannot be recalled from here.${w.account_name_matches === false ? ' The account name does not match the member’s profile name.' : ''}`,
+    run: () => payout(w, 'send') });
   async function saveLegal() {
     const e = legal.supportEmail.trim();
     if (e && !/^\S+@\S+\.\S+$/.test(e)) return say('Enter a valid support email address.');
@@ -133,6 +146,7 @@ export default function Admin() {
     const ok = await run(() => supabase.rpc('admin_set_bvn_status', { p_member_id: kact.m.id, p_status: kact.to, p_note: note.trim() || null }), kact.to === 'verified' ? 'BVN marked verified.' : 'BVN rejected.');
     if (ok) setKact(null);
   }
+  const askReveal = (m: Member) => setAsk({ title: 'View the full BVN?', body: `${m.full_name || 'This member'}’s full BVN will be shown on screen. This view is recorded in the audit log under your name.`, label: 'Show BVN', run: () => reveal(m) });
   async function reveal(m: Member) {
     if (busy) return; setBusy(true);
     try { const { data, error } = await supabase.rpc('admin_reveal_bvn', { p_member_id: m.id }); if (error) say(error.message); else { setShown({ name: m.full_name || 'Member', bvn: String(data) }); await load(); } }
@@ -143,8 +157,8 @@ export default function Admin() {
     try { const r = await fetch('/api/admin/payments/reconcile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.outcome) setPayMsg(j.error || 'Something went wrong.'); else setPayMsg(done(j)); await load(); }
     catch { setPayMsg('Network problem. Please try again.'); } finally { setBusy(false); }
   }
-  const verifyRef = () => { if (!vref.trim()) return setPayMsg('Enter a Paystack reference.'); payCall({ reference: vref.trim() }, j => j.outcome === 'credited' ? `Credited ${naira(j.amountKobo)} to the member's wallet.` : j.outcome === 'duplicate' ? 'Already credited earlier. Nothing changed.' : j.outcome === 'unmatched' ? 'Payment is valid but no member is linked to it. Reconcile manually.' : j.outcome === 'verify_failed' ? 'Paystack could not confirm this payment right now. Try again.' : `Not credited: ${j.detail || 'this is not a wallet funding payment.'}`); };
-  const syncPay = () => payCall({ sync: true, days: 3 }, j => `Checked ${j.checked} transfers from the last 3 days: ${j.alreadyCredited} already credited, ${j.newlyCredited} newly credited, ${j.unmatched} unmatched, ${j.failed} failed.`);
+  const verifyRef = () => { if (!vref.trim()) return setPayMsg('Enter a Paystack reference.'); const r = vref.trim(); setAsk({ title: 'Verify and credit?', body: `We will check ${r} with Paystack and credit the member’s wallet once if it is a valid payment that was missed. Nothing happens if it was already credited.`, label: 'Verify and credit', run: () => payCall({ reference: r }, j => j.outcome === 'credited' ? `Credited ${naira(j.amountKobo)} to the member's wallet.` : j.outcome === 'duplicate' ? 'Already credited earlier. Nothing changed.' : j.outcome === 'unmatched' ? 'Payment is valid but no member is linked to it. Reconcile manually.' : j.outcome === 'verify_failed' ? 'Paystack could not confirm this payment right now. Try again.' : `Not credited: ${j.detail || 'this is not a wallet funding payment.'}`) }); };
+  const syncPay = () => setAsk({ title: 'Scan the last 3 days?', body: 'Every valid transfer found that was never credited will be credited to its member’s wallet now.', label: 'Scan and credit', run: () => payCall({ sync: true, days: 3 }, j => `Checked ${j.checked} transfers from the last 3 days: ${j.alreadyCredited} already credited, ${j.newlyCredited} newly credited, ${j.unmatched} unmatched, ${j.failed} failed.`) });
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => f && { ...f, [k]: e.target.value });
   const pendingKyc = Object.values(kycs).filter(k => k.status === 'submitted').length;
   const shownMembers = members.filter(m => { const t = q.trim().toLowerCase(); return !t || (m.full_name || '').toLowerCase().includes(t) || (m.phone || '').includes(t.replace(/^0/, '+234')) || (m.phone || '').includes(t); });
@@ -190,7 +204,7 @@ export default function Admin() {
       {w.payout_failure_reason && <small className="neg">Last payout attempt failed: {w.payout_failure_reason}</small>}
       {w.provider_reference && <small>Reference: {w.provider_reference}</small>}
       {w.review_note && <small>Note: {w.review_note}</small>}
-      {(NEXT[w.status].length > 0 || w.status === 'approved' || w.status === 'processing') && <div className="ad-actions">{w.status === 'approved' && <button className="btn ok" disabled={busy} onClick={() => payout(w, 'send')}>{w.payout_attempts > 0 ? 'Retry payout via Paystack' : 'Send payout via Paystack'}</button>}{w.status === 'processing' && <button className="btn ghost" disabled={busy} onClick={() => payout(w, 'verify')}>Check status</button>}{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
+      {(NEXT[w.status].length > 0 || w.status === 'approved' || w.status === 'processing') && <div className="ad-actions">{w.status === 'approved' && <button className="btn ok" disabled={busy} onClick={() => askSend(w)}>{w.payout_attempts > 0 ? 'Retry payout via Paystack' : 'Send payout via Paystack'}</button>}{w.status === 'processing' && <button className="btn ghost" disabled={busy} onClick={() => payout(w, 'verify')}>Check status</button>}{NEXT[w.status].map(to => <button key={to} className={`btn ${to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={() => openAct({ wd: w, to })}>{VERB[to]}</button>)}</div>}
     </div>) : <p className="empty">No withdrawal requests yet.</p>)}
 
     {tab === 'members' && <>
@@ -200,7 +214,7 @@ export default function Admin() {
         {k && <small>BVN ending {k.bvn_last4}{k.review_note ? ` · ${k.review_note}` : ''}</small>}
         {k && (share[m.id] ?? 1) > 1 && <small className={(share[m.id] ?? 1) >= Number(maxBvn || 0) ? 'neg' : ''}>This BVN is used on {share[m.id]} accounts (limit {maxBvn}).</small>}
         {k && <div className="ad-actions">
-          {isSuper && <button className="btn ghost" disabled={busy} onClick={() => reveal(m)}>View BVN</button>}
+          {isSuper && <button className="btn ghost" disabled={busy} onClick={() => askReveal(m)}>View BVN</button>}
           {k.status === 'submitted' && <button className="btn ghost" disabled={busy} onClick={() => run(async () => { const j = await fetch('/api/kyc/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member_id: m.id }) }).then(r => r.json()).catch(() => null); return j?.status === 'verified' ? { error: null } : { error: { message: 'The automatic check could not confirm this BVN. Review it yourself.' } }; }, 'BVN verified automatically.')}>Check automatically</button>}
           {k.status === 'submitted' && <button className="btn ok" disabled={busy} onClick={() => { setKact({ m, to: 'verified' }); setNote(''); }}>Verify</button>}
           {k.status !== 'rejected' && <button className="btn warn" disabled={busy} onClick={() => { setKact({ m, to: 'rejected' }); setNote(''); }}>Reject</button>}
@@ -279,5 +293,6 @@ export default function Admin() {
       <label htmlFor="nt">{act.to === 'rejected' ? 'Reason (shown to the member)' : 'Note (optional)'}</label><input id="nt" className="field" maxLength={300} value={note} onChange={e => setNote(e.target.value)} />
       <button className={`btn wide ${act.to === 'rejected' ? 'warn' : 'ok'}`} disabled={busy} onClick={submitAct}>{VERB[act.to]} <ArrowRight size={18} /></button>
     </div></div>}
+    <ConfirmDialog spec={ask} onClose={() => setAsk(null)} />
   </div>;
 }

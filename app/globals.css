@@ -493,3 +493,8 @@ button.pfp{cursor:zoom-in}
 .sw[aria-checked='true']{background:var(--lime-d)}.sw[aria-checked='true']::after{transform:translateX(22px)}
 .sw:disabled{opacity:.55;cursor:default}.sw:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+
+/* Quiet row that links one screen to a related one (for example Profile -> Payout accounts) */
+.link-row{display:flex;align-items:center;gap:12px;width:100%;margin-top:6px;padding:14px 4px;border:0;border-top:1px solid var(--line);background:none;font:inherit;text-align:left;color:var(--muted);cursor:pointer}
+.link-row>span{flex:1;min-width:0}.link-row b{display:block;font-weight:600;font-size:.97rem;color:var(--ink)}.link-row small{display:block;color:var(--muted)}
+.link-row svg{flex:none}.link-row:hover b,.link-row:focus-visible b{color:var(--teal-d)}.link-row:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}

@@ -1,7 +1,7 @@
 // components/PayoutAccounts.tsx
 'use client';
 import { useState } from 'react';
-import { Landmark, ShieldCheck, Plus } from 'lucide-react';
+import { Landmark, ShieldCheck, Plus, UserRound, ChevronRight } from 'lucide-react';
 import AddAccountForm, { type PayoutAcct, type Say } from './AddAccountForm';
 
 const last4 = (n: string) => `•••• ${n.slice(-4)}`;
@@ -23,9 +23,9 @@ export function PayoutPicker({ accounts, selected, onSelect, banks, onAdded, say
 }
 
 /** Manage saved payout accounts (More → Payout accounts). */
-export function PayoutAccountsView({ accounts, banks, busy, onAdded, onDefault, onRemove, say }: {
+export function PayoutAccountsView({ accounts, banks, busy, onAdded, onDefault, onRemove, say, onProfile }: {
   accounts: PayoutAcct[]; banks: [string, string][]; busy: boolean; onAdded: (a: PayoutAcct) => void;
-  onDefault: (a: PayoutAcct) => void; onRemove: (a: PayoutAcct) => void; say: Say;
+  onDefault: (a: PayoutAcct) => void; onRemove: (a: PayoutAcct) => void; say: Say; onProfile?: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   return <>
@@ -44,5 +44,6 @@ export function PayoutAccountsView({ accounts, banks, busy, onAdded, onDefault, 
     {adding
       ? <div className="card"><AddAccountForm banks={banks} say={say} onSaved={a => { setAdding(false); onAdded(a); }} onCancel={() => setAdding(false)} /></div>
       : accounts.length < 5 && <button className="btn ok wide" onClick={() => setAdding(true)}><Plus size={20} /> Add payout account</button>}
+    {onProfile && <button className="link-row" onClick={onProfile}><UserRound size={20} aria-hidden="true" /><span><b>Your profile</b><small>Payouts should go to an account in your own name</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
   </>;
 }

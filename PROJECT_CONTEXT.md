@@ -319,3 +319,14 @@ Members save monthly and receive a foodstuff package in a set month. It is a sel
 - **No figures on the page.** Plan amounts are only readable by signed-in members (RLS on `savings_packages`), so the page describes the rules and leaves numbers to the app. step wording is short and local to the page. Business name, RC number, address and support contacts in the footer come from `get_legal_info()` and are left out when empty.
 - **Create account** links to `/login?mode=signup` (the login page now opens in sign-up mode for that parameter; `?ref=CODE` still wins).
 - **Privacy Policy** at `/privacy` (public; allowed in middleware). Text is in `app/privacy/page.tsx`, written from what the app actually collects and shares (name, phone, email, encrypted BVN, payout accounts, ledger and payment records; Paystack, Supabase, Vercel, email provider). It is a draft to be reviewed by a lawyer, like the Terms. If a new provider, analytics or a new kind of data is added, update it. Not yet linked from the sign-up checkbox.
+
+## Confirmation policy ("are you sure?")
+
+Rule: an action gets an explicit confirm step when it (a) moves or commits money, (b) deletes or replaces data, (c) changes what money or identity is tied to (payout account, phone, name, BVN), or (d) affects other people (publishing a plan, mass messages). Reversible, low-impact actions do not (marking notifications read, choosing a default payout account, signing out, picking a photo file).
+
+How: the member app uses its confirm modal (`setConfirm` + `modal === 'confirm'` in `app/page.tsx`; money actions also show wallet before/after through `ConfirmSummary`). Admin screens use the shared `components/ConfirmDialog.tsx`. Confirm text must say exactly what will happen, name the amount and the account, and offer a Cancel button.
+
+Confirmed today (member): start investment, clear default(s), clear investment, request withdrawal, cancel withdrawal, remove payout account, remove profile photo, change saved name/phone, submit BVN, join Foodie, pay missed Foodie months. Add-payout-account has its own check step (the member confirms the account name Paystack returns).
+Confirmed today (admin): send/retry Paystack payout, approve/reject/mark paid/processing, verify and credit a payment, scan and credit last 3 days, publish/unpublish a plan, save changes to a live plan, view a full BVN, verify/reject BVN, send announcement/email, mark Foodie delivered, turn a feature off.
+
+When adding a new action that matches the rule above, add its confirm in the same change.
