@@ -1,7 +1,7 @@
 // app/page.tsx
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText, Eye, Hourglass, Camera } from 'lucide-react';
+import { House, TrendingUp, History, PiggyBank, Wallet, Bell, Menu, X, Plus, ArrowRight, ArrowDownLeft, ArrowUpRight, CheckCircle2, ShieldCheck, Package, LifeBuoy, Settings, LogOut, ChevronRight, AlertCircle, Copy, Clock, Landmark, Network, FileText, Eye, Hourglass, Camera, ShoppingBasket } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import Loader from './loader';
 import { normalizePhone } from '@/lib/phone';
@@ -20,6 +20,7 @@ import { useCountUp } from '@/lib/useCountUp';
 import ChainView, { StandingBadge, StandingBanner, BonusLine, type SlotInfo } from '@/components/ChainView';
 import type { Chain } from '@/lib/standing';
 import TermsDocument from '@/components/TermsDocument';
+import FoodiePage from '@/components/foodie/FoodiePage';
 import { normalizeLegal, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 
 type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin' };
@@ -29,19 +30,20 @@ type SlotRow = { id: string; package_id: string; name: string; weekly_amount_kob
 type LedgerRow = { id: string; reference: string; kind: string; direction: 'credit' | 'debit'; amount_kobo: number; description: string; created_at: string };
 type WdRow = { id: string; slot_id: string; amount_kobo: number; status: 'pending' | 'approved' | 'processing' | 'paid' | 'rejected' | 'cancelled'; review_note: string | null; created_at: string };
 type Dva = { status: 'pending' | 'active' | 'failed' | 'disabled'; account_name: string | null; account_number: string | null; bank_name: string | null };
+type FoodieMini = { id: string; package_name: string; monthly_amount_kobo: number; months: number; months_paid: number; cycles_due: number; status: string; next_due_at: string | null };
 type NoteRow = { id: string; kind: string; title: string; body: string; data: { view?: string; admin?: string } | null; read_at: string | null; created_at: string };
 type Expiry = { days: number; last_activity_at?: string; expires_at: string | null; balance_kobo: number };
-type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms';
+type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms' | 'foodie';
 type Confirm = { title: string; body: string; label: string; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
 const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', year: 'numeric' });
-const KIND: Record<string, string> = { top_up: 'Wallet funding', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal', inactivity_expiry: `Balance cleared (${WALLET_INACTIVITY_DAYS} days inactive)` };
+const KIND: Record<string, string> = { top_up: 'Wallet funding', foodie_registration_fee: 'Foodie registration fee', foodie_contribution: 'Foodie monthly contribution', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal', inactivity_expiry: `Balance cleared (${WALLET_INACTIVITY_DAYS} days inactive)` };
 
 const TABS = [['home', 'Home', House], ['savings', 'Invest', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
-const MORE = [['chain', 'Chain & referrals', Network], ['packages', 'Plans & rules', Package], ['payouts', 'Payout accounts', Landmark], ['terms', 'Terms & conditions', FileText], ['support', 'Help & support', LifeBuoy]] as const;
-const TITLES: Record<View, string> = { home: 'Home', savings: 'My investments', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support', slot: 'Investment', payouts: 'Payout accounts', chain: 'Chain & referrals', terms: 'Terms & conditions' };
+const MORE = [['foodie', 'Foodie', ShoppingBasket], ['chain', 'Chain & referrals', Network], ['packages', 'Plans & rules', Package], ['payouts', 'Payout accounts', Landmark], ['terms', 'Terms & conditions', FileText], ['support', 'Help & support', LifeBuoy]] as const;
+const TITLES: Record<View, string> = { home: 'Home', savings: 'My investments', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support', slot: 'Investment', payouts: 'Payout accounts', foodie: 'Foodie', chain: 'Chain & referrals', terms: 'Terms & conditions' };
 
 export default function App() {
   const supabase = useMemo(() => createClient(), []);
@@ -52,6 +54,7 @@ export default function App() {
   const [slots, setSlots] = useState<SlotRow[]>([]);
   const [pkgs, setPkgs] = useState<Pkg[]>([]);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
+  const [foodieMine, setFoodieMine] = useState<FoodieMini[]>([]);
   const [wds, setWds] = useState<WdRow[]>([]);
   const [dva, setDva] = useState<Dva | null>(null);
   const [kyc, setKyc] = useState<Kyc | null>(null);
@@ -84,7 +87,7 @@ export default function App() {
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.assign('/login'); return; }
-    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, ex] = await Promise.all([
+    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, ex, fd] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
       supabase.from('savings_slots').select('id,package_id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,default_clearance_multiplier,maturity_fee_kobo,incentive_title,payout_kobo,bonus_awarded,chain_index,weeks_paid,status,next_due_at,created_at').eq('member_id', user.id).order('created_at'),
@@ -98,6 +101,7 @@ export default function App() {
       supabase.rpc('get_my_chain'),
       supabase.rpc('get_legal_info'),
       supabase.rpc('get_my_wallet_expiry'),
+      supabase.from('foodie_enrollments').select('id,package_name,monthly_amount_kobo,months,months_paid,cycles_due,status,next_due_at').eq('member_id', user.id).in('status', ['active', 'completed']).order('created_at'),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { setLoadErr('We could not load your account. Check your connection and try again.'); return; }
@@ -105,6 +109,7 @@ export default function App() {
     setProfile(p.data as Profile); setBalance(w.data!.balance_kobo); setSlots((s.data ?? []) as SlotRow[]);
     setPkgs((k.data ?? []) as Pkg[]); setLedger((l.data ?? []) as LedgerRow[]); setWds((wd.data ?? []) as WdRow[]); setDva((d.data ?? null) as Dva | null); setKyc((kc.data ?? null) as Kyc | null);
     setPayouts((po.data ?? []) as PayoutAcct[]); setNotes((nt.data ?? []) as NoteRow[]);
+    setFoodieMine((fd.data ?? []) as FoodieMini[]); // not in the failure check above: a Foodie problem must never break the rest of the app
     setChain(ch.error ? null : (ch.data as Chain)); // the chain is extra information: if it fails, the rest of the app still loads
     setExpiry(ex.error ? null : (ex.data as Expiry)); // extra information (needs SQL 21): if it is missing, the rest of the app still loads
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
@@ -324,7 +329,7 @@ export default function App() {
     if (!n.read_at) markRead([n.id]);
     if (n.data?.admin) { window.location.assign('/admin'); return; }
     const v = n.data?.view;
-    if (v === 'profile') openProfile(); else if (v && ['home', 'savings', 'wallet', 'activity', 'packages', 'chain', 'terms'].includes(v)) go(v as View);
+    if (v === 'profile') openProfile(); else if (v && ['home', 'savings', 'wallet', 'activity', 'packages', 'chain', 'terms', 'foodie'].includes(v)) go(v as View);
   };
   const ago = (iso: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); if (m < 1) return 'Just now'; if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); return h < 24 ? `${h} h ago` : shortDate(iso); };
 
@@ -396,6 +401,10 @@ export default function App() {
           {slots.length > 0 && chain && <StandingBanner chain={chain} onOpen={() => go('chain')} />}
           {!profileComplete && <div className="card prompt"><div className="grow"><b>Complete your profile to start investing</b><small>You can fund your wallet now. To start an investment, add {[!profile?.full_name?.trim() && 'your full name', !profile?.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean).join(', ')}.</small></div><button className="btn ok" onClick={openProfile}>Continue <ArrowRight size={18} /></button></div>}
           <div className="stats"><div className="card"><span>Total invested</span><b>{naira(saved)}</b></div><div className="card"><span>Next deduction</span><b>{next ? lagos(next, { weekday: 'long' }) : 'None'}</b><small>{next ? `${naira(dueTotal)} · 12:00 am` : 'No active slots'}</small></div></div>
+          {(() => { const f = foodieMine.find(x => x.status === 'active') ?? foodieMine[0]; return <button className="card fd-home" onClick={() => go('foodie')}>
+            <span className="fd-badge"><ShoppingBasket size={24} aria-hidden="true" /></span>
+            <span className="grow"><b>Foodie</b><small>{f ? (f.status === 'active' ? `${f.package_name}: ${f.months_paid} of ${f.months} months paid${f.cycles_due > f.months_paid ? ` · ${f.cycles_due - f.months_paid} owing` : ''}` : `${f.package_name}: every month paid`) : 'Save monthly and get a foodstuff package'}</small></span>
+            <ChevronRight size={20} aria-hidden="true" /></button>; })()}
           {attention.length > 0 && <section><h2>Needs your attention</h2>{defaulted.length > 1 && ClearAll()}{attention.map(s => SlotCard({ s }))}</section>}
           <section><div className="sec"><h2>Recent activity</h2><button className="link" onClick={() => go('activity')}>See all</button></div><div className="card">{ledger.length ? ledger.slice(0, 3).map(t => TxRow({ t })) : <p className="empty">No activity yet. Fund your wallet to get started.</p>}</div></section>
         </>}
@@ -422,6 +431,7 @@ export default function App() {
               <button className="btn ok wide" disabled={busy || bvn.length !== 11} onClick={submitBvn}>Submit BVN</button></>}</div>
           <p className="fine">The bank account you want to be paid into is set under More → Payout accounts.</p></>}
         {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} />}
+        {view === 'foodie' && profile && <FoodiePage supabase={supabase} userId={profile.id} balance={balance} profileComplete={profileComplete} missing={[!profile.full_name?.trim() && 'your full name', !profile.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean) as string[]} onFund={fundNow} onProfile={openProfile} say={say} onChanged={load} />}
         {view === 'chain' && <ChainView chain={chain} avatars={refAvatars} info={slotInfo} naira={naira} onPhoto={(url, name) => { setPhoto({ url, name }); setModal('photo'); }} onOpenSlot={openSlot} onNew={openCreate} say={say} onRetry={load} />}
         {view === 'slot' && (() => {
           const cur = slots.find(x => x.id === slotId);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import Announcer from '@/components/admin/Announcer';
+import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
 import { createClient } from '@/lib/supabase/client';
 import Loader from '../loader';
 import { bankName } from '@/lib/banks';
@@ -29,7 +30,7 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'settings' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
@@ -156,6 +157,7 @@ export default function Admin() {
     {err && <div className="banner" role="alert"><AlertCircle size={20} />{err}<button className="btn light" onClick={load}>Retry</button></div>}
     <div className="ad-tabs" role="tablist">
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
+      <button role="tab" aria-selected={tab === 'foodie'} className={tab === 'foodie' ? 'on' : ''} onClick={() => setTab('foodie')}>Foodie</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
       <button role="tab" aria-selected={tab === 'announce'} className={tab === 'announce' ? 'on' : ''} onClick={() => setTab('announce')}>Announcements</button>
@@ -163,6 +165,8 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</button>
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
+
+    {tab === 'foodie' && <AdminFoodie supabase={supabase} say={say} />}
 
     {tab === 'packages' && <>
       <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New plan</button>
@@ -218,7 +222,7 @@ export default function Admin() {
         <span className={`status ${x.outcome === 'credited' ? 'paid' : x.outcome === 'duplicate' || x.outcome === 'received' || x.outcome === 'ignored' ? 'cancelled' : 'rejected'}`}>{x.outcome.replace('_', ' ')}</span></div>)}</div> : <p className="empty">No payment activity recorded yet.</p>}
     </>}
 
-    {tab === 'settings' && <><div className="card"><div className="info"><b>Business details</b></div><p>These appear in the Terms &amp; Conditions and on the Help screen, for members and for people who open the Terms before signing up. Anything you leave empty is simply left out. Your lawyer should confirm the regulatory status sentence.</p>
+    {tab === 'settings' && <><FoodieLimits supabase={supabase} say={say} /><div className="card"><div className="info"><b>Business details</b></div><p>These appear in the Terms &amp; Conditions and on the Help screen, for members and for people who open the Terms before signing up. Anything you leave empty is simply left out. Your lawyer should confirm the regulatory status sentence.</p>
       <label htmlFor="lg1">Registered business name</label><input id="lg1" className="field" maxLength={200} value={legal.entity} onChange={setL('entity')} />
       <label htmlFor="lg2">CAC registration number</label><input id="lg2" className="field" maxLength={200} value={legal.rcNumber} onChange={setL('rcNumber')} />
       <label htmlFor="lg3">Office address</label><textarea id="lg3" className="field ad-area" maxLength={600} value={legal.address} onChange={setL('address')} />

@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 
 type Row = { id: string; reference: string; kind: string; direction: 'credit' | 'debit'; amount_kobo: number; description: string; created_at: string };
-const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['thrift', 'Weekly Thrift'], ['fees', 'Fees & defaults']] as const;
+const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['thrift', 'Weekly Thrift'], ['foodie', 'Foodie'], ['fees', 'Fees & defaults']] as const;
 type F = typeof FILTERS[number][0];
 const THRIFT = new Set(['slot_opening_contribution', 'weekly_contribution']);
-const FEES = new Set(['slot_registration_fee', 'default_clearance', 'maturity_fee']);
+const FOODIE = new Set(['foodie_registration_fee', 'foodie_contribution']);
+const FEES = new Set(['slot_registration_fee', 'default_clearance', 'maturity_fee', 'foodie_registration_fee']);
 
 const apply = (rows: Row[], f: F) =>
   f === 'in' ? rows.filter(r => r.direction === 'credit') : f === 'out' ? rows.filter(r => r.direction === 'debit')
-  : f === 'thrift' ? rows.filter(r => THRIFT.has(r.kind)) : f === 'fees' ? rows.filter(r => FEES.has(r.kind)) : rows;
+  : f === 'thrift' ? rows.filter(r => THRIFT.has(r.kind)) : f === 'foodie' ? rows.filter(r => FOODIE.has(r.kind)) : f === 'fees' ? rows.filter(r => FEES.has(r.kind)) : rows;
 
 /** CSV with spreadsheet-formula protection: cells starting with = + - @ are prefixed with an apostrophe. */
 function toCsv(rows: Row[], kindLabel: (k: string) => string, when: (iso: string) => string) {

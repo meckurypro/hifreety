@@ -54,3 +54,7 @@ Note: on the live Hifreety project these three were applied as migrations named 
 25. `26_bvn_auto_verification.sql` — automatic BVN review: the submit notification no longer pings admins; `svc_kyc_auto_result()` (server only) verifies a still-submitted BVN after the Paystack name check, or notifies admins with the reason. Applied live 4 December 2026 as `26_bvn_auto_verification`. Apply after 25.
 
 23. `27_chain_same_plan.sql` — a member's own chained investments must use the same plan (and so the same amount) as their first investment; the first investment of a referred member can be any plan. Replaces `create_savings_slot` only (otherwise identical to 19). Applied live as `chain_same_plan`. Note: live migrations 23/24 (`foodie`) are not in this folder yet. Apply after 26.
+
+26. `23_foodie_enum_values.sql` — adds the `foodie_registration_fee` and `foodie_contribution` wallet ledger kinds. Run on its own, before 24 (a new enum value cannot be used in the transaction that adds it). Applied live as `23_foodie_enum_values`.
+
+27. `24_foodie.sql` — Foodie: `foodie_packages` and `foodie_enrollments`, enrolment and missed-month payment functions, the daily collection job, reminders, notifications, the two launch packages, and Foodie payments counted as wallet activity for the 90-day rule. Applied live as `24_foodie` (+ `24b_foodie_members_can_read_joined_package`). On a fresh project apply 23 then 24 after 22; it does not depend on 25–27.
