@@ -22,6 +22,7 @@ export default function Login() {
     if (sp.get('error')) setErr('That link has expired or was already used. Please request a new one.');
     const r = (sp.get('ref') || '').trim().toUpperCase();
     if (/^[A-Z0-9]{4,12}$/.test(r)) { setRef(r); setMode('up'); } // opened from a referral link
+    else if (sp.get('mode') === 'signup') setMode('up'); // opened from the landing page's Create account button
   }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 

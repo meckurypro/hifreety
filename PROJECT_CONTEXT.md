@@ -312,3 +312,10 @@ Members save monthly and receive a foodstuff package in a set month. It is a sel
 - **Delivery.** When every month is paid the enrolment becomes `completed`; an admin marks it `delivered` (only from `completed`) with an optional note. Admin can export the member list as CSV for distribution.
 - **No chaining, referrals, or good-standing rules** apply to Foodie.
 - **Assumptions to confirm with the business**: no refund rule for the registration fee is stated anywhere; "ongoing" excludes packages that are fully paid but not yet delivered; a member cannot join the same package twice; no member-side cancellation exists. **Terms & Conditions (`lib/legal.ts`) say nothing about Foodie yet**; that wording should come from your lawyer.
+
+## Landing page and Privacy Policy (5 December 2026)
+
+- **Landing page** at `/` for visitors without a session. `app/welcome/page.tsx` holds it; `middleware.ts` rewrites `/` to `/welcome` when there is no user (the URL stays `/`), and redirects a signed-in member who opens `/welcome` back to `/`. Styles are scoped under `.lp` in `app/landing.css`; scroll behaviour is `components/landing/LandingFx.tsx`. The display font (Fraunces) loads from Google Fonts via a `<link>` in the page.
+- **No figures on the page.** Plan amounts are only readable by signed-in members (RLS on `savings_packages`), so the page describes the rules and leaves numbers to the app. Step wording comes from `STEPS` in `lib/terms.ts`. Business name, RC number, address and support contacts in the footer come from `get_legal_info()` and are left out when empty.
+- **Create account** links to `/login?mode=signup` (the login page now opens in sign-up mode for that parameter; `?ref=CODE` still wins).
+- **Privacy Policy** at `/privacy` (public; allowed in middleware). Text is in `app/privacy/page.tsx`, written from what the app actually collects and shares (name, phone, email, encrypted BVN, payout accounts, ledger and payment records; Paystack, Supabase, Vercel, email provider). It is a draft to be reviewed by a lawyer, like the Terms. If a new provider, analytics or a new kind of data is added, update it. Not yet linked from the sign-up checkbox.
