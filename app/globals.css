@@ -498,3 +498,6 @@ button.pfp{cursor:zoom-in}
 .link-row{display:flex;align-items:center;gap:12px;width:100%;margin-top:6px;padding:14px 4px;border:0;border-top:1px solid var(--line);background:none;font:inherit;text-align:left;color:var(--muted);cursor:pointer}
 .link-row>span{flex:1;min-width:0}.link-row b{display:block;font-weight:600;font-size:.97rem;color:var(--ink)}.link-row small{display:block;color:var(--muted)}
 .link-row svg{flex:none}.link-row:hover b,.link-row:focus-visible b{color:var(--teal-d)}.link-row:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}
+
+/* The logo on signed-out screens goes to the landing page */
+.auth-logo-link{display:block;width:max-content;max-width:100%;margin:0 auto 12px;border-radius:8px}.auth-logo-link .auth-logo{margin:0}.auth-logo-link:focus-visible{outline:3px solid var(--gold);outline-offset:4px}

@@ -11,7 +11,7 @@ export default async function TermsPage() {
   // Business details are filled in by admins. If they cannot be read, the page still shows the full Terms.
   const { data } = await (await userClient()).rpc('get_legal_info');
   return <div className="legal-page">
-    <header className="legal-top"><a href="/login"><img src="/logo.png" alt="Hifreety Empowerment" /></a><a className="link" href="/login">Back to sign in</a></header>
+    <header className="legal-top"><a href="/"><img src="/logo.png" alt="Hifreety Empowerment" /></a><a className="link" href="/login">Back to sign in</a></header>
     <main className="legal-wrap"><TermsDocument info={normalizeLegal(data)} /></main>
   </div>;
 }

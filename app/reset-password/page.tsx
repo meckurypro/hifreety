@@ -36,7 +36,7 @@ export default function ResetPassword() {
   </div></div>;
 
   return <div className="auth"><form className="card auth-card" onSubmit={submit} noValidate>
-    <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
+    <a href="/" className="auth-logo-link" aria-label="Hifreety Empowerment, go to the home page"><img src="/logo.png" alt="" className="auth-logo" /></a>
     <h2>Choose a new password</h2>
     <label htmlFor="np">New password</label>
     <div className="pw"><input id="np" className="field" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div>

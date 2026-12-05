@@ -136,7 +136,7 @@ export default function Login() {
 
   if (mode === 'up' && !signupsOpen) return <div className="auth">
     <div className="card auth-card" role="status" aria-live="polite">
-      <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
+      <a href="/" className="auth-logo-link" aria-label="Hifreety Empowerment, go to the home page"><img src="/logo.png" alt="" className="auth-logo" /></a>
       <h2>Sign-ups are closed right now</h2>
       <p className="fine reset-lead">We are not opening new accounts at the moment. Please check back soon. If you already have an account, you can sign in.</p>
       <button className="btn ok wide" onClick={() => { setMode('in'); setErr(''); }}>Sign in <ArrowRight size={18} /></button>
@@ -145,7 +145,7 @@ export default function Login() {
 
   return <div className="auth">
     <form className="card auth-card" onSubmit={submit} noValidate>
-      <img src="/logo.png" alt="Hifreety Empowerment" className="auth-logo" />
+      <a href="/" className="auth-logo-link" aria-label="Hifreety Empowerment, go to the home page"><img src="/logo.png" alt="" className="auth-logo" /></a>
       <h2>{mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create your account' : 'Reset your password'}</h2>
       {mode === 'reset' && <p className="fine reset-lead">Enter the email you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
