@@ -7,7 +7,8 @@ import Loader from './loader';
 import { normalizePhone } from '@/lib/phone';
 import { toAvatarJpeg } from '@/lib/image';
 import { TERMS, buildSteps, PAYOUT_NOTICE, planRows } from '@/lib/terms';
-import { DEFAULT_RULES, normalizeRules, type PublicRules, type MerchItem } from '@/lib/rules';
+import { DEFAULT_RULES, normalizeRules, type PublicRules } from '@/lib/rules';
+import MerchShop, { type ShopItem } from '@/components/MerchShop';
 import AboutDocument from '@/components/AboutDocument';
 import { forecastNextDeduction } from '@/lib/forecast';
 import { useTransferWatch } from '@/lib/useTransferWatch';
@@ -38,7 +39,7 @@ type NoteRow = { id: string; kind: string; title: string; body: string; data: { 
 type Kin = { full_name: string; relationship: string; phone: string; address: string };
 type AcctState = { activation_status: 'inactive' | 'awaiting_advance' | 'active'; activation_deadline: string | null; suspended_at: string | null; suspension_note: string | null };
 type MerchBought = { item_name: string; created_at: string };
-type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms' | 'foodie' | 'about';
+type View = 'home' | 'savings' | 'wallet' | 'activity' | 'notifications' | 'packages' | 'profile' | 'support' | 'slot' | 'payouts' | 'chain' | 'terms' | 'foodie' | 'about' | 'shop';
 type Confirm = { title: string; body: string; label: string; tone?: 'ok' | 'danger'; notice?: string; amount?: number; next?: string; run: () => Promise<unknown> };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
@@ -47,8 +48,8 @@ const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', 
 const KIND: Record<string, string> = { top_up: 'Wallet funding', foodie_registration_fee: 'Foodie registration fee', foodie_contribution: 'Foodie monthly contribution', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal', inactivity_expiry: 'Balance cleared (inactive wallet)', merch_purchase: 'Hifreety T-shirt or cap' };
 
 const TABS = [['home', 'Home', House], ['savings', 'Contribute', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
-const MORE = [['foodie', 'Foodie', ShoppingBasket], ['chain', 'Chain & referrals', Network], ['packages', 'Plans & rules', Package], ['payouts', 'Payout accounts', Landmark], ['about', 'About us', InfoIcon], ['terms', 'Terms & conditions', FileText], ['support', 'Help & support', LifeBuoy]] as const;
-const TITLES: Record<View, string> = { home: 'Home', savings: 'My contributions', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support', slot: 'Contribution', payouts: 'Payout accounts', foodie: 'Foodie', chain: 'Chain & referrals', terms: 'Terms & conditions', about: 'About us' };
+const MORE = [['foodie', 'Foodie', ShoppingBasket], ['chain', 'Chain & referrals', Network], ['packages', 'Plans & rules', Package], ['payouts', 'Payout accounts', Landmark], ['shop', 'Hifreety shop', Shirt], ['about', 'About us', InfoIcon], ['terms', 'Terms & conditions', FileText], ['support', 'Help & support', LifeBuoy]] as const;
+const TITLES: Record<View, string> = { home: 'Home', savings: 'My contributions', wallet: 'Wallet', activity: 'Activity', notifications: 'Notifications', packages: 'Plans & rules', profile: 'Profile', support: 'Help & support', slot: 'Contribution', payouts: 'Payout accounts', foodie: 'Foodie', chain: 'Chain & referrals', terms: 'Terms & conditions', about: 'About us', shop: 'Hifreety shop' };
 
 export default function App() {
   const supabase = useMemo(() => createClient(), []);
@@ -67,7 +68,7 @@ export default function App() {
   const [rules, setRules] = useState<PublicRules>(DEFAULT_RULES); // operating numbers set by admins in the database
   const [kin, setKin] = useState<Kin | null>(null);
   const [acct, setAcct] = useState<AcctState | null>(null);
-  const [merchItems, setMerchItems] = useState<MerchItem[]>([]); const [merchBought, setMerchBought] = useState<MerchBought | null>(null);
+  const [merchItems, setMerchItems] = useState<ShopItem[]>([]); const [merchBought, setMerchBought] = useState<MerchBought | null>(null);
   const [kName, setKName] = useState(''); const [kRel, setKRel] = useState(''); const [kPhone, setKPhone] = useState(''); const [kAddr, setKAddr] = useState('');
   const [flags, setFlags] = useState<FeatureFlags>(ALL_ON); // admin feature switches; the database enforces them, this only explains them
   const [bvn, setBvn] = useState('');
@@ -115,7 +116,7 @@ export default function App() {
       supabase.rpc('get_feature_flags'),
       supabase.from('next_of_kin').select('full_name,relationship,phone,address').eq('member_id', user.id).maybeSingle(),
       supabase.from('member_account_state').select('activation_status,activation_deadline,suspended_at,suspension_note').eq('member_id', user.id).maybeSingle(),
-      supabase.from('merch_items').select('id,name,kind,price_kobo').eq('is_published', true).gt('price_kobo', 0).order('display_order'),
+      supabase.from('merch_items').select('id,name,kind,price_kobo,image_url,description').eq('is_published', true).order('display_order'),
       supabase.from('merch_purchases').select('item_name,created_at').eq('member_id', user.id).maybeSingle(),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
@@ -129,7 +130,7 @@ export default function App() {
     if (!rl.error) setRules(normalizeRules(rl.data)); // extra information (needs SQL 29): if it is missing, defaults are shown and the database still decides
     if (!nk.error) setKin((nk.data ?? null) as Kin | null);
     if (!st.error) setAcct((st.data ?? null) as AcctState | null);
-    if (!mi.error) setMerchItems((mi.data ?? []) as MerchItem[]);
+    if (!mi.error) setMerchItems((mi.data ?? []) as ShopItem[]);
     if (!mp.error) setMerchBought((mp.data ?? null) as MerchBought | null);
     if (!ff.error) setFlags(normalizeFlags(ff.data)); // extra information: if it fails, everything is treated as on and the database still decides
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
@@ -244,10 +245,10 @@ export default function App() {
       next: 'Your account becomes active and you can open more contributions. Each new contribution is activated before you save in it.', run: () => act(() => supabase.rpc('pay_activation_advance'), 'Your account is activated.') });
     setModal('confirm');
   }
-  function askMerch(m: MerchItem) {
+  function askMerch(m: ShopItem, size: string | null) {
     if (needFunds(m.price_kobo)) return;
-    setConfirm({ title: `Buy the ${m.name}?`, body: `${naira(m.price_kobo)} will be taken from your wallet. You can buy only one Hifreety item in the app. Wear it when you collect your incentive in person. To buy another one later, visit the Hifreety office.`, label: `Pay ${naira(m.price_kobo)}`, amount: m.price_kobo,
-      next: 'Your purchase is recorded on your account.', run: () => act(() => supabase.rpc('buy_merch', { p_item_id: m.id }), `${m.name} bought.`) });
+    setConfirm({ title: `Buy the ${m.name}${size ? ` (${size})` : ''}?`, body: `${naira(m.price_kobo)} will be taken from your wallet. You can buy only one Hifreety item in the app. Wear it when you collect your incentive in person. To buy another one later, visit the Hifreety office.`, label: `Pay ${naira(m.price_kobo)}`, amount: m.price_kobo,
+      next: 'Your purchase is recorded on your account.', run: () => act(() => supabase.rpc('buy_merch', { p_item_id: m.id, p_size: size }), `${m.name} bought.`) });
     setModal('confirm');
   }
   async function saveKin() {
@@ -439,7 +440,7 @@ export default function App() {
     <button className="link detail-link" onClick={() => openSlot(s.id)} aria-label={`View details for ${s.name}`}>View details <ChevronRight size={16} aria-hidden="true" /></button>
   </div>; };
   const TxRow = ({ t }: { t: LedgerRow }) => { const cr = t.direction === 'credit'; return <div className="row" key={t.id}><div className={`ico ${cr ? 'in' : ''}`}>{cr ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}</div><div className="grow"><b>{KIND[t.kind] ?? t.kind}</b><small>{shortDate(t.created_at)}{t.kind === 'top_up' ? ` · Ref ${t.reference.replace(/^paystack:/, '')}` : ''}</small></div><strong className={cr ? 'pos' : 'neg'}>{cr ? '+' : '−'}{naira(t.amount_kobo)}</strong></div>; };
-  const MerchCard = () => <div className="card"><div className="row"><div className="ico"><Shirt size={20} /></div><div className="grow"><b>Hifreety T-shirt or cap</b><small>{merchBought ? `You bought the ${merchBought.item_name}. Wear it when you collect your incentive in person.` : 'Needed to receive incentives. You buy it once, and wear it when you collect in person.'}</small></div></div>{!merchBought && (merchItems.length ? merchItems.map(m => <button key={m.id} className="btn ok wide" disabled={busy} onClick={() => askMerch(m)}>Buy {m.name} · {naira(m.price_kobo)}</button>) : <p className="fine">Not available to buy yet. We will tell you when it is.</p>)}</div>;
+  const MerchCard = () => <div className="card"><div className="row"><div className="ico"><Shirt size={20} /></div><div className="grow"><b>Hifreety T-shirt or cap</b><small>{merchBought ? `You bought the ${merchBought.item_name}. Wear it when you collect your incentive in person.` : 'Needed to receive incentives. You buy it once.'}</small></div></div><button className="btn ok wide" onClick={() => go('shop')}>{merchBought ? 'View shop' : 'Open shop'} <ArrowRight size={18} /></button></div>;
   const ClearAll = () => defaulted.length > 0 ? <button className="btn warn wide" disabled={busy} onClick={askAllDefaults}>Clear all defaults · {naira(allDefaultsFee)} ({defaulted.length}) <ArrowRight size={18} /></button> : null;
   const attention = slots.filter(s => ['Defaulted', 'Matured', 'Cleared'].includes(label(s)));
   const Info = ({ rows }: { rows: [string, string][] }) => <div className="card">{rows.map(([a, b]) => <div className="info" key={a}><b>{a}</b><p>{b}</p></div>)}</div>;
@@ -528,6 +529,7 @@ export default function App() {
         })()}
         {view === 'terms' && <TermsDocument plans={pkgs} naira={naira} info={legal} rules={rules} />}
         {view === 'about' && <AboutDocument info={legal} />}
+        {view === 'shop' && <MerchShop items={merchItems} bought={merchBought} naira={naira} busy={busy} onBuy={askMerch} />}
         {view === 'support' && <>{Info({ rows: [['Contact support', [legal.supportPhone, legal.supportEmail, legal.address].filter(Boolean).join(' · ') || 'Contact details have not been added yet.'], ['Ending your account', `To end your account, contact support. If you have active savings, processing takes ${rules.termination_min_days} to ${rules.termination_max_days} working days.`], ['Common questions', 'Funding, defaults, maturity dates and withdrawals are explained under Plans & rules, and in full under Terms & conditions.']] })}<button className="link-row" onClick={() => go('packages')}><Package size={20} aria-hidden="true" /><span><b>Plans & rules</b><small>How plans, defaults and clearing work</small></span><ChevronRight size={18} aria-hidden="true" /></button><button className="link-row" onClick={() => go('terms')}><FileText size={20} aria-hidden="true" /><span><b>Terms & conditions</b><small>The full rules</small></span><ChevronRight size={18} aria-hidden="true" /></button></>}
         </div>
       </div>

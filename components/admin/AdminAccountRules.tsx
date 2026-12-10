@@ -10,7 +10,7 @@ import { DEFAULT_RULES, normalizeRules, type PublicRules } from '@/lib/rules';
 type Item = { id: string; name: string; kind: string; price_kobo: number; is_published: boolean };
 type Hit = { id: string; full_name: string; phone: string | null; email: string | null };
 type Detail = { suspended_at: string | null; suspension_note: string | null; activation_status: string; consecutive_default_weeks: number; kin: { full_name: string; relationship: string; phone: string; address: string } | null; merch: string | null };
-type Bought = { member_id: string; full_name: string; phone: string | null; item_name: string; price_kobo: number; created_at: string };
+type Bought = { member_id: string; full_name: string; phone: string | null; item_name: string; size: string | null; price_kobo: number; created_at: string };
 
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(kobo / 100);
 
@@ -66,7 +66,7 @@ export default function AdminAccountRules({ supabase, say }: { supabase: Supabas
       <small className="fine">Now showing members: {rules.termination_min_days} to {rules.termination_max_days} working days.</small>
       <button className="btn ok wide" disabled={busy} onClick={saveDays}>Save processing time</button></div>
 
-    <div className="card"><div className="info"><b>Hifreety T-shirt and cap</b><p>Members must buy one (once) before they receive incentives. Set the price, then publish. Nothing shows to members until the price is above zero and it is published.</p></div>
+    <div className="card"><div className="info"><b>Hifreety T-shirt and cap</b><p>Members must buy one (once) before they receive incentives. Set the price, then publish. Members see it in the Hifreety shop, and can buy it once the price is above zero.</p></div>
       {items.map(i => { const e = edit[i.id]; if (!e) return null; return <div key={i.id}>
         <label htmlFor={`mn-${i.id}`}>{i.kind === 'cap' ? 'Cap' : 'T-shirt'} name</label><input id={`mn-${i.id}`} className="field" value={e.name} maxLength={80} onChange={ev => setEdit({ ...edit, [i.id]: { ...e, name: ev.target.value } })} />
         <label htmlFor={`mp-${i.id}`}>Price (₦)</label><input id={`mp-${i.id}`} className="field" inputMode="decimal" value={e.price} onChange={ev => setEdit({ ...edit, [i.id]: { ...e, price: ev.target.value.replace(/[^0-9.]/g, '') } })} />
@@ -74,7 +74,7 @@ export default function AdminAccountRules({ supabase, say }: { supabase: Supabas
         <button className="btn ok wide" disabled={busy} onClick={() => saveItem(i)}>Save {e.name}</button>
       </div>; })}
       <small className="fine">{bought.length} bought so far.</small>
-      {bought.slice(0, 20).map(b => <div className="row" key={b.member_id}><div className="grow"><b>{b.full_name || 'Member'}</b><small>{b.item_name} · {naira(b.price_kobo)} · {new Date(b.created_at).toLocaleDateString('en-NG')}{b.phone ? ` · ${b.phone}` : ''}</small></div></div>)}</div>
+      {bought.slice(0, 20).map(b => <div className="row" key={b.member_id}><div className="grow"><b>{b.full_name || 'Member'}</b><small>{b.item_name}{b.size ? ` (${b.size})` : ''} · {naira(b.price_kobo)} · {new Date(b.created_at).toLocaleDateString('en-NG')}{b.phone ? ` · ${b.phone}` : ''}</small></div></div>)}</div>
 
     <div className="card"><div className="info"><b>Account controls</b><p>Look up a member to see their next of kin and merch, and to suspend or reinstate their account. Accounts are suspended automatically after {rules.suspension_weeks} weeks in default.</p></div>
       <input className="field" placeholder="Name, phone or email" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') search(); }} />
