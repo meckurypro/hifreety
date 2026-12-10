@@ -13,13 +13,13 @@ type Row = {
 };
 type Form = {
   id?: string; name: string; description: string; foodstuff_details: string; monthly: string; months: string; registration: string;
-  start: string; delivery: string; debit_day: string; is_published: boolean; display_order: string;
+  start: string; delivery: string; debit_day: string; is_published: boolean; display_order: string; allow_late_join: boolean;
 };
-const blank = (): Form => ({ name: '', description: '', foodstuff_details: '', monthly: '', months: '', registration: '0', start: '', delivery: '', debit_day: '1', is_published: false, display_order: '0' });
+const blank = (): Form => ({ name: '', description: '', foodstuff_details: '', monthly: '', months: '', registration: '0', start: '', delivery: '', debit_day: '1', is_published: false, display_order: '0', allow_late_join: false });
 const toForm = (p: FoodiePackage): Form => ({
   id: p.id, name: p.name, description: p.description, foodstuff_details: p.foodstuff_details, monthly: String(p.monthly_amount_kobo / 100), months: String(p.months),
   registration: String(p.registration_fee_kobo / 100), start: p.start_month.slice(0, 7), delivery: p.delivery_month.slice(0, 7), debit_day: String(p.debit_day),
-  is_published: p.is_published, display_order: String(p.display_order),
+  is_published: p.is_published, display_order: String(p.display_order), allow_late_join: !!p.allow_late_join,
 });
 const FILTERS = [['all', 'All'], ['active', 'Saving'], ['owing', 'Owing'], ['completed', 'All paid'], ['delivered', 'Delivered']] as const;
 type F = typeof FILTERS[number][0];
@@ -68,7 +68,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
     if (!Number.isInteger(day) || day < 1 || day > 28) return say('Debit day must be from 1 to 28.');
     const payload = {
       name: form.name.trim(), description: form.description.trim(), foodstuff_details: form.foodstuff_details.trim(), monthly_amount_kobo: monthly, months,
-      registration_fee_kobo: reg, start_month: `${form.start}-01`, delivery_month: `${form.delivery}-01`, debit_day: day, is_published: form.is_published,
+      registration_fee_kobo: reg, start_month: `${form.start}-01`, delivery_month: `${form.delivery}-01`, debit_day: day, is_published: form.is_published, allow_late_join: form.allow_late_join,
       display_order: Number.isInteger(order) ? order : 0,
     };
     setBusy(true);
@@ -158,6 +158,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
       <label htmlFor="fp9">Debit day of the month (1 to 28)</label><input id="fp9" className="field" inputMode="numeric" maxLength={2} disabled={locked} value={form.debit_day} onChange={set('debit_day')} />
       <label htmlFor="fp10">Display order</label><input id="fp10" className="field" inputMode="numeric" value={form.display_order} onChange={set('display_order')} />
       <label className="ad-check"><input type="checkbox" checked={form.is_published} onChange={set('is_published')} /> Published (members can see and join it)</label>
+      <label className="ad-check"><input type="checkbox" checked={form.allow_late_join} onChange={set('allow_late_join')} /> Members can join after saving starts and pay earlier months (until the delivery month)</label>
       <button className="btn ok wide" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save package'} <ArrowRight size={18} /></button>
     </div></div>}
   </>;

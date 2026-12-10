@@ -10,7 +10,7 @@ import EnrollmentCard from './EnrollmentCard';
 import { HERO_ICONS } from './FoodIcons';
 import {
   type FoodiePackage, type FoodieEnrollment, type FoodieLedger, type Say, FOODIE_KINDS, FOODIE_KIND_LABEL,
-  naira, monthLong, lagosDay, lagosDayLong, dueAt, ordinal, owingMonths,
+  naira, monthLong, lagosDay, lagosDayLong, dueAt, ordinal, owingMonths, elapsedMonths,
 } from './foodie-utils';
 
 type Rules = { max_per_phone: number; max_per_bvn: number };
@@ -69,7 +69,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
   }
 
   const join = (p: FoodiePackage) => run(() => supabase.rpc('foodie_enroll', { p_package_id: p.id }), `You joined ${p.name}.`).then(ok => { if (ok) setDialog(null); });
-  const payMissed = (e: FoodieEnrollment) => run(() => supabase.rpc('foodie_pay_missed', { p_enrollment_id: e.id }), 'Missed months paid. You are up to date.').then(ok => { if (ok) setDialog(null); });
+  const payMissed = (e: FoodieEnrollment, months: number) => run(() => supabase.rpc('foodie_pay_missed', { p_enrollment_id: e.id, p_months: months }), months === 1 ? 'Month paid.' : `${months} months paid.`).then(ok => { if (ok) setDialog(null); });
 
   if (!loaded) return <div className="fd-loading"><div className="skel" style={{ height: 150 }} /><div className="skel" style={{ height: 260 }} /></div>;
 
@@ -105,7 +105,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
       <h3><Info size={20} aria-hidden="true" /> How it works</h3>
       <ul>
         <li>Your wallet is charged automatically on the debit day of each saving month. Keep enough in your wallet before that day.</li>
-        <li>If your wallet is short, that month is not lost and there is no penalty. It shows as missed, and you pay it from this page. Foodstuff is only released once every month is paid.</li>
+        <li>If your wallet is short, that month is not lost and there is no penalty. It shows as unpaid, and you pay it from this page, oldest month first. Foodstuff is only released once every month is paid.</li>
         <li>Everyone in a package saves in the same months and receives foodstuff in the same month.</li>
         <li>Enrolment closes on the first debit date of the package.</li>
         {rules && <li>You can have {rules.max_per_phone} ongoing Foodie package{rules.max_per_phone === 1 ? '' : 's'} per phone number, and {rules.max_per_bvn} per BVN.</li>}
@@ -129,14 +129,15 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
         <button className="x show" aria-label="Close" onClick={() => setDialog(null)}><X size={24} /></button>
 
         {dialog.type === 'join' && (() => {
-          const p = dialog.pkg; const fee = p.registration_fee_kobo; const first = dueAt(p.start_month, p.debit_day, 0);
+          const p = dialog.pkg; const fee = p.registration_fee_kobo; const owe = elapsedMonths(p); const first = dueAt(p.start_month, p.debit_day, Math.min(owe, p.months - 1));
           const enough = balance >= fee;
           return <>
             <h2>Join {p.name}</h2>
             <dl className="fd-sum">
               <div><dt>Registration fee</dt><dd>{fee > 0 ? `${naira(fee)}, taken from your wallet now` : 'None'}</dd></div>
               <div><dt>Monthly savings</dt><dd>{naira(p.monthly_amount_kobo)} × {p.months} months = {naira(p.monthly_amount_kobo * p.months)}</dd></div>
-              <div><dt>First debit</dt><dd>{lagosDayLong(first)} {first.getUTCFullYear() !== new Date().getUTCFullYear() ? new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', year: 'numeric' }).format(first) : ''}, then the {ordinal(p.debit_day)} of each month</dd></div>
+              {owe > 0 ? <div><dt>Months to pay</dt><dd>{owe} × {naira(p.monthly_amount_kobo)} = {naira(owe * p.monthly_amount_kobo)}, from {monthLong(p.start_month)}</dd></div> : null}
+              <div><dt>{owe > 0 ? 'Next debit' : 'First debit'}</dt><dd>{lagosDayLong(first)} {first.getUTCFullYear() !== new Date().getUTCFullYear() ? new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', year: 'numeric' }).format(first) : ''}, then the {ordinal(p.debit_day)} of each month</dd></div>
               <div><dt>Foodstuff distributed</dt><dd>{monthLong(p.delivery_month)}</dd></div>
               <div><dt>Your wallet</dt><dd>{naira(balance)}</dd></div>
             </dl>
@@ -148,23 +149,23 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
               : !enough
                 ? <><div className="notice"><AlertCircle size={22} /><div><p>Your wallet needs {naira(fee)} for the registration fee. Fund your wallet, then come back.</p></div></div>
                     <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet <ArrowRight size={18} /></button></>
-                : <><p className="fine">After joining, {naira(p.monthly_amount_kobo)} is taken from your wallet each saving month starting {lagosDay(first)}. Enrolment closes then.</p>
+                : <><p className="fine">{owe > 0 ? `After joining, pay the earlier months from this page. The oldest is paid first.` : `After joining, ${naira(p.monthly_amount_kobo)} is taken from your wallet each saving month starting ${lagosDay(first)}. Enrolment closes then.`}</p>
                     <button className="btn ok wide" disabled={busy} onClick={() => join(p)}>{busy ? 'Joining…' : fee > 0 ? `Pay ${naira(fee)} and join` : 'Join'} <ArrowRight size={18} /></button></>}
           </>;
         })()}
 
         {dialog.type === 'missed' && (() => {
-          const e = dialog.e; const n = owingMonths(e); const total = n * e.monthly_amount_kobo; const enough = balance >= total;
+          const e = dialog.e; const n = owingMonths(e); const can = Math.min(n, Math.floor(balance / e.monthly_amount_kobo)); const total = can * e.monthly_amount_kobo;
           return <>
-            <h2>Pay missed month{n === 1 ? '' : 's'}</h2>
+            <h2>Pay month{n === 1 ? '' : 's'}</h2>
             <dl className="fd-sum">
               <div><dt>Package</dt><dd>{e.package_name}</dd></div>
-              <div><dt>Months to catch up</dt><dd>{n} × {naira(e.monthly_amount_kobo)} = {naira(total)}</dd></div>
+              <div><dt>Months to pay</dt><dd>{n} × {naira(e.monthly_amount_kobo)} = {naira(n * e.monthly_amount_kobo)}</dd></div>
               <div><dt>Your wallet</dt><dd>{naira(balance)}</dd></div>
             </dl>
-            {enough
-              ? <button className="btn ok wide" disabled={busy} onClick={() => payMissed(e)}>{busy ? 'Paying…' : `Pay ${naira(total)}`} <ArrowRight size={18} /></button>
-              : <><div className="notice"><AlertCircle size={22} /><div><p>Your wallet needs {naira(total)}. Fund it, then pay.</p></div></div>
+            {can >= 1
+              ? <button className="btn ok wide" disabled={busy} onClick={() => payMissed(e, can)}>{busy ? 'Paying…' : `Pay ${can} month${can === 1 ? '' : 's'} · ${naira(total)}`} <ArrowRight size={18} /></button>
+              : <><div className="notice"><AlertCircle size={22} /><div><p>Your wallet needs {naira(e.monthly_amount_kobo)} for the oldest month. Fund it, then pay.</p></div></div>
                   <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet <ArrowRight size={18} /></button></>}
           </>;
         })()}

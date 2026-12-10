@@ -42,7 +42,7 @@ export default function EnrollmentCard({ e, index, deliveryMonth, balance, onPay
       {Array.from({ length: e.months }, (_, k) => {
         const paid = k < e.months_paid;
         const missed = !paid && k < e.months_paid + owing;
-        return <li key={k} className={paid ? 'paid' : missed ? 'owing' : ''} title={paid ? 'Paid' : missed ? 'Missed: not yet paid' : 'Coming up'}>
+        return <li key={k} className={paid ? 'paid' : missed ? 'owing' : ''} title={paid ? 'Paid' : missed ? 'Not yet paid' : 'Coming up'}>
           <span aria-hidden="true">{paid ? <CheckCircle2 size={16} /> : missed ? <AlertCircle size={16} /> : <Clock size={14} />}</span>
           <small>{monthShort(addMonths(e.start_month, k))}</small>
         </li>;
@@ -51,7 +51,7 @@ export default function EnrollmentCard({ e, index, deliveryMonth, balance, onPay
 
     {owing > 0 && e.status === 'active' && <div className="fd-owing" role="alert">
       <AlertCircle size={22} aria-hidden="true" />
-      <div className="grow"><b>{owing} missed month{owing === 1 ? '' : 's'}</b><small>Your wallet was short on the debit date. Pay {naira(owing * e.monthly_amount_kobo)} to catch up. No penalty. Foodstuff is only released once every month is paid.</small></div>
+      <div className="grow"><b>{owing} month{owing === 1 ? '' : 's'} to pay</b><small>{naira(owing * e.monthly_amount_kobo)} in total. Payments fill the oldest month first. No penalty.</small></div>
       <button className="btn ok" onClick={() => onPayMissed(e)}>Pay now</button>
     </div>}
 

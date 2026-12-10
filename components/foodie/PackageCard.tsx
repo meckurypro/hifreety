@@ -3,7 +3,7 @@
 import { CalendarDays, CheckCircle2, Lock, ShoppingBasket, Truck, Wallet, ArrowRight } from 'lucide-react';
 import { FOOD_ICONS } from './FoodIcons';
 import {
-  type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, enrolmentOpen, enrolmentCloses, startsIn, lagosDay, ordinal,
+  type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, enrolmentOpen, enrolmentCloses, joinsLate, dueAt, startsIn, lagosDay, ordinal,
 } from './foodie-utils';
 
 export default function PackageCard({ pkg, index, joined, onJoin }: {
@@ -12,7 +12,7 @@ export default function PackageCard({ pkg, index, joined, onJoin }: {
   const Icon = FOOD_ICONS[index % FOOD_ICONS.length];
   const open = enrolmentOpen(pkg);
   const total = pkg.monthly_amount_kobo * pkg.months;
-  const hint = startsIn(pkg);
+  const hint = startsIn(pkg); const late = joinsLate(pkg);
   return <article className="card fd-pkg" key={pkg.id}>
     <div className="fd-pkg-head">
       <span className="fd-badge"><Icon size={26} aria-hidden="true" /></span>
@@ -30,8 +30,8 @@ export default function PackageCard({ pkg, index, joined, onJoin }: {
     {joined
       ? <div className="fd-state ok"><CheckCircle2 size={20} aria-hidden="true" /> You are in this package</div>
       : open
-        ? <>{hint && <small className="fd-hint">{hint}. Join before {lagosDay(enrolmentCloses(pkg))}.</small>}
+        ? <>{late ? <small className="fd-hint">Saving started in {monthLong(pkg.start_month)}. You can still join.</small> : hint && <small className="fd-hint">{hint}. Join before {lagosDay(enrolmentCloses(pkg))}.</small>}
             <button className="btn ok wide" onClick={() => onJoin(pkg)}>Join this package <ArrowRight size={18} /></button></>
-        : <div className="fd-state"><Lock size={18} aria-hidden="true" /> Enrolment closed. Saving began on {lagosDay(enrolmentCloses(pkg))}</div>}
+        : <div className="fd-state"><Lock size={18} aria-hidden="true" /> Enrolment closed. Saving began on {lagosDay(dueAt(pkg.start_month, pkg.debit_day, 0))}</div>}
   </article>;
 }

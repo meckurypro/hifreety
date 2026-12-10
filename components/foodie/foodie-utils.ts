@@ -5,6 +5,7 @@ export type FoodiePackage = {
   id: string; name: string; description: string; foodstuff_details: string;
   monthly_amount_kobo: number; months: number; registration_fee_kobo: number;
   start_month: string; delivery_month: string; debit_day: number; is_published: boolean; display_order: number;
+  allow_late_join?: boolean; // packages that can still be joined after saving started (earlier months are paid in arrears)
 };
 
 export type FoodieEnrollment = {
@@ -50,12 +51,17 @@ export const lagosDayLong = (d: Date | string) =>
 export const ordinal = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
 /** Enrolment is open until the first debit date (everyone starts together). */
-export const enrolmentCloses = (p: Pick<FoodiePackage, 'start_month' | 'debit_day'>) => dueAt(p.start_month, p.debit_day, 0);
-export const enrolmentOpen = (p: Pick<FoodiePackage, 'start_month' | 'debit_day'>, now = Date.now()) => now < enrolmentCloses(p).getTime();
+type Timing = Pick<FoodiePackage, 'start_month' | 'debit_day'> & Partial<Pick<FoodiePackage, 'allow_late_join' | 'delivery_month' | 'months'>>;
+export const enrolmentCloses = (p: Timing) => p.allow_late_join && p.delivery_month ? new Date(`${p.delivery_month.slice(0, 7)}-01T00:00:00+01:00`) : dueAt(p.start_month, p.debit_day, 0);
+export const enrolmentOpen = (p: Timing, now = Date.now()) => now < enrolmentCloses(p).getTime();
+/** True once saving has started but the package can still be joined. */
+export const joinsLate = (p: Timing, now = Date.now()) => !!p.allow_late_join && now >= dueAt(p.start_month, p.debit_day, 0).getTime();
+/** Saving months whose debit date has already passed. Mirrors the count in foodie_enroll() in SQL. */
+export const elapsedMonths = (p: Timing & { months: number }, now = Date.now()) => { let n = 0; for (let k = 0; k < p.months; k++) if (dueAt(p.start_month, p.debit_day, k).getTime() <= now) n++; return n; };
 
 /** "Saving starts in 3 months" style hint (date-based, rounded). */
 export function startsIn(p: Pick<FoodiePackage, 'start_month' | 'debit_day'>, now = Date.now()): string {
-  const ms = enrolmentCloses(p).getTime() - now;
+  const ms = dueAt(p.start_month, p.debit_day, 0).getTime() - now;
   if (ms <= 0) return '';
   const days = Math.ceil(ms / 86400000);
   if (days <= 31) return `Saving starts in ${days} day${days === 1 ? '' : 's'}`;
