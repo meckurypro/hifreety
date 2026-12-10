@@ -406,12 +406,6 @@ button.pfp{cursor:zoom-in}
 .toast{border-radius:14px;box-shadow:0 12px 32px #0d2a1545}
 .field{border-radius:12px;border-color:#d8e0d0}
 
-/* --- Wallet inactivity notice --- */
-.expiry{display:flex;gap:14px;align-items:flex-start;margin-top:14px;padding:16px 18px;border:1px solid var(--hair);border-left:4px solid #9aa89f;border-radius:16px;background:#fff;color:#5a6b5f;box-shadow:var(--shadow-sm)}
-.expiry svg{flex:none;margin-top:2px;color:#7a8b7e}
-.expiry b{display:block;color:var(--ink)}.expiry p{margin:4px 0 0;font-size:.95rem;color:var(--muted)}
-.expiry.soon{background:var(--amber-l);border-color:#ecd48a;border-left-color:var(--gold)}.expiry.soon svg{color:var(--amber)}.expiry.soon p{color:#5b4a14}
-
 /* --- Phones: drawer --- */
 @media(max-width:899px){
   .main{margin-left:0}
