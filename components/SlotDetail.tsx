@@ -47,21 +47,21 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
         supabase.from('slot_ledger').select('id,kind,amount_kobo,created_at').eq('slot_id', slotId).eq('member_id', memberId).order('created_at'),
       ]);
       if (!live) return;
-      if (s.error || l.error) { setErr('We could not load this investment. Check your connection and try again.'); return; }
+      if (s.error || l.error) { setErr('We could not load this contribution. Check your connection and try again.'); return; }
       setErr(''); setSlot(s.data as Full | null); setLedger((l.data ?? []) as L[]); setReady(true);
     })();
     return () => { live = false; };
   }, [supabase, slotId, memberId, version]);
 
-  const back = <button className="link back" onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /> My investments</button>;
+  const back = <button className="link back" onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /> My contributions</button>;
   if (err) return <>{back}<div className="banner" role="alert"><AlertCircle size={20} />{err}</div></>;
   if (!ready) return <>{back}<div className="skel" style={{ height: 150 }} aria-hidden="true" /><div className="skel" style={{ height: 220 }} aria-hidden="true" /><span className="sr" role="status">Loading…</span></>;
-  if (!slot) return <>{back}<p className="empty">We couldn’t find that investment.</p></>;
+  if (!slot) return <>{back}<p className="empty">We couldn’t find that contribution.</p></>;
 
   const weeks = timeline(slot, ledger);
   const defaults = ledger.filter(l => l.kind === 'default_clearance');
   const activation = ledger.find(l => l.kind === 'registration_fee');
-  const shown = status === 'Matured' ? TERMS.due : status;
+  const shown = status === 'Matured' ? TERMS.maturity : status;
 
   return <>
     {back}
@@ -69,10 +69,10 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
       <div className="slot-head"><div className="grow"><b>{slot.name}</b><small>Started {d(slot.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={`status ${status.toLowerCase()}`}>{shown}</span></div>
       <div className="meta"><span>Progress</span><b>{slot.weeks_paid} of {slot.duration_weeks} weeks</b></div>
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={slot.duration_weeks} aria-valuenow={slot.weeks_paid}><i style={{ width: `${Math.min(100, slot.weeks_paid / slot.duration_weeks * 100)}%` }} /></div>
-      <div className="meta"><span>Invested {naira(slot.weeks_paid * slot.weekly_amount_kobo)}</span><span>{TERMS.total} {naira(slot.payout_kobo ?? slot.fixed_maturity_amount_kobo)}</span></div>
+      <div className="meta"><span>Contributed {naira(slot.weeks_paid * slot.weekly_amount_kobo)}</span><span>{TERMS.total} {naira(slot.payout_kobo ?? slot.fixed_maturity_amount_kobo)}</span></div>
       {chainInv && <div className="meta"><span>Standing</span><StandingBadge s={chainInv.standing} /></div>}
       {chainInv && <BonusLine inv={chainInv} bonus={slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks} />}
-      {slot.status === 'cleared' && slot.bonus_awarded === false && slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks && <p className="bonus no"><span><b>Cleared without the {TERMS.bonus.toLowerCase()}.</b> No child investment was in good standing at clearance, so only your total thrift is paid.</span></p>}
+      {slot.status === 'cleared' && slot.bonus_awarded === false && slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks && <p className="bonus no"><span><b>Cleared without the {TERMS.bonus.toLowerCase()}.</b> No child contribution was in good standing at clearance, so only your total thrift is paid.</span></p>}
       {slot.status === 'active' && slot.next_due_at && <p className="hint inline-hint"><CalendarDays size={16} aria-hidden="true" /> Next deduction {d(slot.next_due_at, { weekday: 'long', day: 'numeric', month: 'long' })}, 12:00 am</p>}
       {hint && slot.status !== 'active' && <p className="hint">{hint}</p>}
       {cta?.text && <button className={`btn ${cta.tone} wide`} onClick={cta.run}>{cta.text} <ArrowRight size={18} aria-hidden="true" /></button>}

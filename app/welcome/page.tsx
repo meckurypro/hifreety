@@ -11,16 +11,16 @@ import '../landing.css';
 
 export const metadata: Metadata = {
   title: 'Hifreety Empowerment · Weekly thrift, a payout fixed in advance',
-  description: 'Choose a plan, fund your wallet by bank transfer, and your Weekly Thrift runs every Saturday. Hifreety invests in agriculture.',
+  description: 'Choose a plan, fund your wallet by bank transfer, and your Weekly Thrift runs every Saturday. Hifreety Empowerment Foundation is an NGO.',
 };
 export const dynamic = 'force-dynamic';
 
 const BARS = [22, 30, 38, 46, 55, 63, 72, 80, 88, 100];
 
 const STEPS_SHORT: [string, string][] = [
-  ['Activate', 'Pay the one-time Activation Fee to open your plan.'],
+  ['Activate', 'Complete your profile, then open your first contribution and pay your first weeks together.'],
   ['Thrift', 'Your Weekly Thrift is taken from your wallet every Saturday.'],
-  ['Due', 'After the last week, your plan is due.'],
+  ['Maturity', 'After the last week, your plan reaches maturity.'],
   ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
   ['Withdraw', 'Send your Total Payout to your bank account.'],
 ];
@@ -85,7 +85,7 @@ export default async function Welcome() {
           <div className="lp-how-l">
             <span className="lp-kick">How it works</span>
             <h2>Five steps. Nothing hidden.</h2>
-            <p>Hifreety invests in agriculture. Every plan’s amounts are fixed before you begin.</p>
+            <p>Every plan’s amounts are fixed before you begin. <a href="/about">About us</a></p>
           </div>
           <ol className="lp-steps">
             {STEPS_SHORT.map(([t, d], i) => <li className="lp-step" key={t}>
@@ -120,6 +120,7 @@ export default async function Welcome() {
           </div>
         </div>
         <nav className="lp-foot-l" aria-label="Legal">
+          <a href="/about">About</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
         </nav>

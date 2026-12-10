@@ -1,6 +1,6 @@
 // Forecast of the next Saturday deduction. Mirrors run_weekly_savings_deductions() (SQL 21):
-// investments due in the same run are charged oldest first, each in full or not at all. As soon as one
-// cannot be covered in full, it and every newer investment are left uncollected and go into default.
+// contributions due in the same run are charged oldest first, each in full or not at all. As soon as one
+// cannot be covered in full, it and every newer contribution are left uncollected and go into default.
 export interface ForecastSlot { name: string; status: string; next_due_at: string | null; weekly_amount_kobo: number; created_at: string }
 export interface Forecast { dueAt: string; total: number; shortfall: number; count: number; willDefault: string[] }
 

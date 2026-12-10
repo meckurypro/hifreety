@@ -1,16 +1,18 @@
 // Renders the Terms & Conditions. Used by the public /terms page and the in-app screen.
 // No hooks and no data fetching: pass `plans` to also show every published plan's live figures.
-import { buildSections, SUMMARY, TERMS_EFFECTIVE, TERMS_VERSION, BRAND, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
+import { buildSections, buildSummary, TERMS_EFFECTIVE, TERMS_VERSION, BRAND, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
+import { DEFAULT_RULES, type PublicRules } from '@/lib/rules';
 import { TERMS, planRows, type PlanFigures } from '@/lib/terms';
 
 type Plan = PlanFigures & { id: string; name: string; default_clearance_multiplier: number };
 
-export default function TermsDocument({ plans, naira, info = EMPTY_LEGAL }: { plans?: Plan[]; naira?: (kobo: number) => string; info?: LegalInfo }) {
-  const SECTIONS = buildSections(info);
+export default function TermsDocument({ plans, naira, info = EMPTY_LEGAL, rules = DEFAULT_RULES }: { plans?: Plan[]; naira?: (kobo: number) => string; info?: LegalInfo; rules?: PublicRules }) {
+  const SECTIONS = buildSections(info, rules);
+  const SUMMARY = buildSummary(rules);
   const showPlans = !!plans?.length && !!naira;
   return <article className="legal">
     <h1 className="legal-title">Terms &amp; Conditions</h1>
-    <p className="fine legal-meta">{info.entity || BRAND} · Effective {TERMS_EFFECTIVE} · Version {TERMS_VERSION}</p>
+    <p className="fine legal-meta">{BRAND} · Effective {TERMS_EFFECTIVE} · Version {TERMS_VERSION}</p>
 
     <div className="card legal-short">
       <b>The short version</b>
@@ -45,6 +47,6 @@ export default function TermsDocument({ plans, naira, info = EMPTY_LEGAL }: { pl
       {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}</span></p>}
     </section>}
 
-    <p className="fine legal-end">By creating an account or starting an investment, you confirm that you have read, understood and accepted these Terms.</p>
+    <p className="fine legal-end">By creating an account or starting a contribution, you confirm that you have read, understood and accepted these Terms.</p>
   </article>;
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
+import AdminAccountRules from '@/components/admin/AdminAccountRules';
 import AdminFeatures from '@/components/admin/AdminFeatures';
 import ConfirmDialog, { type ConfirmSpec } from '@/components/ConfirmDialog';
 import { createClient } from '@/lib/supabase/client';
@@ -95,16 +96,16 @@ export default function Admin() {
     if (!(mult > 0)) return say('Default multiplier must be more than zero.');
     const row = { name: form.name.trim(), description: form.description.trim(), weekly_amount_kobo: weekly, duration_weeks: weeks, bonus_kobo: bonus, registration_fee_kobo: reg, maturity_fee_kobo: fee, incentive_title: form.incentive.trim() || null, incentive_details: form.incentive.trim() ? form.incentiveDetails.trim() || null : null, default_clearance_multiplier: mult, maturity_terms: form.terms.trim() };
     const save = async () => {
-      const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Plan saved. Existing investments keep their original terms.' : 'Plan created as a draft. Publish it when ready.');
+      const ok = await run(() => form.id ? supabase.from('savings_packages').update(row).eq('id', form.id) : supabase.from('savings_packages').insert(row), form.id ? 'Plan saved. Existing contributions keep their original terms.' : 'Plan created as a draft. Publish it when ready.');
       if (ok) setForm(null);
       return ok;
     };
     const live = !!form.id && pkgs.find(x => x.id === form.id)?.is_published;
-    if (live) { setAsk({ title: 'Save changes to a live plan?', body: `${row.name} is live. New investments will use these terms straight away. Existing investments keep the terms they started with.`, label: 'Save changes', run: save }); return; }
+    if (live) { setAsk({ title: 'Save changes to a live plan?', body: `${row.name} is live. New contributions will use these terms straight away. Existing contributions keep the terms they started with.`, label: 'Save changes', run: save }); return; }
     await save();
   }
   const togglePkg = (p: Pkg) => setAsk(p.is_published
-    ? { title: `Unpublish ${p.name}?`, body: 'Members will no longer see this plan or be able to start it. Investments already running are not affected.', label: 'Unpublish', tone: 'danger', run: () => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: false }), 'Plan hidden from members.') }
+    ? { title: `Unpublish ${p.name}?`, body: 'Members will no longer see this plan or be able to start it. Contributions already running are not affected.', label: 'Unpublish', tone: 'danger', run: () => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: false }), 'Plan hidden from members.') }
     : { title: `Publish ${p.name}?`, body: 'Members will see this plan straight away and can start it with their wallet money.', label: 'Publish', run: () => run(() => supabase.rpc('admin_set_package_published', { p_package_id: p.id, p_published: true }), 'Plan is live for members.') });
 
   async function payout(w: Wd, action: 'send' | 'verify') {
@@ -187,7 +188,7 @@ export default function Admin() {
 
     {tab === 'packages' && <>
       <button className="btn ok wide" onClick={() => setForm({ ...empty })}><Plus size={20} /> New plan</button>
-      {pkgs.length === 0 && <p className="empty">No plans yet. Members cannot start an investment until one is published.</p>}
+      {pkgs.length === 0 && <p className="empty">No plans yet. Members cannot start a contribution until one is published.</p>}
       {pkgs.map(p => <div className="card pkg" key={p.id}>
         <div className="row"><div className="grow"><b>{p.name}</b><small>{naira(p.weekly_amount_kobo)} a week for {p.duration_weeks} weeks</small></div><span className={`status ${p.is_published ? 'published' : 'draft'}`}>{p.is_published ? 'Live' : 'Draft'}</span></div>
         {planRows(p, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}
@@ -239,7 +240,7 @@ export default function Admin() {
         <span className={`status ${x.outcome === 'credited' ? 'paid' : x.outcome === 'duplicate' || x.outcome === 'received' || x.outcome === 'ignored' ? 'cancelled' : 'rejected'}`}>{x.outcome.replace('_', ' ')}</span></div>)}</div> : <p className="empty">No payment activity recorded yet.</p>}
     </>}
 
-    {tab === 'settings' && <><FoodieLimits supabase={supabase} say={say} /><div className="card"><div className="info"><b>Business details</b></div><p>These appear in the Terms &amp; Conditions and on the Help screen, for members and for people who open the Terms before signing up. Anything you leave empty is simply left out. Your lawyer should confirm the regulatory status sentence.</p>
+    {tab === 'settings' && <><AdminAccountRules supabase={supabase} say={say} /><FoodieLimits supabase={supabase} say={say} /><div className="card"><div className="info"><b>Business details</b></div><p>These appear in the Terms &amp; Conditions and on the Help screen, for members and for people who open the Terms before signing up. Anything you leave empty is simply left out. Your lawyer should confirm the regulatory status sentence.</p>
       <label htmlFor="lg1">Registered business name</label><input id="lg1" className="field" maxLength={200} value={legal.entity} onChange={setL('entity')} />
       <label htmlFor="lg2">CAC registration number</label><input id="lg2" className="field" maxLength={200} value={legal.rcNumber} onChange={setL('rcNumber')} />
       <label htmlFor="lg3">Office address</label><textarea id="lg3" className="field ad-area" maxLength={600} value={legal.address} onChange={setL('address')} />
@@ -256,7 +257,7 @@ export default function Admin() {
     {form && <div className="backdrop" onClick={() => !busy && setForm(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
       <button className="x show" aria-label="Close" onClick={() => setForm(null)}><X size={24} /></button>
       <h2>{form.id ? 'Edit plan' : 'New plan'}</h2>
-      {form.id && <p>Changes apply to new investments only. Existing investments keep the terms they started with.</p>}
+      {form.id && <p>Changes apply to new contributions only. Existing contributions keep the terms they started with.</p>}
       <label htmlFor="pk1">Name</label><input id="pk1" className="field" maxLength={80} value={form.name} onChange={set('name')} />
       <label htmlFor="pk2">Description (optional)</label><input id="pk2" className="field" maxLength={1000} value={form.description} onChange={set('description')} />
       <label htmlFor="pk3">Weekly thrift (₦)</label><input id="pk3" className="field" inputMode="decimal" value={form.weekly} onChange={set('weekly')} />

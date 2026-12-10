@@ -284,7 +284,7 @@ button.note:hover{background:var(--bg)}button.note small{white-space:nowrap;colo
   .btn,.card,.slot,.choice,.link,.nav,.icon,.avatar{transition:none}
 }
 
-/* ---- Investment standing, chain and referrals ---- */
+/* ---- Contribution standing, chain and referrals ---- */
 /* Status colour code: Active green, Due amber, Cleared blue, Default red. */
 .status.cleared{background:#e3f1f7;color:#14587a}
 .slot.s-active{border-left:6px solid var(--lime-d)}.slot.s-matured{border-left:6px solid var(--gold)}
@@ -336,6 +336,7 @@ button.pfp{cursor:zoom-in}
 .legal-sec{margin-top:26px;scroll-margin-top:84px}.legal-sec h2{color:var(--teal-d)}
 .legal-clause{display:flex;gap:12px;margin:0 0 12px;line-height:1.55}.legal-n{flex:none;min-width:2.6em;color:var(--muted);font-size:.9rem;padding-top:2px}
 .legal-end{margin-top:28px}
+.legal-lead{font-size:1.1rem;margin:4px 0 8px}
 .legal-page{min-height:100vh;background:var(--bg)}
 .legal-top{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:#fff;border-bottom:3px solid var(--lime)}.legal-top img{height:44px;width:auto;display:block}
 .legal-wrap{padding:24px 20px 56px}

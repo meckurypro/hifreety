@@ -12,11 +12,11 @@ const EFFECTIVE = '5 December 2026';
 type Sec = { id: string; title: string; p: string[] };
 const SECTIONS: Sec[] = [
   { id: 'who', title: 'Who we are', p: [
-    'Hifreety Empowerment (“Hifreety”, “we”) runs this platform. We decide why and how your personal information is used, which makes us the data controller under the Nigeria Data Protection Act 2023.',
+    'Hifreety Empowerment Foundation (“Hifreety”, “we”) runs this platform. We decide why and how your personal information is used, which makes us the data controller under the Nigeria Data Protection Act 2023.',
     'The contact details at the end of this page are how to reach us about your information.'] },
   { id: 'collect', title: 'What we collect', p: [
-    'Details you give us: your full name, phone number, email address and password when you sign up; your profile photo if you add one; your Bank Verification Number (BVN); and the bank accounts you save for payouts.',
-    'Details created by using the platform: your wallet records, investments, Foodie enrolments, payments, withdrawals, notifications, referral code and who referred you, and the version of the Terms you accepted and when.',
+    'Details you give us: your full name, phone number, email address and password when you sign up; your profile photo if you add one; your Bank Verification Number (BVN); the bank accounts you save for payouts; and your next of kin’s name, relationship, phone number and address. Please make sure your next of kin agrees to you giving us their details.',
+    'Details created by using the platform: your wallet records, contributions, Foodie enrolments, payments, withdrawals, notifications, referral code and who referred you, and the version of the Terms you accepted and when.',
     'Technical details: basic information your browser sends when you use the platform, such as your IP address, kept in security and payment logs.',
     'We do not collect your card details. Payments and transfers are handled by Paystack.'] },
   { id: 'use', title: 'Why we use it', p: [
@@ -43,8 +43,8 @@ const SECTIONS: Sec[] = [
   { id: 'rights', title: 'Your rights', p: [
     'You can ask to see the information we hold about you, to correct it, to object to how it is used, and to ask for it to be deleted. Some records, such as financial ones, we must keep by law, and we will tell you when that applies.',
     'You can update your name, phone number and photo in the app. If you are unhappy with how we handle your information, you may also complain to the Nigeria Data Protection Commission.'] },
-  { id: 'children', title: 'Children', p: [
-    'The platform is for adults. If you believe a child has created an account, tell us and we will deal with it.'] },
+  { id: 'children', title: 'Young people', p: [
+    'Anyone with a bank account in their own name can use the platform. If a parent or guardian has a concern about information we hold about a young person, tell us and we will look into it.'] },
   { id: 'changes', title: 'Changes to this policy', p: [
     'When we change this policy we will update the date above. For significant changes we will tell members in the app before they take effect.'] },
 ];

@@ -5,7 +5,7 @@ Project status: Iteration 1 starter scaffold; UI prototype and initial database 
 
 ## 1. Product scope
 
-Build a website for **Hifreety's savings business only**. This is not the general Hifreety Resources corporate website. Do not add Health, Tourism, Food & Hospitality, general resources, or unrelated corporate marketing sections unless the client later asks for them.
+Build a website for **Hifreety's savings business only**. This is not the general Hifreety Empowerment Foundation corporate website. Do not add Health, Tourism, Food & Hospitality, general resources, or unrelated corporate marketing sections unless the client later asks for them.
 
 The product is a member savings platform. Members register, fund an internal wallet, create one or more savings slots, make scheduled weekly contributions from their wallet, resolve defaults, reach maturity, pay a maturity-clearance fee, and request withdrawal of the matured savings amount.
 

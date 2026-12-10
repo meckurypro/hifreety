@@ -11,7 +11,7 @@ export default function ShortfallBanner({ f, balance, naira, weekday, onFund }: 
   return <div className="shortfall" role="alert">
     <AlertCircle size={26} aria-hidden="true" />
     <div className="grow"><b>You’re {naira(f.shortfall)} short for {day}</b>
-      <p>On {day} we take {naira(f.total)} ({TERMS.thrift}, {f.count === 1 ? '1 investment' : `${f.count} investments`}). Your wallet has {naira(balance)}.
+      <p>On {day} we take {naira(f.total)} ({TERMS.thrift}, {f.count === 1 ? '1 contribution' : `${f.count} contributions`}). Your wallet has {naira(balance)}.
         {f.willDefault.length > 0 && <> Without funding, {f.willDefault.join(', ')} would go into default.</>}</p></div>
     <button className="btn ok" onClick={onFund}>Fund now</button>
   </div>;

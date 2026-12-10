@@ -13,12 +13,12 @@ type Cfg = { configured: boolean; enabled: boolean; host: string; port: number; 
 type Sub = 'notify' | 'email' | 'history' | 'setup';
 
 const SEGMENTS: [string, string][] = [
-  ['active_investment', 'Has an active investment'], ['no_investment', 'No investment yet'], ['in_default', 'In default'],
-  ['due', 'Investment due (to clear)'], ['cleared', 'Cleared, ready to withdraw'], ['wallet_funded', 'Wallet has money'],
+  ['active_investment', 'Has an active contribution'], ['no_investment', 'No contribution yet'], ['in_default', 'In default'],
+  ['due', 'Contribution at maturity (to clear)'], ['cleared', 'Cleared, ready to withdraw'], ['wallet_funded', 'Wallet has money'],
   ['wallet_empty', 'Wallet is empty'], ['profile_incomplete', 'Profile incomplete'], ['bvn_pending', 'BVN awaiting review'],
   ['new_7d', 'Joined in the last 7 days'], ['wallet_inactive_60d', 'Wallet inactive 60+ days'],
 ];
-const SCREENS: [string, string][] = [['', 'Just show the message'], ['home', 'Open Home'], ['savings', 'Open My investments'], ['wallet', 'Open Wallet'], ['activity', 'Open Activity'], ['packages', 'Open Plans & rules'], ['chain', 'Open Chain & referrals'], ['terms', 'Open Terms & conditions']];
+const SCREENS: [string, string][] = [['', 'Just show the message'], ['home', 'Open Home'], ['savings', 'Open My contributions'], ['wallet', 'Open Wallet'], ['activity', 'Open Activity'], ['packages', 'Open Plans & rules'], ['chain', 'Open Chain & referrals'], ['terms', 'Open Terms & conditions']];
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const EMPTY_CFG: Cfg = { configured: false, enabled: false, host: '', port: 587, secure: false, username: '', has_password: false, from_name: 'Hifreety', from_email: '', reply_to: '' };
 
