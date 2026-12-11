@@ -44,7 +44,7 @@ export default function TermsDocument({ plans, naira, info = EMPTY_LEGAL, rules 
       {info.entity && <p className="legal-clause"><span>{info.entity}{info.rcNumber ? ` · RC ${info.rcNumber}` : ''}</span></p>}
       {info.address && <p className="legal-clause"><span>{info.address}</span></p>}
       {info.supportEmail && <p className="legal-clause"><span>{info.supportEmail}</span></p>}
-      {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}</span></p>}
+      {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}{info.supportHours ? ` · ${info.supportHours}` : ''}</span></p>}
     </section>}
 
     <p className="fine legal-end">By creating an account or starting a contribution, you confirm that you have read, understood and accepted these Terms.</p>

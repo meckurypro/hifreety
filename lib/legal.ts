@@ -14,8 +14,8 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-10-1';
-export const TERMS_EFFECTIVE = '10 December 2026';
+export const TERMS_VERSION = '2026-12-12-1';
+export const TERMS_EFFECTIVE = '12 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
 // (stored by SQL 20, read through get_legal_info()). Empty values are simply left out of the page.
@@ -25,9 +25,10 @@ export type LegalInfo = {
   address: string;
   supportEmail: string;
   supportPhone: string;      // phone / WhatsApp
+  supportHours: string;      // for example: Monday to Sunday, 9am to 6pm
   regulatoryStatus: string;  // one plain sentence on registration/licence, added to the Risks section
 };
-export const EMPTY_LEGAL: LegalInfo = { entity: '', rcNumber: '', address: '', supportEmail: '', supportPhone: '', regulatoryStatus: '' };
+export const EMPTY_LEGAL: LegalInfo = { entity: '', rcNumber: '', address: '', supportEmail: '', supportPhone: '', supportHours: '', regulatoryStatus: '' };
 export const BRAND = 'Hifreety';
 export function normalizeLegal(raw: unknown): LegalInfo {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -220,7 +221,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     id: 'data',
     title: 'Your information',
     clauses: [
-      { h: 'What we collect.', t: `Your name, phone number, email, BVN, next of kin details, bank account details for payouts, an optional profile photo, and records of your payments and use of the Service.` },
+      { h: 'What we collect.', t: `Your name, phone number, email, BVN, optional gender and date of birth, next of kin details, bank account details for payouts, an optional profile photo, and records of your payments and use of the Service.` },
       { h: 'Why.', t: `To run your account and payments, to confirm who you are, to prevent fraud, to pay your next of kin if you die, to keep records the law requires, and to contact you about your account.` },
       { h: 'Who sees it.', t: `Our team sees what is needed to run the Service. We share information with Paystack and other service providers who help us run it, and with authorities where the law requires. We do not sell your personal information.` },
       { h: 'Your next of kin’s details.', t: `You must have your next of kin’s agreement to give us their details. We use them only for the purposes in these Terms.` },

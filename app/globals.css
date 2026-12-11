@@ -507,3 +507,6 @@ button.pfp{cursor:zoom-in}
 .shop-sizes{display:flex;flex-wrap:wrap;gap:8px}
 .shop-sizes .chip{min-width:44px;min-height:40px;padding:0 12px;border:1px solid var(--hair);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
 .shop-sizes .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Date of birth: three selects side by side */
+.dob{display:grid;grid-template-columns:1fr 1.5fr 1.1fr;gap:8px}

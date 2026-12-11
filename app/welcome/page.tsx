@@ -116,7 +116,7 @@ export default async function Welcome() {
           <div className="lp-foot-m">
             <span>© {year} {info.entity || 'Hifreety'}{info.rcNumber ? ` · RC ${info.rcNumber}` : ''}</span>
             {info.address && <span>{info.address}</span>}
-            {(info.supportEmail || info.supportPhone) && <span>{[info.supportEmail, info.supportPhone].filter(Boolean).join(' · ')}</span>}
+            {(info.supportEmail || info.supportPhone) && <span>{[info.supportEmail, info.supportPhone, info.supportHours].filter(Boolean).join(' · ')}</span>}
           </div>
         </div>
         <nav className="lp-foot-l" aria-label="Legal">

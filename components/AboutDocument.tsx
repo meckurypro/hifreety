@@ -17,7 +17,7 @@ export default function AboutDocument({ info = EMPTY_LEGAL }: { info?: LegalInfo
       {info.entity && <p className="legal-clause"><span>{info.entity}{info.rcNumber ? ` · RC ${info.rcNumber}` : ''}</span></p>}
       {info.address && <p className="legal-clause"><span>{info.address}</span></p>}
       {info.supportEmail && <p className="legal-clause"><span>{info.supportEmail}</span></p>}
-      {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}</span></p>}
+      {info.supportPhone && <p className="legal-clause"><span>{info.supportPhone}{info.supportHours ? ` · ${info.supportHours}` : ''}</span></p>}
     </section>}
     <p className="fine legal-end"><a href="/terms">Terms &amp; Conditions</a> · <a href="/privacy">Privacy</a></p>
   </article>;

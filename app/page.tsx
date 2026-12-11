@@ -27,7 +27,8 @@ import FoodiePage from '@/components/foodie/FoodiePage';
 import { ALL_ON, PAUSED_MESSAGE, normalizeFlags, type FeatureFlags } from '@/lib/features';
 import { normalizeLegal, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 
-type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin' };
+type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin'; created_at?: string; referral_code?: string | null };
+type Details = { gender: string | null; date_of_birth: string | null };
 type Kyc = { bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
 type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; registration_fee_kobo: number; bonus_kobo: number; incentive_title: string | null; incentive_details: string | null };
 type SlotRow = { id: string; package_id: string; name: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; default_clearance_multiplier: number; maturity_fee_kobo: number; incentive_title: string | null; payout_kobo: number | null; bonus_awarded: boolean | null; chain_index: number; weeks_paid: number; status: 'active' | 'defaulted' | 'matured' | 'cleared' | 'cancelled'; next_due_at: string | null; created_at: string };
@@ -70,6 +71,7 @@ export default function App() {
   const [kin, setKin] = useState<Kin | null>(null);
   const [acct, setAcct] = useState<AcctState | null>(null);
   const [merchItems, setMerchItems] = useState<ShopItem[]>([]); const [merchBought, setMerchBought] = useState<MerchBought | null>(null);
+  const [details, setDetails] = useState<Details | null>(null); const [dGender, setDGender] = useState(''); const [dDay, setDDay] = useState(''); const [dMonth, setDMonth] = useState(''); const [dYear, setDYear] = useState('');
   const [kName, setKName] = useState(''); const [kRel, setKRel] = useState(''); const [kPhone, setKPhone] = useState(''); const [kAddr, setKAddr] = useState('');
   const [flags, setFlags] = useState<FeatureFlags>(ALL_ON); // admin feature switches; the database enforces them, this only explains them
   const [bvn, setBvn] = useState('');
@@ -105,8 +107,8 @@ export default function App() {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
     if (!user) { window.location.assign('/login'); return; }
-    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, rl, fd, ff, nk, st, mi, mp] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
+    const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, rl, fd, ff, nk, st, mi, mp, md] = await Promise.all([
+      supabase.from('profiles').select('id,full_name,phone,avatar_path,role,created_at,referral_code').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
       supabase.from('savings_slots').select('id,package_id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,default_clearance_multiplier,maturity_fee_kobo,incentive_title,payout_kobo,bonus_awarded,chain_index,weeks_paid,status,next_due_at,created_at').eq('member_id', user.id).order('created_at'),
       supabase.from('savings_packages').select('id,name,description,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,maturity_terms,default_clearance_multiplier,maturity_fee_kobo,registration_fee_kobo,bonus_kobo,incentive_title,incentive_details').eq('is_published', true).order('display_order').order('weekly_amount_kobo'),
@@ -125,6 +127,7 @@ export default function App() {
       supabase.from('member_account_state').select('activation_status,activation_deadline,suspended_at,suspension_note').eq('member_id', user.id).maybeSingle(),
       supabase.from('merch_items').select('id,name,kind,price_kobo,image_url,description').eq('is_published', true).order('display_order'),
       supabase.from('merch_purchases').select('item_name,created_at').eq('member_id', user.id).maybeSingle(),
+      supabase.from('member_details').select('gender,date_of_birth').eq('member_id', user.id).maybeSingle(),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { if (!loadedRef.current) setLoadErr(NET_MSG); return; }
@@ -135,7 +138,8 @@ export default function App() {
     setFoodieMine((fd.data ?? []) as FoodieMini[]); // not in the failure check above: a Foodie problem must never break the rest of the app
     setChain(ch.error ? null : (ch.data as Chain)); // the chain is extra information: if it fails, the rest of the app still loads
     if (!rl.error) setRules(normalizeRules(rl.data)); // extra information (needs SQL 29): if it is missing, defaults are shown and the database still decides
-    if (!nk.error) setKin((nk.data ?? null) as Kin | null);
+    if (!nk.error) { const v = (nk.data ?? null) as Kin | null; setKin(prev => JSON.stringify(prev) === JSON.stringify(v) ? prev : v); }
+    if (!md.error) { const v = (md.data ?? null) as Details | null; setDetails(prev => JSON.stringify(prev) === JSON.stringify(v) ? prev : v); }
     if (!st.error) setAcct((st.data ?? null) as AcctState | null);
     if (!mi.error) setMerchItems((mi.data ?? []) as ShopItem[]);
     if (!mp.error) setMerchBought((mp.data ?? null) as MerchBought | null);
@@ -346,6 +350,19 @@ export default function App() {
       await load();
     } catch { say('Network problem. Please try again.', true); } finally { setBusy(false); }
   }
+  // Fill the forms from what is saved. Only when the saved data itself changes, so typing is never overwritten by a refresh.
+  useEffect(() => { const [y, m, d] = (details?.date_of_birth ?? '').split('-'); setDGender(details?.gender ?? ''); setDYear(y ?? ''); setDMonth(m ? String(Number(m)) : ''); setDDay(d ? String(Number(d)) : ''); }, [details]);
+  useEffect(() => { setKName(kin?.full_name ?? ''); setKRel(kin?.relationship ?? ''); setKPhone(kin?.phone ?? ''); setKAddr(kin?.address ?? ''); }, [kin]);
+  async function saveDetails() {
+    if (!profile) return;
+    const any = dDay || dMonth || dYear; let dob: string | null = null;
+    if (any) {
+      const y = Number(dYear), m = Number(dMonth), d = Number(dDay); const t = new Date(Date.UTC(y, m - 1, d));
+      if (!y || !m || !d || t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d || t.getTime() > Date.now()) return say('Choose a valid date of birth, or clear all three boxes.', true);
+      dob = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+    await act(() => supabase.from('member_details').upsert({ member_id: profile.id, gender: dGender || null, date_of_birth: dob }, { onConflict: 'member_id' }), 'Details saved.');
+  }
   function openProfile() { setPName(profile?.full_name ?? ''); setPPhone(profile?.phone ?? ''); setKName(kin?.full_name ?? ''); setKRel(kin?.relationship ?? ''); setKPhone(kin?.phone ?? ''); setKAddr(kin?.address ?? ''); go('profile'); }
   async function doSaveProfile(phone: string | null) {
     if (!profile) return false;
@@ -528,6 +545,10 @@ export default function App() {
               <div className="photo-actions"><button className="link" disabled={busy} onClick={() => photoInput.current?.click()}><Camera size={16} aria-hidden="true" /> {profile?.avatar_path ? 'Change' : 'Add photo'}</button>{profile?.avatar_path && <button className="link neg" disabled={busy} onClick={askRemovePhoto}>Remove</button>}</div></div>
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onPhoto} /></div>
           <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone number</label><input id="pp" className="field" inputMode="tel" autoComplete="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><small className="fine">Each phone number can belong to one account. You can use it to sign in.</small><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button></div>
+          <div className="card"><div className="row"><div className="grow"><small>Account ID</small><b>{profile?.referral_code ?? '-'}</b></div></div>{profile?.created_at && <div className="row"><div className="grow"><small>Member since</small><b>{lagos(profile.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div></div>}</div>
+          <div className="card"><div className="info"><b>Personal details</b><p>Optional.</p></div><label htmlFor="dg">Gender</label><select id="dg" className="field" value={dGender} onChange={e => setDGender(e.target.value)}><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option><option value="other">Prefer not to say</option></select>
+            <label>Date of birth</label><div className="dob"><select aria-label="Day" className="field" value={dDay} onChange={e => setDDay(e.target.value)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}</select><select aria-label="Month" className="field" value={dMonth} onChange={e => setDMonth(e.target.value)}><option value="">Month</option>{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select><select aria-label="Year" className="field" value={dYear} onChange={e => setDYear(e.target.value)}><option value="">Year</option>{Array.from({ length: 101 }, (_, i) => new Date().getFullYear() - i).map(n => <option key={n} value={n}>{n}</option>)}</select></div>
+            <button className="btn ok wide" disabled={busy} onClick={saveDetails}>Save details</button></div>
           <div className="card"><div className="row"><div className="grow"><b>Bank Verification Number (BVN)</b>{kyc && <small>Ending {kyc.bvn_last4}</small>}</div>{kyc && <span className={`status ${kyc.status}`}>{kyc.status}</span>}</div>
             {kyc && kyc.status !== 'rejected' ? <p className="fine">{kyc.status === 'verified' ? 'Your BVN has been verified.' : 'Your BVN has been received and is awaiting review.'}</p> : <>
               {kyc?.status === 'rejected' && <p className="neg">{kyc.review_note || 'Your BVN could not be verified.'} Please enter it again.</p>}

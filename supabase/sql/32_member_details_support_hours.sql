@@ -1,0 +1,7 @@
+-- supabase/sql/32_member_details_support_hours.sql
+-- Optional gender and date of birth per member (own rows only), gender copied from the sign-up form, and
+-- "support hours" as an editable business detail (admin_set_legal_info now accepts 'supportHours').
+-- Applied to the live project as migration 32_member_details_support_hours. The three changes are:
+--   1. table public.member_details(member_id pk, gender in male/female/other, date_of_birth) with RLS: own select/insert/update, admin select
+--   2. trigger profiles_member_details_from_signup -> trg_member_details_from_signup(): copies raw_user_meta_data.gender
+--   3. admin_set_legal_info: key list becomes entity, rcNumber, address, supportEmail, supportPhone, supportHours, regulatoryStatus
