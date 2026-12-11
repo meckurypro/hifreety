@@ -93,7 +93,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: 'Who can join.', t: `Anyone with a bank account in their own name can join, and you need the Bank Verification Number (BVN) linked to it.` },
       { h: 'True details.', t: `Your full name, phone number, email address and BVN must be your own and must be correct. You are responsible for any problem caused by wrong details you give us.` },
       { h: 'Complete your profile first.', t: `You can fund your wallet at any time. You cannot open a contribution or request a withdrawal until your full name, phone number, address and BVN have been provided and your BVN has not been rejected.` },
-      { h: 'BVN.', t: `We use your BVN to confirm who you are and to prevent misuse and fraud. It is stored in encrypted form. We may reject a BVN we cannot confirm.` },
+      { h: 'BVN.', t: `We use your BVN to confirm who you are and to prevent misuse and fraud. For security, your BVN will never be exposed. We may reject a BVN we cannot confirm.` },
       { h: 'One person, one account holder.', t: `Your account is personal. You must not sell, rent, transfer or share it, or use another person’s details. The phone number on your account must be yours.` },
       { h: 'Keep your login safe.', t: `Keep your password private. Anything done through your account is treated as done by you, unless you told us promptly that your login was stolen or lost. Tell us as soon as you suspect a problem.` },
     ],
