@@ -11,7 +11,7 @@ export default function Login() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [ref, setRef] = useState('');
   const [gender, setGender] = useState(''); const [confirm, setConfirm] = useState('');
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(false); const [show2, setShow2] = useState(false);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [sentTo, setSentTo] = useState('');      // when set, show the "check your email" page
@@ -54,7 +54,7 @@ export default function Login() {
       if (!normalizePhone(phone)) return setErr('Please enter a valid phone number, for example 08012345678.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
       if (confirm !== password) return setErr('The two passwords do not match. Please type them again.');
-      if (!agree) return setErr('Please tick the box to accept the Terms and Conditions.');
+      if (!agree) return setErr('Please tick the box to agree to the Terms and Conditions and the Privacy Policy.');
     }
     setBusy(true);
     const supabase = createClient();
@@ -153,13 +153,13 @@ export default function Login() {
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
         <label htmlFor="gd">Gender (optional)</label><select id="gd" className="field" value={gender} onChange={e => setGender(e.target.value)}><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Prefer not to say</option></select>
         <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} />
-        <label htmlFor="rc">Referral code (optional)</label><input id="rc" className="field" autoComplete="off" autoCapitalize="characters" maxLength={12} value={ref} onChange={e => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} /></>}
+        <label htmlFor="rc">Referral code (optional)</label><input id="rc" className="field" placeholder="If someone invited you" autoComplete="off" autoCapitalize="characters" maxLength={12} value={ref} onChange={e => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} /></>}
       <label htmlFor="e">{mode === 'in' ? 'Email or phone number' : 'Email'}</label><input id="e" className="field" type={mode === 'in' ? 'text' : 'email'} autoComplete={mode === 'in' ? 'username' : 'email'} value={email} onChange={e => setEmail(e.target.value)} />
       {mode !== 'reset' && <>      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'in' && <button type="button" className="link forgot" onClick={() => { setMode('reset'); setErr(''); }}>Forgot your password?</button>}
-      {mode === 'up' && <><label htmlFor="w2">Confirm password</label><div className="pw"><input id="w2" className="field" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></div></>}
+      {mode === 'up' && <><label htmlFor="w2">Confirm password</label><div className="pw"><input id="w2" className="field" type={show2 ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /><button type="button" className="pw-eye" aria-label={show2 ? 'Hide password' : 'Show password'} aria-pressed={show2} onClick={() => setShow2(v => !v)}>{show2 ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'up' && <small className="fine">At least 8 characters. We will email you a link to confirm your account.</small>}
-      {mode === 'up' && <label className="agree" htmlFor="ag"><input id="ag" type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I have read and accept the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label>}
+      {mode === 'up' && <label className="agree" htmlFor="ag"><input id="ag" type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>}
       {err && <p className="auth-err" role="alert"><AlertCircle size={20} /> {err}</p>}
       <button className="btn ok wide" disabled={busy || !email || (mode !== 'reset' && !password)}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'} <ArrowRight size={18} /></button>
       {(mode !== 'in' || signupsOpen) && <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'up' ? 'in' : mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'New here? Create an account' : mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}</button>}

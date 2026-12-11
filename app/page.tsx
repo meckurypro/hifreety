@@ -28,7 +28,7 @@ import { ALL_ON, PAUSED_MESSAGE, normalizeFlags, type FeatureFlags } from '@/lib
 import { normalizeLegal, EMPTY_LEGAL, type LegalInfo } from '@/lib/legal';
 
 type Profile = { id: string; full_name: string; phone: string | null; avatar_path: string | null; role: 'member' | 'admin' | 'super_admin'; created_at?: string; referral_code?: string | null };
-type Details = { gender: string | null; date_of_birth: string | null };
+type Details = { gender: string | null; date_of_birth: string | null; address: string | null };
 type Kyc = { bvn_last4: string; status: 'submitted' | 'verified' | 'rejected'; review_note: string | null };
 type Pkg = { id: string; name: string; description: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; maturity_terms: string; default_clearance_multiplier: number; maturity_fee_kobo: number; registration_fee_kobo: number; bonus_kobo: number; incentive_title: string | null; incentive_details: string | null };
 type SlotRow = { id: string; package_id: string; name: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number; default_clearance_multiplier: number; maturity_fee_kobo: number; incentive_title: string | null; payout_kobo: number | null; bonus_awarded: boolean | null; chain_index: number; weeks_paid: number; status: 'active' | 'defaulted' | 'matured' | 'cleared' | 'cancelled'; next_due_at: string | null; created_at: string };
@@ -71,7 +71,7 @@ export default function App() {
   const [kin, setKin] = useState<Kin | null>(null);
   const [acct, setAcct] = useState<AcctState | null>(null);
   const [merchItems, setMerchItems] = useState<ShopItem[]>([]); const [merchBought, setMerchBought] = useState<MerchBought | null>(null);
-  const [details, setDetails] = useState<Details | null>(null); const [dGender, setDGender] = useState(''); const [dDay, setDDay] = useState(''); const [dMonth, setDMonth] = useState(''); const [dYear, setDYear] = useState('');
+  const [details, setDetails] = useState<Details | null>(null); const [dGender, setDGender] = useState(''); const [dAddress, setDAddress] = useState(''); const [dDay, setDDay] = useState(''); const [dMonth, setDMonth] = useState(''); const [dYear, setDYear] = useState('');
   const [kName, setKName] = useState(''); const [kRel, setKRel] = useState(''); const [kPhone, setKPhone] = useState(''); const [kAddr, setKAddr] = useState('');
   const [flags, setFlags] = useState<FeatureFlags>(ALL_ON); // admin feature switches; the database enforces them, this only explains them
   const [bvn, setBvn] = useState('');
@@ -127,7 +127,7 @@ export default function App() {
       supabase.from('member_account_state').select('activation_status,activation_deadline,suspended_at,suspension_note').eq('member_id', user.id).maybeSingle(),
       supabase.from('merch_items').select('id,name,kind,price_kobo,image_url,description').eq('is_published', true).order('display_order'),
       supabase.from('merch_purchases').select('item_name,created_at').eq('member_id', user.id).maybeSingle(),
-      supabase.from('member_details').select('gender,date_of_birth').eq('member_id', user.id).maybeSingle(),
+      supabase.from('member_details').select('gender,date_of_birth,address').eq('member_id', user.id).maybeSingle(),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
     if (failed) { if (!loadedRef.current) setLoadErr(NET_MSG); return; }
@@ -243,7 +243,7 @@ export default function App() {
   const tabOn = (k: View) => view === k || (view === 'slot' && k === 'savings');
   const fundNow = () => { go('wallet'); };
 
-  const profileComplete = !!profile?.full_name?.trim() && !!profile?.phone && !!kyc && kyc.status !== 'rejected';
+  const profileComplete = !!profile?.full_name?.trim() && !!profile?.phone && (details?.address?.trim().length ?? 0) >= 5 && !!kyc && kyc.status !== 'rejected';
   const isSuspended = !!acct?.suspended_at;
   const activation = acct?.activation_status ?? 'inactive';
   const hasBank = payouts.length > 0;
@@ -252,7 +252,7 @@ export default function App() {
   const advanceWeeks = firstSlot ? Math.max(0, Math.min(rules.activation_advance_weeks, firstSlot.duration_weeks - firstSlot.weeks_paid)) : 0;
   const advanceAmt = firstSlot ? advanceWeeks * firstSlot.weekly_amount_kobo : 0;
   const deadlineText = acct?.activation_deadline ? lagos(acct.activation_deadline, { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-  const missingForActivation = [!profile?.full_name?.trim() && 'your full name', !profile?.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN', !hasBank && 'a payout bank account', !kin && 'your next of kin'].filter(Boolean) as string[];
+  const missingForActivation = [!profile?.full_name?.trim() && 'your full name', !profile?.phone && 'your phone number', (details?.address?.trim().length ?? 0) < 5 && 'your address', (!kyc || kyc.status === 'rejected') && 'your BVN', !hasBank && 'a payout bank account', !kin && 'your next of kin'].filter(Boolean) as string[];
   function openCreate() {
     if (isSuspended) { say('Your account is suspended. Please contact support.', true); return; }
     if (activation === 'awaiting_advance') { askAdvance(); return; }
@@ -351,17 +351,18 @@ export default function App() {
     } catch { say('Network problem. Please try again.', true); } finally { setBusy(false); }
   }
   // Fill the forms from what is saved. Only when the saved data itself changes, so typing is never overwritten by a refresh.
-  useEffect(() => { const [y, m, d] = (details?.date_of_birth ?? '').split('-'); setDGender(details?.gender ?? ''); setDYear(y ?? ''); setDMonth(m ? String(Number(m)) : ''); setDDay(d ? String(Number(d)) : ''); }, [details]);
+  useEffect(() => { const [y, m, d] = (details?.date_of_birth ?? '').split('-'); setDGender(details?.gender ?? ''); setDAddress(details?.address ?? ''); setDYear(y ?? ''); setDMonth(m ? String(Number(m)) : ''); setDDay(d ? String(Number(d)) : ''); }, [details]);
   useEffect(() => { setKName(kin?.full_name ?? ''); setKRel(kin?.relationship ?? ''); setKPhone(kin?.phone ?? ''); setKAddr(kin?.address ?? ''); }, [kin]);
   async function saveDetails() {
     if (!profile) return;
+    const addr = dAddress.trim(); if (addr.length < 5) return say('Enter your address (house number, street, area and city).', true);
     const any = dDay || dMonth || dYear; let dob: string | null = null;
     if (any) {
       const y = Number(dYear), m = Number(dMonth), d = Number(dDay); const t = new Date(Date.UTC(y, m - 1, d));
       if (!y || !m || !d || t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d || t.getTime() > Date.now()) return say('Choose a valid date of birth, or clear all three boxes.', true);
       dob = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     }
-    await act(() => supabase.from('member_details').upsert({ member_id: profile.id, gender: dGender || null, date_of_birth: dob }, { onConflict: 'member_id' }), 'Details saved.');
+    await act(() => supabase.from('member_details').upsert({ member_id: profile.id, address: addr, gender: dGender || null, date_of_birth: dob }, { onConflict: 'member_id' }), 'Details saved.');
   }
   function openProfile() { setPName(profile?.full_name ?? ''); setPPhone(profile?.phone ?? ''); setKName(kin?.full_name ?? ''); setKRel(kin?.relationship ?? ''); setKPhone(kin?.phone ?? ''); setKAddr(kin?.address ?? ''); go('profile'); }
   async function doSaveProfile(phone: string | null) {
@@ -546,9 +547,9 @@ export default function App() {
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onPhoto} /></div>
           <div className="card"><div className="info"><b>Email</b><p>{email}</p></div><label htmlFor="pn">Full name</label><input id="pn" className="field" value={pName} maxLength={120} onChange={e => setPName(e.target.value)} /><label htmlFor="pp">Phone number</label><input id="pp" className="field" inputMode="tel" autoComplete="tel" value={pPhone} onChange={e => setPPhone(e.target.value)} /><small className="fine">Each phone number can belong to one account. You can use it to sign in.</small><button className="btn ok wide" disabled={busy} onClick={saveProfile}>Save profile</button></div>
           <div className="card"><div className="row"><div className="grow"><small>Account ID</small><b>{profile?.referral_code ?? '-'}</b></div></div>{profile?.created_at && <div className="row"><div className="grow"><small>Member since</small><b>{lagos(profile.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div></div>}</div>
-          <div className="card"><div className="info"><b>Personal details</b><p>Optional.</p></div><label htmlFor="dg">Gender</label><select id="dg" className="field" value={dGender} onChange={e => setDGender(e.target.value)}><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option><option value="other">Prefer not to say</option></select>
-            <label>Date of birth</label><div className="dob"><select aria-label="Day" className="field" value={dDay} onChange={e => setDDay(e.target.value)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}</select><select aria-label="Month" className="field" value={dMonth} onChange={e => setDMonth(e.target.value)}><option value="">Month</option>{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select><select aria-label="Year" className="field" value={dYear} onChange={e => setDYear(e.target.value)}><option value="">Year</option>{Array.from({ length: 101 }, (_, i) => new Date().getFullYear() - i).map(n => <option key={n} value={n}>{n}</option>)}</select></div>
-            <button className="btn ok wide" disabled={busy} onClick={saveDetails}>Save details</button></div>
+          <div className="card"><div className="info"><b>Address and personal details</b><p>Your address is needed to complete your profile. Gender and date of birth are optional.</p></div><label htmlFor="da">Address</label><input id="da" className="field" autoComplete="street-address" maxLength={300} placeholder="House number, street, area and city" value={dAddress} onChange={e => setDAddress(e.target.value)} /><label htmlFor="dg">Gender (optional)</label><select id="dg" className="field" value={dGender} onChange={e => setDGender(e.target.value)}><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option><option value="other">Prefer not to say</option></select>
+            <label>Date of birth (optional)</label><div className="dob"><select aria-label="Day" className="field" value={dDay} onChange={e => setDDay(e.target.value)}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}</select><select aria-label="Month" className="field" value={dMonth} onChange={e => setDMonth(e.target.value)}><option value="">Month</option>{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select><select aria-label="Year" className="field" value={dYear} onChange={e => setDYear(e.target.value)}><option value="">Year</option>{Array.from({ length: 101 }, (_, i) => new Date().getFullYear() - i).map(n => <option key={n} value={n}>{n}</option>)}</select></div>
+            <button className="btn ok wide" disabled={busy} onClick={saveDetails}>Save address and details</button></div>
           <div className="card"><div className="row"><div className="grow"><b>Bank Verification Number (BVN)</b>{kyc && <small>Ending {kyc.bvn_last4}</small>}</div>{kyc && <span className={`status ${kyc.status}`}>{kyc.status}</span>}</div>
             {kyc && kyc.status !== 'rejected' ? <p className="fine">{kyc.status === 'verified' ? 'Your BVN has been verified.' : 'Your BVN has been received and is awaiting review.'}</p> : <>
               {kyc?.status === 'rejected' && <p className="neg">{kyc.review_note || 'Your BVN could not be verified.'} Please enter it again.</p>}
@@ -585,7 +586,7 @@ export default function App() {
         <button className="btn ok wide" disabled={busy || !wdAcct} onClick={submitWithdraw}>Submit request <ArrowRight size={18} /></button></>}
       {modal === 'photo' && photo && <><h2>{photo.name}</h2><img className="photo-full" src={photo.url} alt={`Profile photo of ${photo.name}`} /></>}
       {modal === 'gate' && <><h2>Activate your account</h2><p>You can fund your wallet any time. Before your first contribution, finish these. Then you open your first contribution and pay your next {rules.activation_advance_weeks} weeks of {TERMS.thrift} together within {rules.activation_window_hours} hours.</p>
-        <div className="gate-list">{([['Full name', !!profile?.full_name?.trim()], ['Phone number', !!profile?.phone], ['BVN', !!kyc && kyc.status !== 'rejected'], ['Payout bank account', hasBank], ['Next of kin', !!kin]] as [string, boolean][]).map(([l, ok]) => <div className="gate-row" key={l}>{ok ? <CheckCircle2 size={20} className="pos" /> : <AlertCircle size={20} className="neg" />}<span>{l}</span></div>)}</div>
+        <div className="gate-list">{([['Full name', !!profile?.full_name?.trim()], ['Phone number', !!profile?.phone], ['Address', (details?.address?.trim().length ?? 0) >= 5], ['BVN', !!kyc && kyc.status !== 'rejected'], ['Payout bank account', hasBank], ['Next of kin', !!kin]] as [string, boolean][]).map(([l, ok]) => <div className="gate-row" key={l}>{ok ? <CheckCircle2 size={20} className="pos" /> : <AlertCircle size={20} className="neg" />}<span>{l}</span></div>)}</div>
         <button className="btn ok wide" onClick={() => { setModal(''); if (profileComplete && !hasBank && !!kin) go('payouts'); else openProfile(); }}>{profileComplete && !hasBank && !!kin ? 'Add payout bank account' : 'Continue'} <ArrowRight size={18} /></button></>}
     </div></div>}
   </div>;

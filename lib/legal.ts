@@ -92,7 +92,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     clauses: [
       { h: 'Who can join.', t: `Anyone with a bank account in their own name can join, and you need the Bank Verification Number (BVN) linked to it.` },
       { h: 'True details.', t: `Your full name, phone number, email address and BVN must be your own and must be correct. You are responsible for any problem caused by wrong details you give us.` },
-      { h: 'Complete your profile first.', t: `You can fund your wallet at any time. You cannot open a contribution or request a withdrawal until your full name, phone number and BVN have been provided and your BVN has not been rejected.` },
+      { h: 'Complete your profile first.', t: `You can fund your wallet at any time. You cannot open a contribution or request a withdrawal until your full name, phone number, address and BVN have been provided and your BVN has not been rejected.` },
       { h: 'BVN.', t: `We use your BVN to confirm who you are and to prevent misuse and fraud. It is stored in encrypted form. One BVN may be used on a limited number of accounts. We set that limit and may change it. A change does not affect accounts that already exist. We may reject a BVN we cannot confirm, or that has been used beyond the limit.` },
       { h: 'One person, one account holder.', t: `Your account is personal. You must not sell, rent, transfer or share it, or use another person’s details. The phone number on your account must be yours and can only be on one account.` },
       { h: 'Keep your login safe.', t: `Keep your password private. Anything done through your account is treated as done by you, unless you told us promptly that your login was stolen or lost. Tell us as soon as you suspect a problem.` },
@@ -221,7 +221,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     id: 'data',
     title: 'Your information',
     clauses: [
-      { h: 'What we collect.', t: `Your name, phone number, email, BVN, optional gender and date of birth, next of kin details, bank account details for payouts, an optional profile photo, and records of your payments and use of the Service.` },
+      { h: 'What we collect.', t: `Your name, phone number, email, BVN, your address, optional gender and date of birth, next of kin details, bank account details for payouts, an optional profile photo, and records of your payments and use of the Service.` },
       { h: 'Why.', t: `To run your account and payments, to confirm who you are, to prevent fraud, to pay your next of kin if you die, to keep records the law requires, and to contact you about your account.` },
       { h: 'Who sees it.', t: `Our team sees what is needed to run the Service. We share information with Paystack and other service providers who help us run it, and with authorities where the law requires. We do not sell your personal information.` },
       { h: 'Your next of kin’s details.', t: `You must have your next of kin’s agreement to give us their details. We use them only for the purposes in these Terms.` },

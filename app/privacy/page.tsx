@@ -15,7 +15,7 @@ const SECTIONS: Sec[] = [
     'Hifreety Empowerment Foundation (“Hifreety”, “we”) runs this platform. We decide why and how your personal information is used, which makes us the data controller under the Nigeria Data Protection Act 2023.',
     'The contact details at the end of this page are how to reach us about your information.'] },
   { id: 'collect', title: 'What we collect', p: [
-    'Details you give us: your full name, phone number, email address and password when you sign up; your profile photo if you add one; your gender and date of birth if you choose to add them; your Bank Verification Number (BVN); the bank accounts you save for payouts; and your next of kin’s name, relationship, phone number and address. Please make sure your next of kin agrees to you giving us their details.',
+    'Details you give us: your full name, phone number, email address and password when you sign up; your profile photo if you add one; your home address; your gender and date of birth if you choose to add them; your Bank Verification Number (BVN); the bank accounts you save for payouts; and your next of kin’s name, relationship, phone number and address. Please make sure your next of kin agrees to you giving us their details.',
     'Details created by using the platform: your wallet records, contributions, Foodie enrolments, payments, withdrawals, notifications, referral code and who referred you, and the version of the Terms you accepted and when.',
     'Technical details: basic information your browser sends when you use the platform, such as your IP address, kept in security and payment logs.',
     'We do not collect your card details. Payments and transfers are handled by Paystack.'] },
