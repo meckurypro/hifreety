@@ -76,7 +76,7 @@ export default function Login() {
         window.location.assign('/');
       } else {
         const taken = await supabase.rpc('phone_in_use', { p_phone: phone });
-        if (taken.data === true) return setErr('That phone number is already registered. Sign in instead, or use a different number.');
+        if (taken.data === true) return setErr('We could not use that phone number. If you already have an account, please sign in.');
         const code = ref.trim().toUpperCase();
         if (code) {
           const v = await supabase.rpc('referral_code_valid', { p_code: code });
@@ -91,7 +91,7 @@ export default function Login() {
             // The database refuses sign-ups while an admin has them closed; tell that apart from a phone number already in use.
             const fl = await supabase.rpc('get_feature_flags');
             if (!fl.error && !normalizeFlags(fl.data).new_signups) { setSignupsOpen(false); return; }
-            return setErr('That phone number is already registered. Sign in instead, or use a different number.');
+            return setErr('We could not use that phone number. If you already have an account, please sign in.');
           }
           return setErr('We could not create your account. Please check your details and try again.');
         }

@@ -108,8 +108,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
         <li>If your wallet is short, that month is not lost and there is no penalty. It shows as unpaid, and you pay it from this page, oldest month first. Foodstuff is only released once every month is paid.</li>
         <li>Everyone in a package saves in the same months and receives foodstuff in the same month.</li>
         <li>Enrolment closes on the first debit date of the package.</li>
-        {rules && <li>You can have {rules.max_per_phone} ongoing Foodie package{rules.max_per_phone === 1 ? '' : 's'} per phone number, and {rules.max_per_bvn} per BVN.</li>}
-        <li>Foodie does not need a chain or referrals.</li>
+                <li>Foodie does not need a chain or referrals.</li>
       </ul>
     </section>
 

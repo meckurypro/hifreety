@@ -25,8 +25,7 @@ const SECTIONS: Sec[] = [
     'To keep the platform safe and to investigate payment problems. Every payment signal is logged so a glitch can be traced and verified.',
     'To send you notices about your account, and announcements from Hifreety. You will see them in the app and, where we choose, by email.'] },
   { id: 'bvn', title: 'Your BVN', p: [
-    'Your BVN is stored encrypted. It is only read by our server to run the identity check, and it is never shown in full again, including to you. Our administrators see only the last four digits, and only when a check could not be completed automatically.',
-    'One BVN can be used on a limited number of accounts. This limit is set by us and is there to prevent abuse.'] },
+    'Your BVN is stored encrypted. It is only read by our server to run the identity check, and it is never shown in full again, including to you. Our administrators see only the last four digits, and only when a check could not be completed automatically.'] },
   { id: 'share', title: 'Who we share it with', p: [
     'Paystack: to give you a funding account number, verify your BVN and bank accounts, process payments and send payouts.',
     'Supabase: our database and sign-in provider, where your information is stored.',
