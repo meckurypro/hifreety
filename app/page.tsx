@@ -45,6 +45,7 @@ type Confirm = { title: string; body: string; label: string; tone?: 'ok' | 'dang
 const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const lagos = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
 const shortDate = (iso: string) => lagos(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+const NET_MSG = 'Your connection is unstable. Your money and savings are safe. Reconnecting…';
 const KIND: Record<string, string> = { top_up: 'Wallet funding', foodie_registration_fee: 'Foodie registration fee', foodie_contribution: 'Foodie monthly contribution', slot_registration_fee: TERMS.activation, slot_opening_contribution: `First ${TERMS.thrift}`, weekly_contribution: TERMS.thrift, default_clearance: 'Default cleared (double paid)', maturity_fee: TERMS.clearance, withdrawal_reservation: 'Withdrawal reserved', withdrawal_reversal: 'Withdrawal reversed', admin_adjustment: 'Adjustment', reversal: 'Reversal', inactivity_expiry: 'Balance cleared (inactive wallet)', merch_purchase: 'Hifreety T-shirt or cap' };
 
 const TABS = [['home', 'Home', House], ['savings', 'Contribute', TrendingUp], ['wallet', 'Wallet', Wallet], ['activity', 'Activity', History]] as const;
@@ -95,8 +96,14 @@ export default function App() {
   const say = (m: string, err = false) => { setToast(m); setToastErr(err); if (toastTimer.current) clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4500); };
   const go = (v: View) => { setView(v); setDrawer(false); window.scrollTo(0, 0); };
 
+  // A weak or dropped connection must never log anyone out or leave them stuck. We read the saved session from the
+  // device (no network needed), only go to sign-in when there truly is no session, keep whatever is already on screen
+  // when a refresh fails, and retry by ourselves until the connection is back.
+  const loadedRef = useRef(false);
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
     if (!user) { window.location.assign('/login'); return; }
     const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, rl, fd, ff, nk, st, mi, mp] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role').eq('id', user.id).single(),
@@ -120,7 +127,7 @@ export default function App() {
       supabase.from('merch_purchases').select('item_name,created_at').eq('member_id', user.id).maybeSingle(),
     ]);
     const failed = [p, w, s, k, l, wd, d, kc, po, nt].find(r => r.error);
-    if (failed) { setLoadErr('We could not load your account. Check your connection and try again.'); return; }
+    if (failed) { if (!loadedRef.current) setLoadErr(NET_MSG); return; }
     setLoadErr(''); setEmail(user.email ?? '');
     setProfile(p.data as Profile); setBalance(w.data!.balance_kobo); setSlots((s.data ?? []) as SlotRow[]);
     setPkgs((k.data ?? []) as Pkg[]); setLedger((l.data ?? []) as LedgerRow[]); setWds((wd.data ?? []) as WdRow[]); setDva((d.data ?? null) as Dva | null); setKyc((kc.data ?? null) as Kyc | null);
@@ -134,8 +141,19 @@ export default function App() {
     if (!mp.error) setMerchBought((mp.data ?? null) as MerchBought | null);
     if (!ff.error) setFlags(normalizeFlags(ff.data)); // extra information: if it fails, everything is treated as on and the database still decides
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
-    setLoaded(true);
+    loadedRef.current = true; setLoaded(true);
+    } catch { if (!loadedRef.current) setLoadErr(NET_MSG); } // network dropped mid-request
   }, [supabase]);
+
+  useEffect(() => {
+    if (!loadErr) return;
+    let n = 0; let t: ReturnType<typeof setTimeout>;
+    const tick = () => { load(); n += 1; t = setTimeout(tick, Math.min(3000 * 2 ** n, 30000)); };
+    t = setTimeout(tick, 3000);
+    const back = () => load();
+    window.addEventListener('online', back);
+    return () => { clearTimeout(t); window.removeEventListener('online', back); };
+  }, [loadErr, load]);
 
   useEffect(() => {
     load();
@@ -457,7 +475,7 @@ export default function App() {
     : <><p className="fine">{dva?.status === 'failed' ? 'We could not create your funding account last time. You can try again.' : 'Get your personal bank account number to fund your wallet.'}</p><button className="btn ok wide" disabled={busy} onClick={setupFunding}>Get my funding account <ArrowRight size={18} /></button></>;
 
   if (!loaded && !loadErr) return <Loader label="Loading your account" />;
-  if (!loaded) return <div className="auth"><div className="card auth-card">{loadErr ? <><div className="banner"><AlertCircle size={20} />{loadErr}</div><button className="btn ok wide" onClick={load}>Try again</button></> : <p className="empty">Loading your account…</p>}</div></div>;
+  if (!loaded) return <div className="auth"><div className="card auth-card">{loadErr ? <><div className="banner"><AlertCircle size={20} />{loadErr}</div><button className="btn ok wide" onClick={load}>Try now</button></> : <p className="empty">Loading your account…</p>}</div></div>;
 
   return <div className="shell">
     <aside className={`side ${drawer ? 'open' : ''}`}>

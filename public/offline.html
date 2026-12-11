@@ -1,4 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Hifreety</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnecting · Hifreety</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fafbf6;color:#16281c;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
-img{height:70px}h1{color:#0d4a22;font-size:1.4rem}button{margin-top:12px;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#9ad93c;color:#0d3a1a;font:700 1.05rem system-ui}</style></head>
-<body><main><img src="/logo-mark.png" alt="Hifreety"><h1>You’re offline</h1><p>Check your internet connection. Your investments are safe; nothing changes while you’re offline.</p><button onclick="location.reload()">Try again</button></main></body></html>
+main{max-width:420px}img{height:70px}.brand{font-weight:800;color:#0d4a22;font-size:1.6rem}h1{color:#0d4a22;font-size:1.4rem;margin:16px 0 8px}p{margin:8px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#9ad93c;margin-right:8px;animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.25}}
+button{margin-top:14px;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#9ad93c;color:#0d3a1a;font:700 1.05rem system-ui}small{color:#4a5d50}</style></head>
+<body><main>
+<img src="/logo-mark.png" alt="" onerror="this.outerHTML='<div class=brand>Hifreety</div>'">
+<h1>Waiting for your connection</h1>
+<p>Your money and savings are safe. Payments and balances are kept on our servers, so nothing is lost or changed while your connection is down.</p>
+<p><span class="dot"></span><span id="s">Reconnecting…</span></p>
+<button id="b" type="button">Try now</button>
+<p><small>This page opens the app for you as soon as you are back online.</small></p>
+</main>
+<script>
+var wait = 3000, busy = false;
+function check() {
+  if (busy) return; busy = true;
+  document.getElementById('s').textContent = 'Checking…';
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 8000);
+  fetch('/manifest.webmanifest?ping=' + Date.now(), { cache: 'no-store', signal: c.signal })
+    .then(function (r) { clearTimeout(t); if (r.ok) { location.reload(); } else { throw new Error('no'); } })
+    .catch(function () { clearTimeout(t); busy = false; document.getElementById('s').textContent = 'Still reconnecting…'; wait = Math.min(wait * 1.5, 15000); setTimeout(check, wait); });
+}
+document.getElementById('b').addEventListener('click', function () { wait = 3000; check(); });
+window.addEventListener('online', check);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+setTimeout(check, 2500);
+</script></body></html>
