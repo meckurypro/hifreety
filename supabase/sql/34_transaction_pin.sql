@@ -1,0 +1,11 @@
+-- supabase/sql/34_transaction_pin.sql
+-- Transaction PIN. Applied to the live project as migration 34_transaction_pin (tested: weak-PIN rejection, one-use grants,
+-- 5-wrong-tries lock, lock holds against a correct PIN).
+--   member_pins        PIN hash (bcrypt via extensions.crypt), failed_attempts, lock_count, locked_until, grant_until. RLS on, no policies.
+--   pin_is_weak(text)  not 6 digits, all the same, or a simple run
+--   _pin_attempt()     checks a PIN and counts attempts; 5 wrong -> locked 15 min, doubling each time, max 24 h. Returns, never raises, so attempts persist
+--   get_pin_status(), verify_pin(pin, grant), set_pin(new, current), check_pin_grant(), consume_pin_grant()  (authenticated)
+--   svc_set_pin(member, pin)  service_role only: used by /api/pin/reset after the password is re-entered
+-- request_savings_withdrawal, set_default_payout_account and delete_payout_account now call consume_pin_grant() (one fresh PIN per action).
+-- The payout-account save route checks the grant first and spends it just before saving.
+-- Re-create the functions from the live database if this file is replayed on a fresh project.

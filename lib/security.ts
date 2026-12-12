@@ -1,0 +1,60 @@
+// lib/security.ts
+// App lock and PIN helpers (browser). The server is the real gate for money: the transaction PIN is checked in the
+// database (hashed, attempt-limited). This file only holds the lock timings and a device-side check that lets the
+// lock screen open when the phone has no connection, so a weak network never locks anyone out.
+export const PIN_LENGTH = 6;
+export const BACKGROUND_LOCK_MS = 2 * 60_000;   // away from the app (other app, locked screen) for this long -> lock
+export const IDLE_LOCK_MS = 5 * 60_000;         // no touch or key while the app is open -> lock
+export const FULL_LOGIN_MAX_MS = 30 * 86_400_000; // a full password sign-in is needed at least this often
+export const OFFLINE_TRIES = 5;
+
+const K = { seen: 'hif.seen', login: 'hif.login', locked: (u: string) => `hif.locked.${u}`, verifier: (u: string) => `hif.v.${u}`, tries: (u: string) => `hif.tries.${u}` };
+const ls = {
+  get: (k: string) => { try { return window.localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { window.localStorage.setItem(k, v); } catch { /* private mode */ } },
+  del: (k: string) => { try { window.localStorage.removeItem(k); } catch { /* ignore */ } },
+};
+
+export const markSeen = () => ls.set(K.seen, String(Date.now()));
+export const lastSeen = () => Number(ls.get(K.seen) ?? 0);
+export const markFullLogin = () => { ls.set(K.login, String(Date.now())); markSeen(); };
+export const lastFullLogin = () => Number(ls.get(K.login) ?? 0);
+export const isFlaggedLocked = (u: string) => ls.get(K.locked(u)) === '1';
+export const setFlaggedLocked = (u: string, on: boolean) => (on ? ls.set(K.locked(u), '1') : ls.del(K.locked(u)));
+export const offlineTries = (u: string) => Number(ls.get(K.tries(u)) ?? 0);
+export const setOfflineTries = (u: string, n: number) => (n ? ls.set(K.tries(u), String(n)) : ls.del(K.tries(u)));
+
+export function clearSecurityState(userId?: string) {
+  [K.seen, K.login].forEach(ls.del);
+  if (userId) [K.locked(userId), K.verifier(userId), K.tries(userId)].forEach(ls.del);
+}
+
+/** Same rules as the database: 6 digits, not all the same, not a simple run. */
+export function isWeakPin(p: string) {
+  if (!/^[0-9]{6}$/.test(p)) return true;
+  if (/^(\d)\1{5}$/.test(p)) return true;
+  return ['012345', '123456', '234567', '345678', '456789', '987654', '876543', '765432', '654321', '543210', '123123', '121212', '112233', '101010', '696969', '123321'].includes(p);
+}
+
+// ---- device-side verifier (PBKDF2). Only used when the server cannot be reached. ----
+const enc = new TextEncoder();
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derive(pin: string, salt: Uint8Array) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt as BufferSource, iterations: 210_000, hash: 'SHA-256' }, key, 256));
+}
+export async function saveVerifier(userId: string, pin: string) {
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    ls.set(K.verifier(userId), JSON.stringify({ s: b64(salt), h: b64(await derive(pin, salt)) }));
+  } catch { /* no WebCrypto: the server check still works */ }
+}
+export const hasVerifier = (userId: string) => !!ls.get(K.verifier(userId));
+export async function checkVerifier(userId: string, pin: string) {
+  try {
+    const v = JSON.parse(ls.get(K.verifier(userId)) ?? 'null'); if (!v) return false;
+    const got = await derive(pin, unb64(v.s)); const want = unb64(v.h);
+    return got.length === want.length && got.every((x, i) => x === want[i]);
+  } catch { return false; }
+}

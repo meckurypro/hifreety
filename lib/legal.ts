@@ -95,6 +95,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: 'Complete your profile first.', t: `You can fund your wallet at any time. You cannot open a contribution or request a withdrawal until your full name, phone number, address and BVN have been provided and your BVN has not been rejected.` },
       { h: 'BVN.', t: `We use your BVN to confirm who you are and to prevent misuse and fraud. For security, your BVN will never be exposed. We may reject a BVN we cannot confirm.` },
       { h: 'One person, one account holder.', t: `Your account is personal. You must not sell, rent, transfer or share it, or use another person’s details. The phone number on your account must be yours.` },
+      { h: 'Your PIN and the app lock.', t: `You set a 6-digit transaction PIN. It confirms withdrawals and changes to your payout bank accounts, and it unlocks the app. Keep it private. Hifreety will never ask you for it. Wrong tries lock the PIN for a while. The app locks by itself after you have been away from it or inactive for a few minutes, and asks for your PIN.` },
       { h: 'Keep your login safe.', t: `Keep your password private. Anything done through your account is treated as done by you, unless you told us promptly that your login was stolen or lost. Tell us as soon as you suspect a problem.` },
     ],
   },

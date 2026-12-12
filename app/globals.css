@@ -510,3 +510,21 @@ button.pfp{cursor:zoom-in}
 
 /* Date of birth: three selects side by side */
 .dob{display:grid;grid-template-columns:1fr 1.5fr 1.1fr;gap:8px}
+
+/* --- PIN, PIN dialogs and the app lock --- */
+.pin-wrap{position:relative;display:flex;justify-content:center;margin:18px 0 8px;cursor:text}
+.pin-dots{display:flex;gap:12px}
+.pin-dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--hair,#cfd8cf);background:#fff;transition:background .1s}
+.pin-dot.cur{border-color:#0d4a22}
+.pin-dot.on{background:#0d4a22;border-color:#0d4a22}
+.pin-real{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;background:transparent;color:transparent;caret-color:transparent}
+.pin-what{font-weight:600;margin:10px 0 0;text-align:center}
+.pin-err{color:#b42318;text-align:center;margin:10px 0 0}
+.pin-modal,.applock{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px}
+.pin-modal{background:rgba(10,24,14,.55)}
+.applock{background:#fafbf6;z-index:3000}
+.pin-card,.applock-card{position:relative;width:100%;max-width:380px;background:#fff;border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.applock-card{box-shadow:none;background:transparent}
+.pin-card h2,.applock-card h2{margin:0 0 6px}
+.pin-x{position:absolute;top:10px;right:10px;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer}
+.applock-ico{display:inline-grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#e7f3dc;color:#0d4a22;margin-bottom:10px}

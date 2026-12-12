@@ -17,8 +17,8 @@ const post = (url: string, body: unknown) =>
  * Add a payout account: pick a bank, type the 10-digit number, Paystack tells us the account name,
  * and the member confirms it is theirs before anything is saved.
  */
-export default function AddAccountForm({ banks, onSaved, onCancel, say }: {
-  banks: [string, string][]; onSaved: (a: PayoutAcct) => void; onCancel?: () => void; say: Say;
+export default function AddAccountForm({ banks, onSaved, onCancel, say, beforeSave }: {
+  banks: [string, string][]; onSaved: (a: PayoutAcct) => void; onCancel?: () => void; say: Say; beforeSave?: () => Promise<boolean>;
 }) {
   const [bank, setBank] = useState('');
   const [num, setNum] = useState('');
@@ -47,6 +47,7 @@ export default function AddAccountForm({ banks, onSaved, onCancel, say }: {
     if (saving || state !== 'found') return;
     setSaving(true);
     try {
+      if (beforeSave && !(await beforeSave())) return;
       const r = await post('/api/payout/accounts', { bank_code: bank, account_number: num });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { say(j.error || 'We could not save this account.', true); return; }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizePhone } from '@/lib/phone';
+import { markFullLogin } from '@/lib/security';
 import { TERMS_VERSION } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
 
@@ -62,7 +63,7 @@ export default function Login() {
       if (mode === 'in' && !mail.includes('@')) {
         // Phone number sign-in is resolved on the server.
         const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: mail, password }) });
-        if (r.ok) { window.location.assign('/'); return; }
+        if (r.ok) { markFullLogin(); window.location.assign('/'); return; }
         if (r.status === 429) return setErr('Too many attempts. Please wait a few minutes and try again.');
         if (r.status === 403) return setErr('Please confirm your email first. We sent a link to the address you signed up with.');
         return setErr('The phone number or password is not correct. Please check and try again.');
@@ -73,6 +74,7 @@ export default function Login() {
           if (error.code === 'email_not_confirmed') { setSentTo(mail); setResent(false); return; }
           return setErr('The email or password is not correct. Please check and try again.');
         }
+        markFullLogin();
         window.location.assign('/');
       } else {
         const taken = await supabase.rpc('phone_in_use', { p_phone: phone });
@@ -95,7 +97,7 @@ export default function Login() {
           }
           return setErr('We could not create your account. Please check your details and try again.');
         }
-        if (data.session) { window.location.assign('/'); return; }
+        if (data.session) { markFullLogin(); window.location.assign('/'); return; }
         // Same screen whether or not the email already exists (does not reveal who has an account).
         setSentTo(mail); setResent(false); setWait(60);
       }

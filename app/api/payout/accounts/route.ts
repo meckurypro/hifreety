@@ -17,6 +17,10 @@ export async function POST(req: Request) {
   if (!paystackConfigured()) return Response.json({ error: 'Payout setup is not available yet.' }, { status: 503 });
   if (!allow(`save-acct:${user.id}`, 8, 60_000)) return Response.json({ error: 'Too many attempts. Wait a minute and try again.' }, { status: 429 });
 
+  // Adding a bank account needs a fresh PIN (checked here, spent just before saving).
+  const gate = await supa.rpc('check_pin_grant');
+  if (gate.error) return Response.json({ error: gate.error.message || 'Enter your PIN to continue.', pin: true }, { status: 403 });
+
   const body = await req.json().catch(() => null);
   const bank_code = String(body?.bank_code ?? '');
   const account_number = String(body?.account_number ?? '');
@@ -70,6 +74,8 @@ export async function POST(req: Request) {
   if (!rec.ok || !rec.data?.recipient_code) {
     return Response.json({ error: 'We could not register this account with our payment provider. Please try again.' }, { status: 502 });
   }
+  const spend = await supa.rpc('consume_pin_grant');
+  if (spend.error) return Response.json({ error: spend.error.message || 'Enter your PIN to continue.', pin: true }, { status: 403 });
   const ins = await db.rpc('svc_payout_account_add', {
     p_member: user.id, p_bank_code: bank_code, p_bank_name: bank.name, p_account_number: account_number, p_account_name: account_name,
     p_recipient_code: rec.data.recipient_code, p_name_matches: name_matches, p_ownership: ownership,

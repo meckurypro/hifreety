@@ -9,6 +9,9 @@ import { toAvatarJpeg } from '@/lib/image';
 import { TERMS, buildSteps, PAYOUT_NOTICE, planRows } from '@/lib/terms';
 import { DEFAULT_RULES, normalizeRules, type PublicRules } from '@/lib/rules';
 import MerchShop, { type ShopItem } from '@/components/MerchShop';
+import { usePinGate } from '@/components/PinGate';
+import AppLock from '@/components/AppLock';
+import { clearSecurityState } from '@/lib/security';
 import AboutDocument from '@/components/AboutDocument';
 import { forecastNextDeduction } from '@/lib/forecast';
 import { useTransferWatch } from '@/lib/useTransferWatch';
@@ -67,6 +70,7 @@ export default function App() {
   const [dva, setDva] = useState<Dva | null>(null);
   const [kyc, setKyc] = useState<Kyc | null>(null);
   const [avatarUrl, setAvatarUrl] = useState(''); const [avatarDl, setAvatarDl] = useState(false);
+  const [pinSt, setPinSt] = useState<{ has_pin: boolean; locked_until?: string | null } | null>(null);
   const [rules, setRules] = useState<PublicRules>(DEFAULT_RULES); // operating numbers set by admins in the database
   const [kin, setKin] = useState<Kin | null>(null);
   const [acct, setAcct] = useState<AcctState | null>(null);
@@ -145,9 +149,12 @@ export default function App() {
     if (!mp.error) setMerchBought((mp.data ?? null) as MerchBought | null);
     if (!ff.error) setFlags(normalizeFlags(ff.data)); // extra information: if it fails, everything is treated as on and the database still decides
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
+    const ps = await supabase.rpc('get_pin_status'); if (!ps.error) setPinSt(ps.data as { has_pin: boolean });
     loadedRef.current = true; setLoaded(true);
     } catch { if (!loadedRef.current) setLoadErr(NET_MSG); } // network dropped mid-request
   }, [supabase]);
+
+  const { ensurePin, openCreate: openPinCreate, openChange: openPinChange, openForgot: openPinForgot, node: pinNode } = usePinGate(supabase, profile?.id, load);
 
   useEffect(() => {
     if (!loadErr) return;
@@ -333,13 +340,13 @@ export default function App() {
     const a = payouts.find(x => x.id === wdAcct); const sl = wdSlot; const acct = wdAcct;
     setConfirm({ title: 'Request this withdrawal?', body: `${naira(sl.payout_kobo ?? sl.fixed_maturity_amount_kobo)} from ${sl.name} will be paid to ${a ? `${a.bank_name} ${a.account_number} (${a.account_name})` : 'your selected account'}. It does not go into your wallet.`, label: 'Yes, request withdrawal', notice: PAYOUT_NOTICE,
       next: 'An admin reviews your request, then the money is sent to that account. You can cancel it while it is still pending.',
-      run: () => act(() => supabase.rpc('request_savings_withdrawal', { p_slot_id: sl.id, p_payout_account_id: acct }), 'Withdrawal requested. We will notify you as it moves.') });
+      run: async () => { if (!(await ensurePin())) return; await act(() => supabase.rpc('request_savings_withdrawal', { p_slot_id: sl.id, p_payout_account_id: acct }), 'Withdrawal requested. We will notify you as it moves.'); } });
     setModal('confirm');
   }
   const onAcctSaved = (a: PayoutAcct) => { setPayouts(list => [...list.map(x => a.is_default ? { ...x, is_default: false } : x), a]); setWdAcct(a.id); say('Payout account saved.'); load(); };
-  const makeDefault = (a: PayoutAcct) => act(() => supabase.rpc('set_default_payout_account', { p_id: a.id }), 'Default payout account updated.');
+  const makeDefault = async (a: PayoutAcct) => { if (!(await ensurePin())) return; await act(() => supabase.rpc('set_default_payout_account', { p_id: a.id }), 'Default payout account updated.'); };
   function askRemoveAcct(a: PayoutAcct) {
-    setConfirm({ title: 'Remove payout account', body: `${a.bank_name} ending ${a.account_number.slice(-4)} will be removed. Withdrawals you already requested are not affected.`, label: 'Remove account', run: () => act(() => supabase.rpc('delete_payout_account', { p_id: a.id }), 'Payout account removed.') });
+    setConfirm({ title: 'Remove payout account', body: `${a.bank_name} ending ${a.account_number.slice(-4)} will be removed. Withdrawals you already requested are not affected.`, label: 'Remove account', run: async () => { if (!(await ensurePin())) return; await act(() => supabase.rpc('delete_payout_account', { p_id: a.id }), 'Payout account removed.'); } });
     setModal('confirm');
   }
   async function setupFunding() {
@@ -383,7 +390,7 @@ export default function App() {
     if (!nameChanged && !phoneChanged) { void doSaveProfile(phone); return; }
     const parts = [nameChanged && `Name: ${profile.full_name!.trim()} → ${pName.trim()}`, phoneChanged && `Phone: ${profile.phone} → ${phone ?? 'none'}`].filter(Boolean).join(' · ');
     const tail = `${phoneChanged ? ' You will sign in with the new number from now on.' : ''}${nameChanged ? ' Your name should match your bank accounts. Payouts to an account in a different name are reviewed by an admin.' : ''}`;
-    setConfirm({ title: 'Change your details?', body: `${parts}.${tail}`, label: 'Yes, save changes', run: () => doSaveProfile(phone) });
+    setConfirm({ title: 'Change your details?', body: `${parts}.${tail}`, label: 'Yes, save changes', run: async () => { if (!(await ensurePin())) return; await doSaveProfile(phone); } });
     setModal('confirm');
   }
   async function doSubmitBvn() {
@@ -434,7 +441,7 @@ export default function App() {
       return r;
     }, 'Profile photo removed.');
   }
-  async function signOut() { await supabase.auth.signOut(); window.location.assign('/login'); }
+  async function signOut() { clearSecurityState(profile?.id); await supabase.auth.signOut(); window.location.assign('/login'); }
   const viewMyPhoto = () => { if (!avatarUrl) return; setPhoto({ url: avatarUrl, name: 'Your profile photo' }); setModal('photo'); };
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => say('Copied.'), () => say('Could not copy.'));
 
@@ -520,6 +527,7 @@ export default function App() {
           <div className="balance"><span>Wallet balance</span><b>{naira(shownBal)}</b><div className="bal-row"><button className="btn light" onClick={() => setModal('fund')}><Plus size={18} /> Fund wallet</button></div></div>
           <ShortfallBanner f={forecast} balance={balance} naira={naira} weekday={iso => lagos(iso, { weekday: 'long' })} onFund={fundNow} />
           {slots.length > 0 && chain && <StandingBanner chain={chain} onOpen={() => go('chain')} />}
+          {pinSt && !pinSt.has_pin && <div className="card prompt"><div className="grow"><b>Create your PIN</b><small>Keeps your account safe. You need it to withdraw.</small></div><button className="btn ok" onClick={() => { openPinCreate(); }}>Create <ArrowRight size={18} /></button></div>}
           {isSuspended && <div className="banner" role="alert"><AlertCircle size={20} />Your account is suspended{acct?.suspension_note ? ` (${acct.suspension_note})` : ''}. You can still fund your wallet and clear defaults. Contact support to have it reviewed.</div>}
           {!isSuspended && activation === 'inactive' && !accountReady && <div className="card prompt"><div className="grow"><b>Activate your account</b><small>You can fund your wallet now. To activate, add {missingForActivation.join(', ')}, then open your first contribution.</small></div><button className="btn ok" onClick={() => setModal('gate')}>See steps <ArrowRight size={18} /></button></div>}
           {!isSuspended && activation === 'inactive' && accountReady && <div className="card prompt"><div className="grow"><b>Open your first contribution</b><small>This activates your account. You then pay your next {rules.activation_advance_weeks} weeks of {TERMS.thrift} together within {rules.activation_window_hours} hours.</small></div><button className="btn ok" onClick={openCreate}>Start <ArrowRight size={18} /></button></div>}
@@ -556,9 +564,10 @@ export default function App() {
               <label htmlFor="bv">Enter your 11-digit BVN</label><input id="bv" className="field" inputMode="numeric" autoComplete="off" maxLength={11} value={bvn} onChange={e => setBvn(e.target.value.replace(/\D/g, ''))} />
               <small className="fine">Your BVN will never be exposed. Dial *565*0# on your registered phone to see your BVN.</small>
               <button className="btn ok wide" disabled={busy || bvn.length !== 11} onClick={submitBvn}>Submit BVN</button></>}</div>
+          <div className="card"><div className="info"><b>Transaction PIN</b><p>{pinSt?.has_pin ? 'Your 6-digit PIN confirms withdrawals and bank account changes, and unlocks the app.' : 'Create a 6-digit PIN. It confirms withdrawals and bank account changes, and unlocks the app.'}</p></div>{pinSt?.has_pin ? <><button className="btn ok wide" onClick={() => { openPinChange(); }}>Change PIN</button><button className="link" onClick={() => { openPinForgot(); }}>Forgot PIN? Reset with your password</button></> : <button className="btn ok wide" onClick={() => { openPinCreate(); }}>Create PIN</button>}</div>
           <div className="card"><div className="info"><b>Next of kin</b><p>The person who receives the money in your account if you die. Needed to activate your account.</p></div><label htmlFor="kn">Full name</label><input id="kn" className="field" value={kName} maxLength={120} onChange={e => setKName(e.target.value)} /><label htmlFor="kr">Relationship to you</label><input id="kr" className="field" value={kRel} maxLength={60} placeholder="For example Spouse, Mother, Brother" onChange={e => setKRel(e.target.value)} /><label htmlFor="kp">Phone number</label><input id="kp" className="field" inputMode="tel" autoComplete="off" value={kPhone} onChange={e => setKPhone(e.target.value)} /><label htmlFor="ka">Address</label><input id="ka" className="field" maxLength={200} value={kAddr} onChange={e => setKAddr(e.target.value)} /><small className="fine">Make sure they agree to you giving us their details.</small><button className="btn ok wide" disabled={busy} onClick={saveKin}>{kin ? 'Update next of kin' : 'Save next of kin'}</button></div>
           <button className="link-row" onClick={() => go('payouts')}><Landmark size={20} aria-hidden="true" /><span><b>Payout accounts</b><small>Where your withdrawals are paid</small></span><ChevronRight size={18} aria-hidden="true" /></button></>}
-        {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} onProfile={openProfile} />}
+        {view === 'payouts' && <PayoutAccountsView accounts={payouts} banks={banks} busy={busy} onAdded={onAcctSaved} onDefault={makeDefault} onRemove={askRemoveAcct} say={say} onProfile={openProfile} beforeSave={ensurePin} />}
         {view === 'foodie' && profile && <FoodiePage supabase={supabase} userId={profile.id} joinPaused={!flags.foodie} balance={balance} profileComplete={profileComplete} missing={[!profile.full_name?.trim() && 'your full name', !profile.phone && 'your phone number', (!kyc || kyc.status === 'rejected') && 'your BVN'].filter(Boolean) as string[]} onFund={fundNow} onProfile={openProfile} say={say} onChanged={load} />}
         {view === 'chain' && <ChainView chain={chain} avatars={refAvatars} info={slotInfo} naira={naira} onPhoto={(url, name) => { setPhoto({ url, name }); setModal('photo'); }} onOpenSlot={openSlot} onNew={openCreate} say={say} onRetry={load} />}
         {view === 'slot' && (() => {
@@ -569,6 +578,7 @@ export default function App() {
         })()}
         {view === 'terms' && <TermsDocument plans={pkgs} naira={naira} info={legal} rules={rules} />}
         {view === 'about' && <AboutDocument info={legal} />}
+        {pinNode}{profile && <AppLock supabase={supabase} userId={profile.id} hasPin={!!pinSt?.has_pin} onSignOut={signOut} />}
         {view === 'shop' && <MerchShop items={merchItems} bought={merchBought} naira={naira} busy={busy} onBuy={askMerch} />}
         {view === 'support' && <>{Info({ rows: [['Contact support', [legal.supportPhone, legal.supportEmail, legal.address].filter(Boolean).join(' · ') || 'Contact details have not been added yet.'], ['Ending your account', `To end your account, contact support. If you have active savings, processing takes ${rules.termination_min_days} to ${rules.termination_max_days} working days.`], ['Common questions', 'Funding, defaults, maturity dates and withdrawals are explained under Plans & rules, and in full under Terms & conditions.']] })}<button className="link-row" onClick={() => go('packages')}><Package size={20} aria-hidden="true" /><span><b>Plans & rules</b><small>How plans, defaults and clearing work</small></span><ChevronRight size={18} aria-hidden="true" /></button><button className="link-row" onClick={() => go('terms')}><FileText size={20} aria-hidden="true" /><span><b>Terms & conditions</b><small>The full rules</small></span><ChevronRight size={18} aria-hidden="true" /></button></>}
         </div>
@@ -582,7 +592,7 @@ export default function App() {
         {chosen && <>{planRows(chosen, naira).map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}{chosen.maturity_terms && <small className="fine">{chosen.maturity_terms}</small>}<label htmlFor="sn">Contribution name (optional)</label><input id="sn" className="field" maxLength={60} value={slotName} placeholder={chosen.name} onChange={e => setSlotName(e.target.value)} /><small className="fine">Paid from your wallet now: {TERMS.activation} {naira(chosen.registration_fee_kobo)} + first {TERMS.thrift} {naira(chosen.weekly_amount_kobo)} = <b>{naira(chosen.registration_fee_kobo + chosen.weekly_amount_kobo)}</b>. Wallet: {naira(balance)}.</small><small className="fine">By tapping Start contributing you accept these plan terms and our <button type="button" className="link inline" onClick={() => { setModal(''); go('terms'); }}>Terms &amp; conditions</button>.</small><button className="btn ok wide" disabled={busy} onClick={createSlot}>Start contributing <ArrowRight size={18} /></button></>}</>}
       {modal === 'confirm' && confirm && <><h2>{confirm.title}</h2><p>{confirm.body}</p>{confirm.amount != null && confirm.amount > 0 && <ConfirmSummary amount={confirm.amount} balance={balance} next={confirm.next} naira={naira} />}{(confirm.amount == null || confirm.amount === 0) && confirm.next && <p className="next"><b>What happens next</b><br />{confirm.next}</p>}{confirm.notice && <div className="notice"><Clock size={24} /><div><p>{confirm.notice}</p></div></div>}<button className={`btn wide ${confirm.tone === 'danger' ? 'warn' : 'ok'}`} disabled={busy} onClick={async () => { const ok = await confirm.run(); if (ok !== false) setModal(''); }}>{confirm.label} <ArrowRight size={18} /></button><button className="btn ghost wide" disabled={busy} onClick={() => setModal('')}>Cancel</button></>}
       {modal === 'withdraw' && wdSlot && <><h2>Request withdrawal</h2><p>{naira(wdSlot.payout_kobo ?? wdSlot.fixed_maturity_amount_kobo)} from {wdSlot.name} will be paid straight to your bank account. It does not go into your wallet.</p><div className="notice"><Clock size={24} /><div><p>{PAYOUT_NOTICE}</p></div></div>
-        <label>Pay into</label><PayoutPicker accounts={payouts} selected={wdAcct} onSelect={setWdAcct} banks={banks} onAdded={onAcctSaved} say={say} /><button type="button" className="link inline" onClick={() => { setModal(''); go('payouts'); }}>Manage payout accounts</button>
+        <label>Pay into</label><PayoutPicker accounts={payouts} selected={wdAcct} onSelect={setWdAcct} banks={banks} onAdded={onAcctSaved} say={say} beforeSave={ensurePin} /><button type="button" className="link inline" onClick={() => { setModal(''); go('payouts'); }}>Manage payout accounts</button>
         <button className="btn ok wide" disabled={busy || !wdAcct} onClick={submitWithdraw}>Submit request <ArrowRight size={18} /></button></>}
       {modal === 'photo' && photo && <><h2>{photo.name}</h2><img className="photo-full" src={photo.url} alt={`Profile photo of ${photo.name}`} /></>}
       {modal === 'gate' && <><h2>Activate your account</h2><p>You can fund your wallet any time. Before your first contribution, finish these. Then you open your first contribution and pay your next {rules.activation_advance_weeks} weeks of {TERMS.thrift} together within {rules.activation_window_hours} hours.</p>
