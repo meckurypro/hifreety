@@ -185,7 +185,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: 'Joining late.', t: `Where a package allows it, you can join after saving has started. The months already passed are owed on joining.` },
       { h: 'Payments fill the oldest month first.', t: `Any payment you make towards Foodie covers your oldest unpaid month first, then the next.` },
       { h: 'Foodstuff release.', t: `Foodstuff is released only once every month is paid, and it is delivered or collected as announced for the package.` },
-      { h: 'Foodie referral bonus.', t: `If you are an active Foodie member and someone you referred also joins Foodie, you earn a cash bonus of ${naira(r.foodie_referral_bonus_kobo)} for each person. You both receive your Foodie benefits. The bonus is counted in the app, can be used only after your own Foodie has matured, and is then added to your next savings payout when you clear that contribution. It is not paid to your wallet and is not paid separately.` }, // CONFIRM: active = saving or matured; how a bonus works if no savings payout follows
+      { h: 'Foodie referral bonus.', t: `If you are an active Foodie member and someone you referred joins Foodie, you earn ${naira(r.foodie_referral_bonus_kobo)}. It is added to your next savings payout once your Foodie has matured and you clear that contribution.` },
     ],
   },
   {

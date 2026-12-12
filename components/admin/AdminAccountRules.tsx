@@ -67,7 +67,7 @@ export default function AdminAccountRules({ supabase, say }: { supabase: Supabas
       <small className="fine">Now showing members: {rules.termination_min_days} to {rules.termination_max_days} working days.</small>
       <button className="btn ok wide" disabled={busy} onClick={saveDays}>Save processing time</button></div>
 
-    <div className="card"><div className="info"><b>Foodie referral bonus</b><p>Earned by an active Foodie member for each person they refer who joins Foodie. Added to their next savings payout after their Foodie has matured. Changing it affects new referrals only.</p></div>
+    <div className="card"><div className="info"><b>Foodie referral bonus</b><p>Per person an active Foodie member refers who joins Foodie. New referrals only.</p></div>
       <label htmlFor="fbk">Bonus per referral (₦)</label><input id="fbk" className="field" inputMode="decimal" value={fb} onChange={e => setFb(e.target.value.replace(/[^0-9.]/g, ''))} />
       <button className="btn ok wide" disabled={busy} onClick={saveFb}>Save referral bonus</button></div>
 

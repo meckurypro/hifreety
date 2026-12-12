@@ -105,7 +105,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
 
     {bonus && <section className="card fd-rules">
       <h3><Gift size={20} aria-hidden="true" /> Refer and earn</h3>
-      <p>Refer a friend with your referral code. When they join Foodie too, you earn {naira(bonus.amount_kobo)}. You must be an active Foodie member. The bonus is added to your next savings payout once your Foodie has matured and you clear that contribution.</p>
+      <p>Refer a friend. When they join Foodie too, you earn {naira(bonus.amount_kobo)}, added to your next savings payout after your Foodie matures.</p>
       <div className="meta"><span>Referrals {bonus.count}</span><span>Earned {naira(bonus.total_kobo)}</span><span>{bonus.matured ? 'Ready' : 'Waiting'} {naira(bonus.matured ? bonus.ready_kobo : bonus.pending_kobo)}</span><span>Paid out {naira(bonus.applied_kobo)}</span></div>
     </section>}
     <section className="card fd-rules">
