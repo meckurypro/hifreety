@@ -1,0 +1,10 @@
+-- supabase/sql/35_foodie_referral_bonus_fee_packages.sql
+-- Applied to the live project as migration 35_foodie_referral_bonus_fee_packages.
+--  * Foodie registration fee is N5,000 on every package.
+--  * Two draft packages (not published): Package 3 (Sallah after Ramadan: Dec 2026 to Feb 2027, 3 x N20,000, delivery Mar 2027) and
+--    Package 4 (Ileya: Jan to Apr 2027, 4 x N20,000, delivery May 2027). Amounts are placeholders for the owners to confirm.
+--  * Foodie referral bonus: table foodie_referral_bonuses (one row per referred person), setting foodie_referral_bonus {amount_kobo},
+--    foodie_referral_bonus_on_enroll() (called from foodie_enroll), foodie_referral_apply() (called from clear_savings_maturity,
+--    adds waiting bonuses to the payout once the member's own Foodie has matured), get_my_foodie_referral_bonus() (the count),
+--    admin_set_foodie_referral_bonus(), savings_slots.foodie_ref_bonus_kobo, and get_public_rules() now includes the amount.
+-- Re-create the functions from the live database if this file is replayed on a fresh project.

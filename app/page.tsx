@@ -70,6 +70,7 @@ export default function App() {
   const [dva, setDva] = useState<Dva | null>(null);
   const [kyc, setKyc] = useState<Kyc | null>(null);
   const [avatarUrl, setAvatarUrl] = useState(''); const [avatarDl, setAvatarDl] = useState(false);
+  const [fbonus, setFbonus] = useState<{ ready_kobo: number } | null>(null);
   const [pinSt, setPinSt] = useState<{ has_pin: boolean; locked_until?: string | null } | null>(null);
   const [rules, setRules] = useState<PublicRules>(DEFAULT_RULES); // operating numbers set by admins in the database
   const [kin, setKin] = useState<Kin | null>(null);
@@ -149,6 +150,7 @@ export default function App() {
     if (!mp.error) setMerchBought((mp.data ?? null) as MerchBought | null);
     if (!ff.error) setFlags(normalizeFlags(ff.data)); // extra information: if it fails, everything is treated as on and the database still decides
     if (!lg.error) setLegal(normalizeLegal(lg.data)); // extra information: if it fails, the rest of the app still loads
+    const fb = await supabase.rpc('get_my_foodie_referral_bonus'); if (!fb.error) setFbonus(fb.data as { ready_kobo: number });
     const ps = await supabase.rpc('get_pin_status'); if (!ps.error) setPinSt(ps.data as { has_pin: boolean });
     loadedRef.current = true; setLoaded(true);
     } catch { if (!loadedRef.current) setLoadErr(NET_MSG); } // network dropped mid-request
@@ -319,13 +321,15 @@ export default function App() {
     const body = !known ? `${fee} Then you can request your payout.${bonus > 0 ? ` The ${TERMS.bonus.toLowerCase()} is paid only if a child contribution is in good standing when you clear.` : ''}`
       : secured ? `${fee} A child contribution is in good standing, so you will receive the full ${TERMS.total} of ${naira(s.fixed_maturity_amount_kobo)}, including the ${naira(bonus)} ${TERMS.bonus.toLowerCase()}.`
       : `${fee} Heads up: none of your child contributions is in good standing yet, so clearing now pays only your total thrift of ${naira(contrib)} and you lose the ${naira(bonus)} ${TERMS.bonus.toLowerCase()}. You can wait and clear later, once a child contribution is in good standing.`;
+    const fbExtra = (fbonus?.ready_kobo ?? 0) > 0 ? ` Your Foodie referral bonus of ${naira(fbonus!.ready_kobo)} will also be added to this payout.` : '';
     let result = 'Contribution cleared. You can now request withdrawal.';
-    setConfirm({ title: 'Clear contribution', body, label: !known || secured ? (s.maturity_fee_kobo > 0 ? `Pay ${naira(s.maturity_fee_kobo)}` : 'Clear contribution') : `Clear without bonus${s.maturity_fee_kobo > 0 ? ` · ${naira(s.maturity_fee_kobo)}` : ''}`, notice: PAYOUT_NOTICE, amount: s.maturity_fee_kobo,
+    setConfirm({ title: 'Clear contribution', body: body + fbExtra, label: !known || secured ? (s.maturity_fee_kobo > 0 ? `Pay ${naira(s.maturity_fee_kobo)}` : 'Clear contribution') : `Clear without bonus${s.maturity_fee_kobo > 0 ? ` · ${naira(s.maturity_fee_kobo)}` : ''}`, notice: PAYOUT_NOTICE, amount: s.maturity_fee_kobo,
       next: !known ? 'Your contribution is marked cleared and you can request your payout.' : secured ? `Your contribution is marked cleared and you can request your ${TERMS.total} of ${naira(s.fixed_maturity_amount_kobo)}.` : `Your contribution is marked cleared and you can request ${naira(contrib)}.`,
       run: () => act(async () => {
         const r = await supabase.rpc('clear_savings_maturity', { p_slot_id: s.id });
-        const d = r.data as { bonus_awarded?: boolean; payout_kobo?: number } | null;
+        const d = r.data as { bonus_awarded?: boolean; payout_kobo?: number; foodie_referral_bonus_kobo?: number } | null;
         if (!r.error && d && typeof d.payout_kobo === 'number') result = d.bonus_awarded ? `Contribution cleared. Your full payout of ${naira(d.payout_kobo)} is ready to withdraw.` : `Contribution cleared without the ${TERMS.bonus.toLowerCase()}. ${naira(d.payout_kobo)} is ready to withdraw.`;
+        if (!r.error && d?.foodie_referral_bonus_kobo) result += ` This includes your Foodie referral bonus of ${naira(d.foodie_referral_bonus_kobo)}.`;
         return r;
       }, () => result) });
     setModal('confirm');

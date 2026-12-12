@@ -9,9 +9,10 @@ export type PublicRules = {
   activation_window_hours: number;
   activation_advance_weeks: number;
   suspension_weeks: number;
+  foodie_referral_bonus_kobo: number;
   merch: MerchItem[];
 };
-export const DEFAULT_RULES: PublicRules = { termination_min_days: 7, termination_max_days: 30, activation_window_hours: 48, activation_advance_weeks: 2, suspension_weeks: 4, merch: [] };
+export const DEFAULT_RULES: PublicRules = { termination_min_days: 7, termination_max_days: 30, activation_window_hours: 48, activation_advance_weeks: 2, suspension_weeks: 4, foodie_referral_bonus_kobo: 150000, merch: [] };
 export function normalizeRules(raw: unknown): PublicRules {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const n = (k: keyof PublicRules, d: number) => (typeof r[k] === 'number' && Number.isFinite(r[k] as number) && (r[k] as number) > 0 ? (r[k] as number) : d);
@@ -21,6 +22,7 @@ export function normalizeRules(raw: unknown): PublicRules {
     activation_window_hours: n('activation_window_hours', DEFAULT_RULES.activation_window_hours),
     activation_advance_weeks: n('activation_advance_weeks', DEFAULT_RULES.activation_advance_weeks),
     suspension_weeks: n('suspension_weeks', DEFAULT_RULES.suspension_weeks),
+    foodie_referral_bonus_kobo: n('foodie_referral_bonus_kobo', DEFAULT_RULES.foodie_referral_bonus_kobo),
     merch: Array.isArray(r.merch) ? (r.merch as MerchItem[]).filter(m => m && typeof m.id === 'string') : [],
   };
 }

@@ -9,7 +9,7 @@ import type { ChainInv } from '@/lib/standing';
 type Full = {
   id: string; name: string; weekly_amount_kobo: number; duration_weeks: number; fixed_maturity_amount_kobo: number;
   registration_fee_kobo: number; bonus_kobo: number; maturity_fee_kobo: number; default_clearance_multiplier: number;
-  incentive_title: string | null; incentive_details: string | null; maturity_terms: string; payout_kobo: number | null; bonus_awarded: boolean | null;
+  incentive_title: string | null; incentive_details: string | null; maturity_terms: string; payout_kobo: number | null; bonus_awarded: boolean | null; foodie_ref_bonus_kobo?: number | null;
   weeks_paid: number; missed_cycles: number; status: string; next_due_at: string | null; created_at: string;
 };
 type L = { id: string; kind: string; amount_kobo: number; created_at: string };
@@ -43,7 +43,7 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
     let live = true;
     (async () => {
       const [s, l] = await Promise.all([
-        supabase.from('savings_slots').select('id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,registration_fee_kobo,bonus_kobo,maturity_fee_kobo,default_clearance_multiplier,incentive_title,incentive_details,maturity_terms,payout_kobo,bonus_awarded,weeks_paid,missed_cycles,status,next_due_at,created_at').eq('id', slotId).eq('member_id', memberId).maybeSingle(),
+        supabase.from('savings_slots').select('id,name,weekly_amount_kobo,duration_weeks,fixed_maturity_amount_kobo,registration_fee_kobo,bonus_kobo,maturity_fee_kobo,default_clearance_multiplier,incentive_title,incentive_details,maturity_terms,payout_kobo,bonus_awarded,foodie_ref_bonus_kobo,weeks_paid,missed_cycles,status,next_due_at,created_at').eq('id', slotId).eq('member_id', memberId).maybeSingle(),
         supabase.from('slot_ledger').select('id,kind,amount_kobo,created_at').eq('slot_id', slotId).eq('member_id', memberId).order('created_at'),
       ]);
       if (!live) return;
@@ -69,7 +69,7 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
       <div className="slot-head"><div className="grow"><b>{slot.name}</b><small>Started {d(slot.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={`status ${status.toLowerCase()}`}>{shown}</span></div>
       <div className="meta"><span>Progress</span><b>{slot.weeks_paid} of {slot.duration_weeks} weeks</b></div>
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={slot.duration_weeks} aria-valuenow={slot.weeks_paid}><i style={{ width: `${Math.min(100, slot.weeks_paid / slot.duration_weeks * 100)}%` }} /></div>
-      <div className="meta"><span>Contributed {naira(slot.weeks_paid * slot.weekly_amount_kobo)}</span><span>{TERMS.total} {naira(slot.payout_kobo ?? slot.fixed_maturity_amount_kobo)}</span></div>
+      <div className="meta"><span>Contributed {naira(slot.weeks_paid * slot.weekly_amount_kobo)}</span><span>{TERMS.total} {naira(slot.payout_kobo ?? slot.fixed_maturity_amount_kobo)}</span>{!!slot.foodie_ref_bonus_kobo && <span>Includes Foodie referral bonus {naira(slot.foodie_ref_bonus_kobo)}</span>}</div>
       {chainInv && <div className="meta"><span>Standing</span><StandingBadge s={chainInv.standing} /></div>}
       {chainInv && <BonusLine inv={chainInv} bonus={slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks} />}
       {slot.status === 'cleared' && slot.bonus_awarded === false && slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks && <p className="bonus no"><span><b>Cleared without the {TERMS.bonus.toLowerCase()}.</b> No child contribution was in good standing at clearance, so only your total thrift is paid.</span></p>}

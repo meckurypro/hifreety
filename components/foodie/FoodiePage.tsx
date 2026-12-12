@@ -3,7 +3,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, Info, Sprout, Truck, Wallet, X } from 'lucide-react';
+import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, Gift, Info, Sprout, Truck, Wallet, X } from 'lucide-react';
 import PackageCard from './PackageCard';
 import { PAUSED_MESSAGE } from '@/lib/features';
 import EnrollmentCard from './EnrollmentCard';
@@ -27,6 +27,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
   const [pkgById, setPkgById] = useState<Record<string, FoodiePackage>>({});
   const [history, setHistory] = useState<FoodieLedger[]>([]);
   const [rules, setRules] = useState<Rules | null>(null);
+  const [bonus, setBonus] = useState<{ count: number; total_kobo: number; pending_kobo: number; applied_kobo: number; ready_kobo: number; amount_kobo: number; matured: boolean } | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
     const all = (p.data ?? []) as FoodiePackage[];
     setErr(''); setPkgs(all.filter(x => x.is_published)); setPkgById(Object.fromEntries(all.map(x => [x.id, x])));
     setMine((en.data ?? []) as FoodieEnrollment[]); setHistory((h.data ?? []) as FoodieLedger[]); setRules(ru.data as Rules); setLoaded(true);
+    const bn = await supabase.rpc('get_my_foodie_referral_bonus'); if (!bn.error) setBonus(bn.data as NonNullable<typeof bonus>); // extra information: Foodie works without it
   }, [supabase, userId]);
 
   useEffect(() => { load(); }, [load]);
@@ -101,6 +103,11 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
         : pkgs.map((p, i) => <PackageCard key={p.id} pkg={p} index={i} joined={activeIds.has(p.id)} onJoin={x => setDialog({ type: 'join', pkg: x })} />)}
     </section>
 
+    {bonus && <section className="card fd-rules">
+      <h3><Gift size={20} aria-hidden="true" /> Refer and earn</h3>
+      <p>Refer a friend with your referral code. When they join Foodie too, you earn {naira(bonus.amount_kobo)}. You must be an active Foodie member. The bonus is added to your next savings payout once your Foodie has matured and you clear that contribution.</p>
+      <div className="meta"><span>Referrals {bonus.count}</span><span>Earned {naira(bonus.total_kobo)}</span><span>{bonus.matured ? 'Ready' : 'Waiting'} {naira(bonus.matured ? bonus.ready_kobo : bonus.pending_kobo)}</span><span>Paid out {naira(bonus.applied_kobo)}</span></div>
+    </section>}
     <section className="card fd-rules">
       <h3><Info size={20} aria-hidden="true" /> How it works</h3>
       <ul>
@@ -108,7 +115,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
         <li>If your wallet is short, that month is not lost and there is no penalty. It shows as unpaid, and you pay it from this page, oldest month first. Foodstuff is only released once every month is paid.</li>
         <li>Everyone in a package saves in the same months and receives foodstuff in the same month.</li>
         <li>Enrolment closes on the first debit date of the package.</li>
-                <li>Foodie does not need a chain or referrals.</li>
+        <li>Registration is paid once, from your wallet, when you join.</li>
       </ul>
     </section>
 

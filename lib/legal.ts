@@ -30,6 +30,7 @@ export type LegalInfo = {
 };
 export const EMPTY_LEGAL: LegalInfo = { entity: '', rcNumber: '', address: '', supportEmail: '', supportPhone: '', supportHours: '', regulatoryStatus: '' };
 export const BRAND = 'Hifreety';
+const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 export function normalizeLegal(raw: unknown): LegalInfo {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out = { ...EMPTY_LEGAL };
@@ -167,11 +168,24 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet yourself, in the app. It is never taken automatically. It is shown on your plan and is not refunded. After clearing, the contribution is Cleared and you can request your withdrawal.` },
       { h: `The ${TERMS.bonus} has a condition.`, t: `Your payout is decided at the moment you clear. If at least one contribution chained under yours is in good standing at that moment, you receive the full ${TERMS.total}. If none is, you receive only the total ${TERMS.thrift} you paid across the plan’s weeks, without the ${TERMS.bonus}.` },
       { h: 'The chain.', t: `Your contributions are linked in order. Each new contribution you open is placed under your most recent one, up to 50 in total. Your own chained contributions use the same plan, and therefore the same amount, as your first contribution. The first contribution of a person you referred can be on any plan. When a person joins using your referral link or code, their first contribution is placed under your most recent contribution at that time. A contribution under yours, whether your own next one or someone you referred, counts for this condition.` },
-      { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity, and Hifreety pays no commission or cash reward for them. The only effect of a referral is the chain described above.` },
+      { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity. Hifreety pays no commission for them, except the Foodie referral bonus described in the Foodie section. Apart from that bonus, the only effect of a referral is the chain described above.` },
       { h: 'Good standing.', t: `A contribution is in good standing when it is not in default and more than half of its weeks have been paid. The app works this out and shows it. You can see your chain and each contribution’s standing under Chain & referrals.` },
       { h: 'You can wait.', t: `Before you clear, the app tells you whether the bonus would be awarded. If it would not, you may wait and clear later. Once you clear, the result is final and is not recalculated.` },
       { h: 'Understand this condition.', t: `Whether you receive the ${TERMS.bonus} depends partly on the contributions under yours, some of which may belong to other people. You do not control them.` },
       { h: 'What is not included.', t: `The ${TERMS.activation}, ${TERMS.clearance}, default payments and any T-shirt or cap are costs of the Service. They are not part of the total ${TERMS.thrift} or the ${TERMS.total}.` },
+    ],
+  },
+  {
+    id: 'foodie',
+    title: 'Foodie packages',
+    clauses: [
+      { h: 'What it is.', t: `Foodie is a separate way to save towards foodstuff for a celebration. Each package shows its monthly amount, number of months, registration fee, start month and delivery month. Read them before you join.` },
+      { h: 'Registration fee.', t: `A one-time registration fee, shown on the package, is paid from your wallet when you join. It is not refunded.` }, // CONFIRM
+      { h: 'Monthly payments.', t: `Your monthly amount is taken from your wallet on the debit day of each saving month. If your wallet is short, that month is not lost and there is no penalty. It shows as unpaid and you pay it in the app.` },
+      { h: 'Joining late.', t: `Where a package allows it, you can join after saving has started. The months already passed are owed on joining.` },
+      { h: 'Payments fill the oldest month first.', t: `Any payment you make towards Foodie covers your oldest unpaid month first, then the next.` },
+      { h: 'Foodstuff release.', t: `Foodstuff is released only once every month is paid, and it is delivered or collected as announced for the package.` },
+      { h: 'Foodie referral bonus.', t: `If you are an active Foodie member and someone you referred also joins Foodie, you earn a cash bonus of ${naira(r.foodie_referral_bonus_kobo)} for each person. You both receive your Foodie benefits. The bonus is counted in the app, can be used only after your own Foodie has matured, and is then added to your next savings payout when you clear that contribution. It is not paid to your wallet and is not paid separately.` }, // CONFIRM: active = saving or matured; how a bonus works if no savings payout follows
     ],
   },
   {
