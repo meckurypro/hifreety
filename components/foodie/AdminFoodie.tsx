@@ -3,7 +3,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ArrowRight, Download, Plus, X } from 'lucide-react';
+import { Download, Plus, X } from 'lucide-react';
 import { type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, lagosDay, owingMonths } from './foodie-utils';
 
 type Row = {
@@ -159,7 +159,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
       <label htmlFor="fp10">Display order</label><input id="fp10" className="field" inputMode="numeric" value={form.display_order} onChange={set('display_order')} />
       <label className="ad-check"><input type="checkbox" checked={form.is_published} onChange={set('is_published')} /> Published (members can see and join it)</label>
       <label className="ad-check"><input type="checkbox" checked={form.allow_late_join} onChange={set('allow_late_join')} /> Members can join after saving starts and pay earlier months (until the delivery month)</label>
-      <button className="btn ok wide" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save package'} <ArrowRight size={18} /></button>
+      <button className="btn ok wide" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save package'}</button>
     </div></div>}
   </>;
 }
@@ -185,6 +185,6 @@ export function FoodieLimits({ supabase, say }: { supabase: SupabaseClient; say:
     <p>How many ongoing Foodie packages one phone number, and one BVN, can have at the same time. A package is ongoing until all its saving months are paid. Changing these does not affect existing members.</p>
     <label htmlFor="fl1">Ongoing packages per phone number</label><input id="fl1" className="field" inputMode="numeric" maxLength={2} value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, ''))} />
     <label htmlFor="fl2">Ongoing packages per BVN</label><input id="fl2" className="field" inputMode="numeric" maxLength={2} value={bvn} onChange={e => setBvn(e.target.value.replace(/\D/g, ''))} />
-    <button className="btn ok wide" disabled={busy} onClick={save}>Save limits <ArrowRight size={18} /></button>
+    <button className="btn ok wide" disabled={busy} onClick={save}>Save limits</button>
   </div>;
 }

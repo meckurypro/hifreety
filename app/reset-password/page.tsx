@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 // Reached from the password-reset email link (a temporary recovery session is already active).
@@ -32,7 +32,7 @@ export default function ResetPassword() {
     <div className="verify-icon"><CheckCircle2 size={44} /></div>
     <h1 className="verify-title">Password changed</h1>
     <p className="verify-lead">Your password has been updated. You are signed in.</p>
-    <button className="btn ok wide" onClick={() => window.location.assign('/')}>Continue to my account <ArrowRight size={18} /></button>
+    <button className="btn ok wide" onClick={() => window.location.assign('/')}>Continue to my account</button>
   </div></div>;
 
   return <div className="auth"><form className="card auth-card" onSubmit={submit} noValidate>
@@ -44,7 +44,7 @@ export default function ResetPassword() {
     <label htmlFor="np2">Type it again</label>
     <input id="np2" className="field" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} />
     {err && <p className="auth-err" role="alert"><AlertCircle size={20} /> {err}</p>}
-    <button className="btn ok wide" disabled={busy || !pw || !pw2}>{busy ? 'Please wait…' : 'Save new password'} <ArrowRight size={18} /></button>
+    <button className="btn ok wide" disabled={busy || !pw || !pw2}>{busy ? 'Please wait…' : 'Save new password'}</button>
     <a className="link auth-switch" href="/login">Back to sign in</a>
   </form></div>;
 }

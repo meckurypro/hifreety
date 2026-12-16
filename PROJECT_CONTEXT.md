@@ -330,3 +330,18 @@ Confirmed today (member): start investment, clear default(s), clear investment, 
 Confirmed today (admin): send/retry Paystack payout, approve/reject/mark paid/processing, verify and credit a payment, scan and credit last 3 days, publish/unpublish a plan, save changes to a live plan, view a full BVN, verify/reject BVN, send announcement/email, mark Foodie delivered, turn a feature off.
 
 When adding a new action that matches the rule above, add its confirm in the same change.
+
+
+## Interface redesign (16 December 2026)
+
+Audience: people who are not technical, mostly on Android phones. Rules to keep when adding screens:
+
+- **One next step.** Home shows a single prompt at a time, in this order: suspended, set-up list, start first contribution, finish activation, create PIN. Do not stack prompts. One solid button per card; everything else is an outline button or a link.
+- **The thrift card** (`components/ThriftCard.tsx`) is how progress is shown: one box a week, ten to a row, stamped when paid. Use it instead of percentages.
+- **Set-up list** (`components/SetupList.tsx`) is the only description of what a new member still has to do. It is used on Home and in the "finish setting up" dialog.
+- **Profile** is a list of topics that open one at a time (`sec` state, `openProfile('bvn')` opens a given one).
+- **Words on screen**: "missed week" (the Terms and the database say "default"), "bank account" (payout account), "add money" (fund wallet), "invite friends" and "linked contribution" (referral, chain, child contribution). `TERMS` labels are unchanged.
+- **The Cash Bonus condition is always shown** next to a bonus figure before someone commits. Wording: `BONUS_RULE` in `lib/terms.ts`. The landing page also states the fees, the activation deadline and the double payment before sign-up. Keep these.
+- **Style**: tokens at the top of `app/globals.css` (green = Hifreety/paid, honey = needs you soon, red = missed). Typeface is Lexend, self-hosted. Any new typeface must contain the naira sign.
+- Sign-up no longer asks for gender (optional, in Profile). The invite code field opens on request or from an invite link.
+- SQL 36 adds indexes only.

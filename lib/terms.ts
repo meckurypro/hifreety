@@ -20,6 +20,10 @@ export const TERMS = {
   total: 'Total Payout',
 } as const;
 
+// The condition on the Cash Bonus in everyday words. Shown wherever a plan's bonus or Total Payout is shown before a
+// member commits. Same rule as slot_standing() / clear_savings_maturity(); update both together.
+export const BONUS_RULE = 'It is paid only if, when you clear, another contribution linked to yours (your own next one, or a friend’s you invited) has paid more than half of its weeks and has no missed week outstanding.';
+
 // Payout timing shown wherever a member clears a contribution or requests a withdrawal.
 // Paystack moves money automatically, but the member's bank can take up to this long to show it.
 export const PAYOUT_DAYS = 7;

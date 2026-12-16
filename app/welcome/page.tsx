@@ -1,130 +1,92 @@
 // Public landing page. Visitors without a session see this at "/" (middleware rewrites "/" here);
-// signed-in members still get the app at "/". No figures are written here: plan amounts live in the
-// database and are shown inside the app, after sign-in.
+// signed-in members still get the app at "/". No plan amounts are written here: they live in the database and
+// are shown inside the app, after sign-in. The costs and conditions are stated here on purpose, before sign-up.
 import type { Metadata } from 'next';
-import { ArrowRight } from 'lucide-react';
-import LandingFx from '@/components/landing/LandingFx';
+import { Check, Phone } from 'lucide-react';
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
+import { normalizeRules } from '@/lib/rules';
+import { BONUS_RULE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Hifreety Empowerment · Weekly thrift, a payout fixed in advance',
-  description: 'Choose a plan, fund your wallet by bank transfer, and your Weekly Thrift runs every Saturday. Hifreety Empowerment Foundation is an NGO.',
+  title: 'Hifreety Empowerment: weekly thrift, every Saturday',
+  description: 'Choose a plan, add money by bank transfer, and your weekly thrift is taken every Saturday. Hifreety Empowerment Foundation is an NGO, not a bank.',
 };
 export const dynamic = 'force-dynamic';
 
-const BARS = [22, 30, 38, 46, 55, 63, 72, 80, 88, 100];
-
-const STEPS_SHORT: [string, string][] = [
-  ['Activate', 'Complete your profile, then open your first contribution and pay your first weeks together.'],
-  ['Thrift', 'Your Weekly Thrift is taken from your wallet every Saturday.'],
-  ['Maturity', 'After the last week, your plan reaches maturity.'],
-  ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
-  ['Withdraw', 'Send your Total Payout to your bank account.'],
-];
+const PAID = 14; const WEEKS = 25; // an example card, not a member's figures
 
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
   const supa = await userClient();
-  const [{ data }, fl] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags')]);
+  const [{ data }, fl, rl] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags'), supa.rpc('get_public_rules')]);
+  const rules = normalizeRules(rl.data);
   const info = normalizeLegal(data);
   const open = normalizeFlags(fl.data).new_signups; // admins can close new sign-ups (Admin -> Features)
   const year = new Date().getFullYear();
 
-  return <div className="lp">
-    <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('lp-js')" }} />
-    <LandingFx />
+  const steps: [string, string][] = [
+    ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.'],
+    ['Add money', 'We give you your own account number. Transfer to it from any bank app.'],
+    ['Pay every Saturday', 'Your weekly amount is taken from your wallet. Each paid week is marked on your card.'],
+    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. It is expected in your bank within ${PAYOUT_DAYS} working days.`],
+  ];
+  const facts: [string, string][] = [
+    ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
+    ['Starting is a commitment', `After you start your first plan, you pay the next ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, it is reversed and nothing is refunded.`],
+    ['A missed week costs double', 'If your wallet is short on Saturday, that week is missed. You pay twice the weekly amount to continue.'],
+    [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} Otherwise you receive only the weekly amounts you paid in.`],
+  ];
+  const cta = open ? <a className="btn ok" href="/login?mode=signup">Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>;
 
-    <header className="lp-nav">
-      <div className="lp-wrap">
-        <a href="/" aria-label="Hifreety Empowerment"><img src="/logo.png" alt="Hifreety Empowerment" /></a>
-        <nav className="lp-nav-r" aria-label="Account">
-          <a className="in" href="/login">Sign in</a>
-          {open && <a className="lp-btn dark sm" href="/login?mode=signup">Create account</a>}
-        </nav>
-      </div>
-    </header>
+  return <div className="lp">
+    <header className="lp-nav"><div className="lp-wrap">
+      <a href="/" className="lp-brand" aria-label="Hifreety Empowerment"><img src="/logo-mark.png" alt="" /><span><b>Hifreety</b><small>Empowerment</small></span></a>
+      <a className="btn ghost" href="/login">Sign in</a>
+    </div></header>
 
     <main>
-      <section className="lp-hero">
-        <svg className="lp-swoosh" viewBox="0 0 1000 520" aria-hidden="true">
-          <defs><linearGradient id="lpg" x1="0" x2="1"><stop offset="0" stopColor="#d4a017" stopOpacity="0" /><stop offset=".45" stopColor="#d4a017" /><stop offset="1" stopColor="#ecc650" /></linearGradient></defs>
-          <path d="M10 470 C 230 250, 560 130, 960 70" strokeWidth="3" />
-          <path d="M60 500 C 300 320, 620 200, 990 150" strokeWidth="1.5" />
-        </svg>
-        <div className="lp-wrap">
-          <div>
-            <h1 data-r>Weekly thrift.<br />A payout <em>fixed in advance.</em></h1>
-            <p className="lp-sub" data-r style={{ ['--d' as string]: '120ms' }}>Choose a plan, fund your wallet by bank transfer, and your Weekly Thrift is taken every Saturday.</p>
-            <div className="lp-cta" data-r style={{ ['--d' as string]: '240ms' }}>
-              {open ? <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a> : <span className="lp-closed">New sign-ups are closed right now.</span>}
-              <a className="lp-link" href="/login">{open ? 'I already have an account' : 'Sign in'}</a>
-            </div>
-          </div>
-          <div className="lp-card" aria-hidden="true" data-r style={{ ['--d' as string]: '200ms' }}>
-            <div className="lp-card-top">
-              <div><small>Weekly Thrift</small><b>Every Saturday</b></div>
-              <span className="dot" />
-            </div>
-            <div className="lp-bars">
-              {BARS.map((h, i) => <i key={i} className={`lp-bar${i === BARS.length - 1 ? ' last' : ''}`} style={{ ['--h' as string]: `${h}%`, ['--i' as string]: i }} />)}
-            </div>
-            <div className="lp-card-bot">
-              <div><small>Plan</small><b>Fixed from day one</b></div>
-              <p className="gold">Total Payout</p>
-            </div>
-          </div>
+      <section className="lp-hero"><div className="lp-wrap">
+        <div>
+          <h1>Your weekly thrift, every Saturday</h1>
+          <p>Choose a plan and add money from your bank app. We take a fixed amount each Saturday and mark your card, week by week.</p>
+          <div className="lp-cta">{cta}<a className="link" href="#how">See how it works</a></div>
         </div>
-        <span className="lp-cue" aria-hidden="true" />
-      </section>
+        <figure className="lp-card" aria-label="Example of a thrift card with 14 of 25 weeks paid">
+          <div className="lp-card-top"><b>Thrift card</b><span>Example</span></div>
+          <div className="lp-boxes" aria-hidden="true">{Array.from({ length: WEEKS }, (_, i) => <i key={i} className={i < PAID ? 'paid' : i === PAID ? 'now' : ''} style={{ ['--i' as string]: i }}><span>{i + 1}</span>{i < PAID && <Check />}</i>)}</div>
+          <figcaption>{PAID} of {WEEKS} weeks paid</figcaption>
+        </figure>
+      </div></section>
 
-      <section className="lp-how">
-        <div className="lp-wrap">
-          <div className="lp-how-l">
-            <span className="lp-kick">How it works</span>
-            <h2>Five steps. Nothing hidden.</h2>
-            <p>Every plan’s amounts are fixed before you begin. <a href="/about">About us</a></p>
-          </div>
-          <ol className="lp-steps">
-            {STEPS_SHORT.map(([t, d], i) => <li className="lp-step" key={t}>
-              <span className="n">{String(i + 1).padStart(2, '0')}</span>
-              <div><h3>{t}</h3><p>{d}</p></div>
-            </li>)}
-          </ol>
-        </div>
-      </section>
+      <section className="lp-how" id="how"><div className="lp-wrap">
+        <h2>How it works</h2>
+        <ol>{steps.map(([t, d], i) => <li key={t}><span aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>
+      </div></section>
 
-      <section className="lp-end">
-        <div className="lp-wrap">
-          <div className="lp-end-box" data-r>
-            <h2>Ready when <em>you are.</em></h2>
-            <div className="row">
-              {open ? <a className="lp-btn dark" href="/login?mode=signup">Create account <ArrowRight size={18} /></a> : <span className="lp-closed">New sign-ups are closed right now.</span>}
-              <a className="lp-link" href="/login">Sign in</a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section className="lp-know"><div className="lp-wrap">
+        <div><h2>Know this before you start</h2><p>No surprises later. Read these four points, then decide.</p></div>
+        <dl>{facts.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+      </div></section>
+
+      <section className="lp-end"><div className="lp-wrap">
+        <h2>Questions? Talk to a person</h2>
+        <p>{info.regulatoryStatus || `${info.entity || 'Hifreety Empowerment Foundation'} is a non-governmental organisation. It is not a bank.`} Read our <a href="/about">About page</a> and <a href="/terms">full Terms</a> any time.</p>
+        <div className="lp-cta">{info.supportPhone && <a className="btn ghost" href={`tel:${info.supportPhone.replace(/[^+\d]/g, '')}`}><Phone size={20} aria-hidden="true" /> Call {info.supportPhone}</a>}{cta}</div>
+      </div></section>
     </main>
 
-    <footer className="lp-foot">
-      <div className="lp-wrap">
-        <div>
-          <img src="/logo.png" alt="Hifreety Empowerment" />
-          <div className="lp-foot-m">
-            <span>© {year} {info.entity || 'Hifreety'}{info.rcNumber ? ` · RC ${info.rcNumber}` : ''}</span>
-            {info.address && <span>{info.address}</span>}
-            {(info.supportEmail || info.supportPhone) && <span>{[info.supportEmail, info.supportPhone, info.supportHours].filter(Boolean).join(' · ')}</span>}
-          </div>
-        </div>
-        <nav className="lp-foot-l" aria-label="Legal">
-          <a href="/about">About</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-        </nav>
+    <footer className="lp-foot"><div className="lp-wrap">
+      <div>
+        <b>{info.entity || 'Hifreety Empowerment Foundation'}{info.rcNumber ? `, RC ${info.rcNumber}` : ''}</b>
+        {info.address && <p>{info.address}</p>}
+        {info.supportEmail && <p><a href={`mailto:${info.supportEmail}`}>{info.supportEmail}</a></p>}
+        {info.supportHours && <p>{info.supportHours}</p>}
+        <p>© {year} Hifreety</p>
       </div>
-    </footer>
+      <nav aria-label="Legal"><a href="/about">About us</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+    </div></footer>
   </div>;
 }

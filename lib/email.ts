@@ -32,6 +32,6 @@ export function renderEmail(opts: { subject: string; body: string; name: string;
   const brand = esc(opts.brand || 'Hifreety');
   return {
     text: `${text}\n\n— ${opts.brand || 'Hifreety'}\nYou are receiving this because you have a ${opts.brand || 'Hifreety'} account.`,
-    html: `<div style="background:#fafbf6;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#16281c"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e4eadc;border-radius:14px;overflow:hidden"><div style="background:#0d4a22;padding:16px 24px;border-bottom:3px solid #d4a017;color:#fff;font-size:18px;font-weight:700">${brand}</div><div style="padding:24px;font-size:16px">${html}</div><div style="padding:14px 24px;background:#f3f6ec;color:#5a6b5f;font-size:12px">You are receiving this because you have a ${brand} account.</div></div></div>`,
+    html: `<div style="background:#f4f7f1;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#16281c"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e4eadc;border-radius:14px;overflow:hidden"><div style="background:#0c3a22;padding:16px 24px;border-bottom:3px solid #f3b32e;color:#fff;font-size:18px;font-weight:700">${brand}</div><div style="padding:24px;font-size:16px">${html}</div><div style="padding:14px 24px;background:#f3f6ec;color:#5a6b5f;font-size:12px">You are receiving this because you have a ${brand} account.</div></div></div>`,
   };
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 
 type Row = { id: string; reference: string; kind: string; direction: 'credit' | 'debit'; amount_kobo: number; description: string; created_at: string };
-const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['thrift', 'Weekly Thrift'], ['foodie', 'Foodie'], ['fees', 'Fees & defaults']] as const;
+const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['thrift', 'Weekly Thrift'], ['foodie', 'Foodie'], ['fees', 'Fees and missed weeks']] as const;
 type F = typeof FILTERS[number][0];
 const THRIFT = new Set(['slot_opening_contribution', 'weekly_contribution']);
 const FOODIE = new Set(['foodie_registration_fee', 'foodie_contribution']);

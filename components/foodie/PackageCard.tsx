@@ -1,6 +1,6 @@
 // components/foodie/PackageCard.tsx
 'use client';
-import { CalendarDays, CheckCircle2, Lock, ShoppingBasket, Truck, Wallet, ArrowRight } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Lock, ShoppingBasket, Truck, Wallet } from 'lucide-react';
 import { FOOD_ICONS } from './FoodIcons';
 import {
   type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, enrolmentOpen, enrolmentCloses, joinsLate, dueAt, startsIn, lagosDay, ordinal,
@@ -31,7 +31,7 @@ export default function PackageCard({ pkg, index, joined, onJoin }: {
       ? <div className="fd-state ok"><CheckCircle2 size={20} aria-hidden="true" /> You are in this package</div>
       : open
         ? <>{late ? <small className="fd-hint">Saving started in {monthLong(pkg.start_month)}. You can still join.</small> : hint && <small className="fd-hint">{hint}. Join before {lagosDay(enrolmentCloses(pkg))}.</small>}
-            <button className="btn ok wide" onClick={() => onJoin(pkg)}>Join this package <ArrowRight size={18} /></button></>
+            <button className="btn ok wide" onClick={() => onJoin(pkg)}>Join this package</button></>
         : <div className="fd-state"><Lock size={18} aria-hidden="true" /> Enrolment closed. Saving began on {lagosDay(dueAt(pkg.start_month, pkg.debit_day, 0))}</div>}
   </article>;
 }

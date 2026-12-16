@@ -3,11 +3,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, Gift, Info, Sprout, Truck, Wallet, X } from 'lucide-react';
+import { AlertCircle, ArrowDownLeft, ArrowUpRight, Gift, Info, X } from 'lucide-react';
 import PackageCard from './PackageCard';
 import { PAUSED_MESSAGE } from '@/lib/features';
 import EnrollmentCard from './EnrollmentCard';
-import { HERO_ICONS } from './FoodIcons';
 import {
   type FoodiePackage, type FoodieEnrollment, type FoodieLedger, type Say, FOODIE_KINDS, FOODIE_KIND_LABEL,
   naira, monthLong, lagosDay, lagosDayLong, dueAt, ordinal, owingMonths, elapsedMonths,
@@ -79,15 +78,8 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
     {err && <div className="banner" role="alert"><AlertCircle size={20} />{err}<button className="btn light" onClick={load}>Retry</button></div>}
 
     <section className="fd-hero" aria-label="Foodie">
-      <div className="fd-hero-icons" aria-hidden="true">{HERO_ICONS.map((I, i) => <span key={i} style={{ animationDelay: `${i * 0.35}s` }}><I size={26} /></span>)}</div>
       <h2>Foodie</h2>
-      <p>Save a little each month. Collect a full foodstuff package when the time comes.</p>
-    </section>
-
-    <section className="fd-steps" aria-label="How Foodie works">
-      <div><span><Sprout size={22} /></span><b>Join</b><small>Pick a package and pay the registration fee.</small></div>
-      <div><span><Wallet size={22} /></span><b>Save monthly</b><small>Your wallet is charged automatically each saving month.</small></div>
-      <div><span><Truck size={22} /></span><b>Collect</b><small>Receive your foodstuff in the delivery month.</small></div>
+      <p>Pay a fixed amount each month and receive your foodstuff package in the delivery month.</p>
     </section>
 
     {mine.length > 0 && <section>
@@ -104,9 +96,9 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
     </section>
 
     {bonus && <section className="card fd-rules">
-      <h3><Gift size={20} aria-hidden="true" /> Refer and earn</h3>
-      <p>Refer a friend. When they join Foodie too, you earn {naira(bonus.amount_kobo)}, added to your next savings payout after your Foodie matures.</p>
-      <div className="meta"><span>Referrals {bonus.count}</span><span>Earned {naira(bonus.total_kobo)}</span><span>{bonus.matured ? 'Ready' : 'Waiting'} {naira(bonus.matured ? bonus.ready_kobo : bonus.pending_kobo)}</span><span>Paid out {naira(bonus.applied_kobo)}</span></div>
+      <h3><Gift size={20} aria-hidden="true" /> Invite a friend to Foodie</h3>
+      <p>When a friend you invited joins Foodie too, you earn {naira(bonus.amount_kobo)}, added to your next savings payout after your Foodie matures.</p>
+      {[['Friends who joined', String(bonus.count)], ['Earned', naira(bonus.total_kobo)], [bonus.matured ? 'Ready' : 'Waiting', naira(bonus.matured ? bonus.ready_kobo : bonus.pending_kobo)], ['Paid out', naira(bonus.applied_kobo)]].map(([a, c]) => <div className="meta" key={a}><span>{a}</span><b>{c}</b></div>)}
     </section>}
     <section className="card fd-rules">
       <h3><Info size={20} aria-hidden="true" /> How it works</h3>
@@ -151,12 +143,12 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
               ? <div className="notice"><AlertCircle size={22} /><div><p>{PAUSED_MESSAGE.foodie}</p></div></div>
               : !profileComplete
               ? <><div className="notice"><AlertCircle size={22} /><div><p>Complete your profile first. Still needed: {missing.join(', ')}.</p></div></div>
-                  <button className="btn ok wide" onClick={() => { setDialog(null); onProfile(); }}>Complete profile <ArrowRight size={18} /></button></>
+                  <button className="btn ok wide" onClick={() => { setDialog(null); onProfile(); }}>Complete profile</button></>
               : !enough
                 ? <><div className="notice"><AlertCircle size={22} /><div><p>Your wallet needs {naira(fee)} for the registration fee. Fund your wallet, then come back.</p></div></div>
-                    <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet <ArrowRight size={18} /></button></>
+                    <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet</button></>
                 : <><p className="fine">{owe > 0 ? `After joining, pay the earlier months from this page. The oldest is paid first.` : `After joining, ${naira(p.monthly_amount_kobo)} is taken from your wallet each saving month starting ${lagosDay(first)}. Enrolment closes then.`}</p>
-                    <button className="btn ok wide" disabled={busy} onClick={() => join(p)}>{busy ? 'Joining…' : fee > 0 ? `Pay ${naira(fee)} and join` : 'Join'} <ArrowRight size={18} /></button></>}
+                    <button className="btn ok wide" disabled={busy} onClick={() => join(p)}>{busy ? 'Joining…' : fee > 0 ? `Pay ${naira(fee)} and join` : 'Join'}</button></>}
           </>;
         })()}
 
@@ -170,9 +162,9 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
               <div><dt>Your wallet</dt><dd>{naira(balance)}</dd></div>
             </dl>
             {can >= 1
-              ? <button className="btn ok wide" disabled={busy} onClick={() => payMissed(e, can)}>{busy ? 'Paying…' : `Pay ${can} month${can === 1 ? '' : 's'} · ${naira(total)}`} <ArrowRight size={18} /></button>
+              ? <button className="btn ok wide" disabled={busy} onClick={() => payMissed(e, can)}>{busy ? 'Paying…' : `Pay ${can} month${can === 1 ? '' : 's'}: ${naira(total)}`}</button>
               : <><div className="notice"><AlertCircle size={22} /><div><p>Your wallet needs {naira(e.monthly_amount_kobo)} for the oldest month. Fund it, then pay.</p></div></div>
-                  <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet <ArrowRight size={18} /></button></>}
+                  <button className="btn ok wide" onClick={() => { setDialog(null); onFund(); }}>Fund wallet</button></>}
           </>;
         })()}
       </div>

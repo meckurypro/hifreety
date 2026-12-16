@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { normalizePhone } from '@/lib/phone';
 import { markFullLogin } from '@/lib/security';
@@ -11,7 +11,7 @@ export default function Login() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [ref, setRef] = useState('');
-  const [gender, setGender] = useState(''); const [confirm, setConfirm] = useState('');
+  const [hasCode, setHasCode] = useState(false); const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false); const [show2, setShow2] = useState(false);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
@@ -25,7 +25,7 @@ export default function Login() {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('error')) setErr('That link has expired or was already used. Please request a new one.');
     const r = (sp.get('ref') || '').trim().toUpperCase();
-    if (/^[A-Z0-9]{4,12}$/.test(r)) { setRef(r); setMode('up'); } // opened from a referral link
+    if (/^[A-Z0-9]{4,12}$/.test(r)) { setRef(r); setHasCode(true); setMode('up'); } // opened from a referral link
     else if (sp.get('mode') === 'signup') setMode('up'); // opened from the landing page's Create account button
   }, []);
   useEffect(() => { createClient().rpc('get_feature_flags').then(({ data, error }) => { if (!error) setSignupsOpen(normalizeFlags(data).new_signups); }); }, []);
@@ -37,6 +37,7 @@ export default function Login() {
     e.preventDefault(); if (busy) return;
     setErr('');
     const mail = email.trim();
+    if (mode === 'in' && (!mail || !password)) return setErr('Please enter your email or phone number, and your password.');
     if (mode === 'reset') {
       if (!/^\S+@\S+\.\S+$/.test(mail)) return setErr('Please enter the email address you used to sign up.');
       setBusy(true);
@@ -53,6 +54,7 @@ export default function Login() {
       if (!signupsOpen) return;
       if (name.trim().length < 2) return setErr('Please enter your full name.');
       if (!normalizePhone(phone)) return setErr('Please enter a valid phone number, for example 08012345678.');
+      if (!/^\S+@\S+\.\S+$/.test(mail)) return setErr('Please enter your email address, for example name@gmail.com.');
       if (password.length < 8) return setErr('Your password must be at least 8 characters.');
       if (confirm !== password) return setErr('The two passwords do not match. Please type them again.');
       if (!agree) return setErr('Please tick the box to agree to the Terms and Conditions and the Privacy Policy.');
@@ -82,11 +84,11 @@ export default function Login() {
         const code = ref.trim().toUpperCase();
         if (code) {
           const v = await supabase.rpc('referral_code_valid', { p_code: code });
-          if (v.data !== true) return setErr('That referral code is not valid. Check it, or clear the field to continue without one.');
+          if (v.data !== true) return setErr('That invite code is not valid. Check it, or clear the field to continue without one.');
         }
         const { data, error } = await supabase.auth.signUp({
           email: mail, password,
-          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), ...(gender ? { gender } : {}), terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(code ? { referral_code: code } : {}) } },
+          options: { emailRedirectTo: redirectTo(), data: { full_name: name.trim(), phone: normalizePhone(phone), terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), ...(code ? { referral_code: code } : {}) } },
         });
         if (error) {
           if (/database error/i.test(error.message)) {
@@ -143,7 +145,7 @@ export default function Login() {
       <a href="/" className="auth-logo-link" aria-label="Hifreety Empowerment, go to the home page"><img src="/logo.png" alt="" className="auth-logo" /></a>
       <h2>Sign-ups are closed right now</h2>
       <p className="fine reset-lead">We are not opening new accounts at the moment. Please check back soon. If you already have an account, you can sign in.</p>
-      <button className="btn ok wide" onClick={() => { setMode('in'); setErr(''); }}>Sign in <ArrowRight size={18} /></button>
+      <button className="btn ok wide" onClick={() => { setMode('in'); setErr(''); }}>Sign in</button>
     </div>
   </div>;
 
@@ -151,19 +153,19 @@ export default function Login() {
     <form className="card auth-card" onSubmit={submit} noValidate>
       <a href="/" className="auth-logo-link" aria-label="Hifreety Empowerment, go to the home page"><img src="/logo.png" alt="" className="auth-logo" /></a>
       <h2>{mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create your account' : 'Reset your password'}</h2>
+      {mode === 'up' && <p className="fine reset-lead">We will email you a link to confirm your account.</p>}
       {mode === 'reset' && <p className="fine reset-lead">Enter the email you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'up' && <><label htmlFor="n">Full name</label><input id="n" className="field" autoComplete="name" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
-        <label htmlFor="gd">Gender (optional)</label><select id="gd" className="field" value={gender} onChange={e => setGender(e.target.value)}><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Prefer not to say</option></select>
         <label htmlFor="p">Phone number</label><input id="p" className="field" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} />
-        <label htmlFor="rc">Referral code (optional)</label><input id="rc" className="field" placeholder="If someone invited you" autoComplete="off" autoCapitalize="characters" maxLength={12} value={ref} onChange={e => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} /></>}
+</>}
       <label htmlFor="e">{mode === 'in' ? 'Email or phone number' : 'Email'}</label><input id="e" className="field" type={mode === 'in' ? 'text' : 'email'} autoComplete={mode === 'in' ? 'username' : 'email'} value={email} onChange={e => setEmail(e.target.value)} />
-      {mode !== 'reset' && <>      <label htmlFor="w">Password</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
+      {mode !== 'reset' && <>      <label htmlFor="w">{mode === 'up' ? 'Choose a password (at least 8 characters)' : 'Password'}</label><div className="pw"><input id="w" className="field" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
       {mode === 'in' && <button type="button" className="link forgot" onClick={() => { setMode('reset'); setErr(''); }}>Forgot your password?</button>}
-      {mode === 'up' && <><label htmlFor="w2">Confirm password</label><div className="pw"><input id="w2" className="field" type={show2 ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /><button type="button" className="pw-eye" aria-label={show2 ? 'Hide password' : 'Show password'} aria-pressed={show2} onClick={() => setShow2(v => !v)}>{show2 ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
-      {mode === 'up' && <small className="fine">At least 8 characters. We will email you a link to confirm your account.</small>}
+      {mode === 'up' && <><label htmlFor="w2">Type the password again</label><div className="pw"><input id="w2" className="field" type={show2 ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /><button type="button" className="pw-eye" aria-label={show2 ? 'Hide password' : 'Show password'} aria-pressed={show2} onClick={() => setShow2(v => !v)}>{show2 ? <EyeOff size={22} /> : <Eye size={22} />}</button></div></>}
+      {mode === 'up' && (hasCode ? <><label htmlFor="rc">Invite code</label><input id="rc" className="field" autoComplete="off" autoCapitalize="characters" maxLength={12} value={ref} onChange={e => setRef(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} /></> : <button type="button" className="link" onClick={() => setHasCode(true)}>I have an invite code</button>)}
       {mode === 'up' && <label className="agree" htmlFor="ag"><input id="ag" type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>}
       {err && <p className="auth-err" role="alert"><AlertCircle size={20} /> {err}</p>}
-      <button className="btn ok wide" disabled={busy || !email || (mode !== 'reset' && !password)}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'} <ArrowRight size={18} /></button>
+      <button className="btn ok wide" disabled={busy}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}</button>
       {(mode !== 'in' || signupsOpen) && <button type="button" className="link auth-switch" onClick={() => { setMode(mode === 'up' ? 'in' : mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? 'New here? Create an account' : mode === 'up' ? 'Already have an account? Sign in' : 'Back to sign in'}</button>}
     </form>
   </div>;

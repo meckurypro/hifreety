@@ -10,9 +10,9 @@ export default function ShortfallBanner({ f, balance, naira, weekday, onFund }: 
   const day = weekday(f.dueAt);
   return <div className="shortfall" role="alert">
     <AlertCircle size={26} aria-hidden="true" />
-    <div className="grow"><b>You’re {naira(f.shortfall)} short for {day}</b>
-      <p>On {day} we take {naira(f.total)} ({TERMS.thrift}, {f.count === 1 ? '1 contribution' : `${f.count} contributions`}). Your wallet has {naira(balance)}.
-        {f.willDefault.length > 0 && <> Without funding, {f.willDefault.join(', ')} would go into default.</>}</p></div>
-    <button className="btn ok" onClick={onFund}>Fund now</button>
+    <div className="grow"><b>Add {naira(f.shortfall)} before {day}</b>
+      <p>On {day} we take {naira(f.total)} for {f.count === 1 ? '1 contribution' : `${f.count} contributions`}. Your wallet has {naira(balance)}.
+        {f.willDefault.length > 0 && <> If it is not enough, {f.willDefault.join(', ')} will miss a week, and you pay double to continue.</>}</p></div>
+    <button className="btn ok" onClick={onFund}>Add money</button>
   </div>;
 }

@@ -14,7 +14,7 @@ export function PayoutPicker({ accounts, selected, onSelect, banks, onAdded, say
   const [adding, setAdding] = useState(accounts.length === 0);
   return <div className="picker">
     {accounts.map(a => <button key={a.id} type="button" className={`choice ${selected === a.id ? 'on' : ''}`} onClick={() => onSelect(a.id)}>
-      <b>{a.bank_name}{a.is_default ? ' · Default' : ''}</b><span>{last4(a.account_number)} · {a.account_name}</span>
+      <b>{a.bank_name}{a.is_default ? ' (main account)' : ''}</b><span>{a.account_name}, {last4(a.account_number)}</span>
     </button>)}
     {adding
       ? <AddAccountForm beforeSave={beforeSave} banks={banks} say={say} onSaved={a => { setAdding(false); onAdded(a); }} onCancel={accounts.length ? () => setAdding(false) : undefined} />
@@ -29,21 +29,21 @@ export function PayoutAccountsView({ accounts, banks, busy, onAdded, onDefault, 
 }) {
   const [adding, setAdding] = useState(false);
   return <>
-    <div className="card notice-card"><div className="notice"><ShieldCheck size={24} /><div><p>Your payouts are paid straight to your bank account. They never go into your wallet. Set where you want to be paid here, and you can pick a different account whenever you request a withdrawal.</p></div></div></div>
-    {accounts.length === 0 && !adding && <p className="empty">You have not added a payout account yet.</p>}
+    <div className="card notice-card"><div className="notice"><ShieldCheck size={24} /><div><p>This is where we send your money when you withdraw. Use an account in your own name.</p></div></div></div>
+    {accounts.length === 0 && !adding && <p className="empty">You have not added a bank account yet.</p>}
     {accounts.map(a => <div className="card pkg payacct" key={a.id}>
-      <div className="row"><div className="slot-symbol"><Landmark size={22} /></div><div className="grow"><b>{a.bank_name}</b><small>{last4(a.account_number)} · {a.account_name}</small></div>{a.is_default && <span className="status verified">Default</span>}</div>
+      <div className="row"><div className="slot-symbol"><Landmark size={22} /></div><div className="grow"><b>{a.bank_name}</b><small>{a.account_name}, {last4(a.account_number)}</small></div>{a.is_default && <span className="status verified">Main</span>}</div>
       {a.ownership_check === 'bvn_matched' && <small className="fine"><ShieldCheck size={14} /> Confirmed as linked to your BVN.</small>}
       {a.ownership_check === 'name_only' && <small className="fine">Account name matches your profile.</small>}
       {!a.name_matches_profile && <small className="neg">The account name differs from your profile name. An admin will review payouts to this account.</small>}
       <div className="ad-actions">
-        {!a.is_default && <button className="btn ghost" disabled={busy} onClick={() => onDefault(a)}>Make default</button>}
+        {!a.is_default && <button className="btn ghost" disabled={busy} onClick={() => onDefault(a)}>Make main account</button>}
         <button className="btn ghost" disabled={busy} onClick={() => onRemove(a)}>Remove</button>
       </div>
     </div>)}
     {adding
       ? <div className="card"><AddAccountForm beforeSave={beforeSave} banks={banks} say={say} onSaved={a => { setAdding(false); onAdded(a); }} onCancel={() => setAdding(false)} /></div>
-      : accounts.length < 5 && <button className="btn ok wide" onClick={() => setAdding(true)}><Plus size={20} /> Add payout account</button>}
+      : accounts.length < 5 && <button className="btn ok wide" onClick={() => setAdding(true)}><Plus size={20} /> Add a bank account</button>}
     {onProfile && <button className="link-row" onClick={onProfile}><UserRound size={20} aria-hidden="true" /><span><b>Your profile</b><small>Payouts should go to an account in your own name</small></span><ChevronRight size={18} aria-hidden="true" /></button>}
   </>;
 }

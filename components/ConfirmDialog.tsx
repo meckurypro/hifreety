@@ -3,7 +3,7 @@
 // The member app has its own confirm modal (it also shows the wallet before/after); this one keeps the admin screens consistent.
 'use client';
 import { useState } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export type ConfirmSpec = {
   title: string;
@@ -27,7 +27,7 @@ export default function ConfirmDialog({ spec, onClose }: { spec: ConfirmSpec | n
     <button className="x show" aria-label="Close" onClick={close}><X size={24} /></button>
     <h2>{spec.title}</h2>
     <p>{spec.body}</p>
-    <button className={`btn wide ${spec.tone === 'danger' ? 'warn' : 'ok'}`} disabled={working} onClick={go}>{working ? 'Please wait…' : spec.label} <ArrowRight size={18} /></button>
+    <button className={`btn wide ${spec.tone === 'danger' ? 'warn' : 'ok'}`} disabled={working} onClick={go}>{working ? 'Please wait…' : spec.label}</button>
     <button className="btn ghost wide" disabled={working} onClick={close}>Cancel</button>
   </div></div>;
 }
