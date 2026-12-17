@@ -345,3 +345,4 @@ Audience: people who are not technical, mostly on Android phones. Rules to keep 
 - **Style**: tokens at the top of `app/globals.css` (green = Hifreety/paid, honey = needs you soon, red = missed). Typeface is Lexend, self-hosted. Any new typeface must contain the naira sign.
 - Sign-up no longer asks for gender (optional, in Profile). The invite code field opens on request or from an invite link.
 - SQL 36 adds indexes only.
+- Admin -> Website (`components/admin/AdminWebsite.tsx`, SQL 37) sets prices, NAFDAC numbers and visibility for the marketing site (`site_products`, `site_services`).

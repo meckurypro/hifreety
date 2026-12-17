@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucid
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
 import AdminAccountRules from '@/components/admin/AdminAccountRules';
+import AdminWebsite from '@/components/admin/AdminWebsite';
 import AdminFeatures from '@/components/admin/AdminFeatures';
 import ConfirmDialog, { type ConfirmSpec } from '@/components/ConfirmDialog';
 import { createClient } from '@/lib/supabase/client';
@@ -33,7 +34,7 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'features' | 'settings' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'website' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'features' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
@@ -173,6 +174,7 @@ export default function Admin() {
     {err && <div className="banner" role="alert"><AlertCircle size={20} />{err}<button className="btn light" onClick={load}>Retry</button></div>}
     <div className="ad-tabs" role="tablist">
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
+      <button role="tab" aria-selected={tab === 'website'} className={tab === 'website' ? 'on' : ''} onClick={() => setTab('website')}>Website</button>
       <button role="tab" aria-selected={tab === 'foodie'} className={tab === 'foodie' ? 'on' : ''} onClick={() => setTab('foodie')}>Foodie</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
@@ -183,6 +185,7 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>Audit log</button>
     </div>
 
+    {tab === 'website' && <AdminWebsite supabase={supabase} say={say} />}
     {tab === 'foodie' && <AdminFoodie supabase={supabase} say={say} />}
     {tab === 'features' && <AdminFeatures supabase={supabase} say={say} />}
 
