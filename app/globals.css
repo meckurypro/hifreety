@@ -358,3 +358,11 @@ button.note{width:100%;text-align:left;background:none;border-width:0 0 1px;font
 .link.inline{display:inline;padding:0;min-height:0;font-size:inherit}
 
 @media(max-width:560px){.kid,.row.ref{flex-wrap:wrap}.kid .grow,.row.ref .grow{flex-basis:calc(100% - 70px)}.kid>.stand,.row.ref .badges{margin-left:58px;align-items:flex-start}}
+
+/* ---------- Admin: shop products ---------- */
+.pe-thumb{width:52px;height:60px;flex:none;border-radius:8px;object-fit:cover;background:var(--leaf-l);display:grid;place-items:center;color:var(--green)}
+.link-row em.status{font-style:normal;flex:none}
+.pe .card{margin-top:14px}.pe h2{font-size:1.25rem;margin:0 0 4px}.pe-hint{display:block;margin:-4px 0 8px}
+.pe-photo{display:flex;gap:16px;align-items:center}.pe-photo img,.pe-photo>span{width:128px;aspect-ratio:4/4.5;flex:none;border-radius:8px;object-fit:cover;background:var(--leaf-l);display:grid;place-items:center;color:var(--green)}
+.pe-photo>div{display:grid;gap:10px;min-width:0}.pe-photo .btn{padding:10px 14px}
+.pe-end{display:grid;gap:12px;margin:18px 0 32px}.btn.ghost.pe-del{color:var(--red);border-color:var(--red)}
