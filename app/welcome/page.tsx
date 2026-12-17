@@ -2,7 +2,7 @@
 // signed-in members still get the app at "/". No plan amounts are written here: they live in the database and
 // are shown inside the app, after sign-in. The costs and conditions are stated here on purpose, before sign-up.
 import type { Metadata } from 'next';
-import { Check, Phone } from 'lucide-react';
+import { Banknote, Check, Landmark, Phone, Stamp, UserRoundPlus, type LucideIcon } from 'lucide-react';
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
@@ -24,14 +24,14 @@ export default async function Welcome() {
   const [{ data }, fl, rl] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags'), supa.rpc('get_public_rules')]);
   const rules = normalizeRules(rl.data);
   const info = normalizeLegal(data);
-  const open = normalizeFlags(fl.data).new_signups; // admins can close new sign-ups (Admin -> Features)
+  const flags = normalizeFlags(fl.data); const open = flags.new_signups; // admins can close new sign-ups (Admin -> Features)
   const year = new Date().getFullYear();
 
-  const steps: [string, string][] = [
-    ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.'],
-    ['Add money', 'We give you your own account number. Transfer to it from any bank app.'],
-    ['Pay every Saturday', 'Your weekly amount is taken from your wallet. Each paid week is marked on your card.'],
-    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. It is expected in your bank within ${PAYOUT_DAYS} working days.`],
+  const steps: [string, string, LucideIcon][] = [
+    ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.', UserRoundPlus],
+    ['Add money', 'We give you your own account number. Transfer to it from any bank app.', Landmark],
+    ['Pay every Saturday', 'Your weekly amount is taken from your wallet. Each paid week is marked on your card.', Stamp],
+    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. It is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
   ];
   const facts: [string, string][] = [
     ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
@@ -63,8 +63,12 @@ export default async function Welcome() {
 
       <section className="lp-how" id="how"><div className="lp-wrap">
         <h2>How it works</h2>
-        <ol>{steps.map(([t, d], i) => <li key={t}><span aria-hidden="true">{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>
+        <ol>{steps.map(([t, d, Icon], i) => <li key={t}><Icon size={40} strokeWidth={1.5} aria-hidden="true" /><h3>{i + 1}. {t}</h3><p>{d}</p></li>)}</ol>
       </div></section>
+
+      {flags.foodie && <section className="lp-food"><div className="lp-wrap">
+        <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month. See the packages after you sign in.</p></div>
+      </div></section>}
 
       <section className="lp-know"><div className="lp-wrap">
         <div><h2>Know this before you start</h2><p>No surprises later. Read these four points, then decide.</p></div>

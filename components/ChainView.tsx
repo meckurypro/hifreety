@@ -1,6 +1,7 @@
 'use client';
 import { AlertCircle, ChevronRight, Clock, Copy, Network, PiggyBank, Plus, Share2, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { TERMS } from '@/lib/terms';
+import { toneOf } from '@/lib/tones';
 import { type Chain, type ChainInv, type Standing, STANDING_TEXT, STATUS_TEXT, MAX_CHAIN, overall, weeksToGood } from '@/lib/standing';
 
 export type SlotInfo = { bonus: number; payout: number | null; awarded: boolean | null };
@@ -49,6 +50,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
     <StandingBanner chain={chain} />
 
     <div className="card refcard">
+      <div className="ref-art"><h2>Invite your friends</h2></div>
       <div className="info"><b>Your invite code</b><p>Friends who sign up with this code are linked to you. Their first contribution is linked to your latest one.</p></div>
       <div className="refcode" aria-label={`Referral code ${code}`}>{code}</div>
       <div className="refbtns">
@@ -63,7 +65,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
       {chain.investments.length ? <div className="chain">{chain.investments.map(inv => {
         const si = info[inv.id]; const hasBonus = !!si && si.bonus > 0;
         return <div className={`chain-item st-${inv.status}`} key={inv.id}>
-          <div className="cnode">
+          <div className="cnode" style={toneOf(inv.chain_index)}>
             <div className="slot-head"><div className="grow"><b>{inv.chain_index}. {inv.name}</b><small>{inv.weeks_paid} of {inv.duration_weeks} weeks</small></div><span className={`status ${inv.status}`}>{STATUS_TEXT[inv.status]}</span></div>
             <div className="progress"><i style={{ width: `${Math.min(100, inv.weeks_paid / inv.duration_weeks * 100)}%` }} /></div>
             <div className="badges-row">{inv.standing !== 'defaulted' && <StandingBadge s={inv.standing} />}{inv.standing === 'building' && <small>{weeksToGood(inv.weeks_paid, inv.duration_weeks)} more {weeksToGood(inv.weeks_paid, inv.duration_weeks) === 1 ? 'week' : 'weeks'} to good standing</small>}</div>

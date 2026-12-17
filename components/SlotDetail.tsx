@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AlertCircle, ArrowLeft, CalendarDays, Check, CircleDot, Clock3, Lock } from 'lucide-react';
 import { TERMS, planRows } from '@/lib/terms';
+import Ring from '@/components/Ring';
 import ThriftCard from '@/components/ThriftCard';
+import { toneOf } from '@/lib/tones';
 import { BonusLine, StandingBadge } from '@/components/ChainView';
 import type { ChainInv } from '@/lib/standing';
 
@@ -69,10 +71,10 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
 
   return <>
     {back}
-    <div className="slot detail">
-      <div className="slot-head"><div className="grow"><b>{slot.name}</b><small>Started {d(slot.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={`status ${status.toLowerCase()}`}>{shown}</span></div>
+    <div className="slot detail" style={chainInv ? toneOf(chainInv.chain_index) : undefined}>
+      <div className="slot-top"><Ring paid={slot.weeks_paid} of={slot.duration_weeks} /><div className="grow"><div className="slot-name"><b>{slot.name}</b><span className={`status ${status.toLowerCase()}`}>{shown}</span></div><small>{slot.weeks_paid} of {slot.duration_weeks} weeks paid</small><small>Started {d(slot.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div></div>
+      <div className="slot-body">
       <ThriftCard paid={slot.weeks_paid} weeks={slot.duration_weeks} missed={slot.status === 'defaulted'} active={slot.status === 'active'} />
-      <p className="tc-count">{slot.weeks_paid} of {slot.duration_weeks} weeks paid</p>
       <div className="meta"><span>You have put in</span><b>{naira(slot.weeks_paid * slot.weekly_amount_kobo)}</b></div>
       <div className="meta"><span>{slot.payout_kobo != null ? 'Your payout' : `${TERMS.total}${slot.bonus_kobo > 0 ? ` with ${TERMS.bonus}` : ''}`}</span><b>{naira(slot.payout_kobo ?? slot.fixed_maturity_amount_kobo)}</b></div>
       {!!slot.foodie_ref_bonus_kobo && <div className="meta"><span>Foodie referral bonus included</span><b>{naira(slot.foodie_ref_bonus_kobo)}</b></div>}
@@ -82,6 +84,7 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
       {slot.status === 'active' && slot.next_due_at && <p className="hint inline-hint"><CalendarDays size={16} aria-hidden="true" /> Next deduction {d(slot.next_due_at, { weekday: 'long', day: 'numeric', month: 'long' })}, 12:00 am</p>}
       {hint && slot.status !== 'active' && <p className="hint">{hint}</p>}
       {cta?.text && <button className={`btn ${cta.tone} wide`} onClick={cta.run}>{cta.text}</button>}
+      </div>
     </div>
 
     <section><h2><Lock size={18} aria-hidden="true" /> Your locked terms</h2>
