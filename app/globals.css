@@ -366,3 +366,5 @@ button.note{width:100%;text-align:left;background:none;border-width:0 0 1px;font
 .pe-photo{display:flex;gap:16px;align-items:center}.pe-photo img,.pe-photo>span{width:128px;aspect-ratio:4/4.5;flex:none;border-radius:8px;object-fit:cover;background:var(--leaf-l);display:grid;place-items:center;color:var(--green)}
 .pe-photo>div{display:grid;gap:10px;min-width:0}.pe-photo .btn{padding:10px 14px}
 .pe-end{display:grid;gap:12px;margin:18px 0 32px}.btn.ghost.pe-del{color:var(--red);border-color:var(--red)}
+.sp{display:flex;gap:16px;align-items:center}.sp>img,.sp-empty{width:112px;aspect-ratio:4/3;flex:none;border-radius:8px;object-fit:cover;background:var(--leaf-l);display:grid;place-items:center;color:var(--green)}
+.sp>div{flex:1;min-width:0}.sp b,.sp small{display:block}.sp-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sp .btn{min-height:46px;padding:8px 14px}

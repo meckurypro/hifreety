@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ChevronRight, ImagePlus, Plus } from 'lucide-react';
 import ProductEditor, { type Product } from '@/components/admin/ProductEditor';
+import ServicePhotos from '@/components/admin/ServicePhotos';
 import { cleanMoney, shopImage, showMoney } from '@/lib/shop';
 
 type Service = { id: string; name: string; price_kobo: number | null; is_active: boolean; division: string; price_unit: string };
@@ -13,7 +14,7 @@ type Edit = { price: string; active: boolean };
 const toEdit = (r: Service): Edit => ({ price: r.price_kobo ? String(r.price_kobo / 100) : '', active: r.is_active });
 
 export default function AdminWebsite({ supabase, say }: { supabase: SupabaseClient; say: (m: string) => void }) {
-  const [kind, setKind] = useState<'products' | 'services'>('products');
+  const [kind, setKind] = useState<'products' | 'services' | 'photos'>('products');
   const [data, setData] = useState<{ products: Product[]; services: Service[] } | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [open, setOpen] = useState<Product | 'new' | null>(null);
@@ -48,8 +49,8 @@ export default function AdminWebsite({ supabase, say }: { supabase: SupabaseClie
   if (err) return <div className="banner" role="alert">{err}<button className="btn light" onClick={load}>Retry</button></div>;
   if (!data) return <div className="skel" style={{ height: 220 }} />;
   return <>
-    <div className="chips" role="group" aria-label="What to edit">{(['products', 'services'] as const).map(k => <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'products' ? 'Products' : 'Services'}</button>)}</div>
-    {kind === 'products' ? <>
+    <div className="chips" role="group" aria-label="What to edit">{(['products', 'services', 'photos'] as const).map(k => <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>{{ products: 'Products', services: 'Services', photos: 'Photos' }[k]}</button>)}</div>
+    {kind === 'photos' ? <ServicePhotos supabase={supabase} say={say} /> : kind === 'products' ? <>
       <button className="btn ok wide" onClick={() => setOpen('new')}><Plus size={20} /> Add product</button>
       {data.products.length === 0 && <p className="empty">No products yet. Add your first one.</p>}
       {data.products.map(p => <button className="link-row" key={p.id} onClick={() => setOpen(p)}>
