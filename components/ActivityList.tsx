@@ -6,7 +6,7 @@ type Row = { id: string; reference: string; kind: string; direction: 'credit' | 
 const FILTERS = [['all', 'All'], ['in', 'Money in'], ['out', 'Money out'], ['thrift', 'Weekly Thrift'], ['foodie', 'Foodie'], ['fees', 'Fees and missed weeks']] as const;
 type F = typeof FILTERS[number][0];
 const THRIFT = new Set(['slot_opening_contribution', 'weekly_contribution']);
-const FOODIE = new Set(['foodie_registration_fee', 'foodie_contribution']);
+const FOODIE = new Set(['foodie_registration_fee', 'foodie_contribution', 'foodie_referral_bonus']);
 const FEES = new Set(['slot_registration_fee', 'default_clearance', 'maturity_fee', 'foodie_registration_fee']);
 
 const apply = (rows: Row[], f: F) =>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
+import AdminFoodiePayments from '@/components/foodie/AdminFoodiePayments';
 import AdminAccountRules from '@/components/admin/AdminAccountRules';
 import AdminWebsite from '@/components/admin/AdminWebsite';
 import AdminFeatures from '@/components/admin/AdminFeatures';
@@ -34,14 +35,14 @@ const VERB: Record<Act['to'], string> = { approved: 'Approve', processing: 'Mark
 
 export default function Admin() {
   const supabase = useMemo(() => createClient(), []);
-  const [tab, setTab] = useState<'packages' | 'website' | 'foodie' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'features' | 'settings' | 'audit'>('packages');
+  const [tab, setTab] = useState<'packages' | 'website' | 'foodie' | 'foodiepay' | 'withdrawals' | 'members' | 'announce' | 'payments' | 'features' | 'settings' | 'audit'>('packages');
   const [plog, setPlog] = useState<PayLog[]>([]); const [credited, setCredited] = useState<Record<string, boolean>>({}); const [onlyIssues, setOnlyIssues] = useState(false); const [vref, setVref] = useState(''); const [payMsg, setPayMsg] = useState('');
   const [pkgs, setPkgs] = useState<Pkg[]>([]); const [wds, setWds] = useState<Wd[]>([]); const [audit, setAudit] = useState<Audit[]>([]);
   const [members, setMembers] = useState<Member[]>([]); const [kycs, setKycs] = useState<Record<string, Kyc>>({});
   const [isSuper, setIsSuper] = useState(false); const [adminEmail, setAdminEmail] = useState(''); const [q, setQ] = useState('');
   const [kact, setKact] = useState<KAct | null>(null); const [shown, setShown] = useState<{ name: string; bvn: string } | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
-  const [loaded, setLoaded] = useState(false); const [err, setErr] = useState('');
+  const [loaded, setLoaded] = useState(false); const [err, setErr] = useState(''); const [pendingFoodie, setPendingFoodie] = useState(0);
   const [form, setForm] = useState<Form | null>(null); const [act, setAct] = useState<Act | null>(null);
   const [note, setNote] = useState(''); const [ref, setRef] = useState('');
   const [maxBvn, setMaxBvn] = useState('3'); const [share, setShare] = useState<Record<string, number>>({});
@@ -49,6 +50,12 @@ export default function Admin() {
   const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
   const [ask, setAsk] = useState<ConfirmSpec | null>(null); // the shared "are you sure?" step
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
+
+  const refreshFoodie = useCallback(async () => {
+    const { count } = await supabase.from('foodie_payment_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    setPendingFoodie(count ?? 0);
+  }, [supabase]);
+  useEffect(() => { refreshFoodie(); }, [refreshFoodie]);
 
   const load = useCallback(async () => {
     const [p, w, a, mb, kc, me] = await Promise.all([
@@ -176,6 +183,7 @@ export default function Admin() {
       <button role="tab" aria-selected={tab === 'packages'} className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}>Packages</button>
       <button role="tab" aria-selected={tab === 'website'} className={tab === 'website' ? 'on' : ''} onClick={() => setTab('website')}>Website</button>
       <button role="tab" aria-selected={tab === 'foodie'} className={tab === 'foodie' ? 'on' : ''} onClick={() => setTab('foodie')}>Foodie</button>
+      <button role="tab" aria-selected={tab === 'foodiepay'} className={tab === 'foodiepay' ? 'on' : ''} onClick={() => setTab('foodiepay')}>Foodie payments{pendingFoodie > 0 && <em className="badge">{pendingFoodie}</em>}</button>
       <button role="tab" aria-selected={tab === 'withdrawals'} className={tab === 'withdrawals' ? 'on' : ''} onClick={() => setTab('withdrawals')}>Withdrawals{open > 0 && <em className="badge">{open}</em>}</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'on' : ''} onClick={() => setTab('members')}>Members{pendingKyc > 0 && <em className="badge">{pendingKyc}</em>}</button>
       <button role="tab" aria-selected={tab === 'announce'} className={tab === 'announce' ? 'on' : ''} onClick={() => setTab('announce')}>Announcements</button>
@@ -187,6 +195,7 @@ export default function Admin() {
 
     {tab === 'website' && <AdminWebsite supabase={supabase} say={say} />}
     {tab === 'foodie' && <AdminFoodie supabase={supabase} say={say} />}
+    {tab === 'foodiepay' && <AdminFoodiePayments supabase={supabase} say={say} onChanged={refreshFoodie} />}
     {tab === 'features' && <AdminFeatures supabase={supabase} say={say} />}
 
     {tab === 'packages' && <>

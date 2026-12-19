@@ -409,3 +409,16 @@ button.note{width:100%;text-align:left;background:none;border-width:0 0 1px;font
 .pe-end{display:grid;gap:12px;margin:18px 0 32px}.btn.ghost.pe-del{color:var(--red);border-color:var(--red)}
 .sp{display:flex;gap:16px;align-items:center}.sp>img,.sp-empty{width:112px;aspect-ratio:4/3;flex:none;border-radius:8px;object-fit:cover;background:var(--leaf-l);display:grid;place-items:center;color:var(--green)}
 .sp>div{flex:1;min-width:0}.sp b,.sp small{display:block}.sp-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sp .btn{min-height:46px;padding:8px 14px}
+
+/* ---------- Foodie: slots and bank-transfer payments ---------- */
+.fd-reg h3,.fd-slot h3{margin:0 0 6px;color:var(--green-d)}.fd-reg p{margin:0 0 12px}
+.fd-acct{margin:14px 0 6px;padding:14px;border-radius:16px;background:var(--leaf-l);border:1px solid var(--leaf)}
+.fd-acct small{display:block;color:var(--muted)}.fd-acct-amt{display:block;font-size:1.8rem;color:var(--green-d);letter-spacing:-.5px}
+.fd-acct .fd-sum{margin:8px 0 0}.fd-acct-num{font-weight:800;letter-spacing:1px}
+.fd-qty{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}.fd-qty b{min-width:110px;text-align:center;font-size:1.2rem}
+.fd-choices{display:grid;gap:10px;margin:12px 0}
+.fd-choice{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+.fd-choice.on{border-color:var(--green);background:var(--leaf-l)}.fd-choice input{width:20px;height:20px;accent-color:var(--green)}
+.fd-choice b{display:block;font-size:1.3rem;color:var(--green-d)}.fd-choice small{display:block;color:var(--muted)}
+.fd-slot{margin:0 0 14px}
+.fd-bank{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}.fd-bank img{width:28px;height:28px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--line)}

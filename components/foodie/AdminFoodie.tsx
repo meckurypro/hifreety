@@ -35,6 +35,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
   const [pkgFilter, setPkgFilter] = useState('all');
   const [f, setF] = useState<F>('all');
   const [deliver, setDeliver] = useState<{ id: string; note: string } | null>(null);
+  const [toggle, setToggle] = useState<string | null>(null); // package id awaiting the enable/disable confirmation
 
   const load = useCallback(async () => {
     const [p, e] = await Promise.all([
@@ -79,6 +80,16 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
     } finally { setBusy(false); }
   }
 
+  async function setPublished(p: FoodiePackage, on: boolean) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from('foodie_packages').update({ is_published: on }).eq('id', p.id);
+      if (error) { say(error.message); return; }
+      say(on ? `${p.name} is live again.` : `${p.name} is disabled.`); setToggle(null); await load();
+    } finally { setBusy(false); }
+  }
+
   async function markDelivered() {
     if (!deliver || busy) return;
     setBusy(true);
@@ -103,17 +114,21 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
   return <>
     <button className="btn ok wide" onClick={() => setForm(blank())}><Plus size={20} /> New Foodie package</button>
     {pkgs.length === 0 && <p className="empty">No Foodie packages yet.</p>}
+    {pkgs.length > 0 && <p className="fine">{pkgs.filter(p => p.is_published).length} of {pkgs.length} packages are live. Disabled packages disappear for members. Packages already chosen keep running.</p>}
     {pkgs.map(p => {
       const n = members[p.id] ?? 0;
       const paid = rows.filter(r => r.package_id === p.id).reduce((s, r) => s + r.months_paid * r.monthly_amount_kobo, 0);
       return <div className="card pkg" key={p.id}>
-        <div className="row"><div className="grow"><b>{p.name}</b><small>{naira(p.monthly_amount_kobo)} a month for {p.months} months</small></div><span className={`status ${p.is_published ? 'published' : 'draft'}`}>{p.is_published ? 'Live' : 'Draft'}</span></div>
+        <div className="row"><div className="grow"><b>{p.name}</b><small>{naira(p.monthly_amount_kobo)} a month for {p.months} months</small></div><span className={`status ${p.is_published ? 'published' : 'draft'}`}>{p.is_published ? 'Live' : 'Disabled'}</span></div>
         <div className="meta"><span>Saving</span><b>{monthYearShort(p.start_month)} to {monthYearShort(lastSavingMonth(p))}</b></div>
         <div className="meta"><span>Foodstuff distributed</span><b>{monthLong(p.delivery_month)}</b></div>
-        <div className="meta"><span>Registration fee</span><b>{naira(p.registration_fee_kobo)}</b></div>
+        <div className="meta"><span>Registration fee</span><b>{p.registration_fee_kobo > 0 ? naira(p.registration_fee_kobo) : 'Paid per slot'}</b></div>
         <div className="meta"><span>Members</span><b>{n}</b></div>
         {n > 0 && <div className="meta"><span>Collected so far</span><b>{naira(paid)}</b></div>}
-        <div className="ad-actions"><button className="btn ghost" onClick={() => setForm(toForm(p))}>Edit</button></div>
+        {toggle === p.id
+          ? <div className="fd-owing soft" role="alert"><div className="grow"><b>{p.is_published ? 'Disable this package?' : 'Make this package live?'}</b><small>{p.is_published ? 'Members will no longer see it or be able to choose it. Slots already on it keep running.' : 'Members will see it and can choose it for their open slots.'}</small></div>
+              <div className="ad-actions"><button className={`btn ${p.is_published ? 'warn' : 'ok'}`} disabled={busy} onClick={() => setPublished(p, !p.is_published)}>{p.is_published ? 'Disable' : 'Enable'}</button><button className="btn ghost" onClick={() => setToggle(null)}>Cancel</button></div></div>
+          : <div className="ad-actions"><button className="btn ghost" onClick={() => setForm(toForm(p))}>Edit</button><button className={`btn ${p.is_published ? 'warn' : 'ok'}`} onClick={() => setToggle(p.id)}>{p.is_published ? 'Disable' : 'Enable'}</button></div>}
       </div>;
     })}
 
@@ -152,7 +167,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
       <label htmlFor="fp3">What is in the foodstuff package (optional)</label><textarea id="fp3" className="field ad-area" maxLength={1200} placeholder="e.g. Rice, beans, garri, vegetable oil…" value={form.foodstuff_details} onChange={set('foodstuff_details')} />
       <label htmlFor="fp4">Monthly amount (₦)</label><input id="fp4" className="field" inputMode="decimal" disabled={locked} value={form.monthly} onChange={set('monthly')} />
       <label htmlFor="fp5">Number of months</label><input id="fp5" className="field" inputMode="numeric" disabled={locked} value={form.months} onChange={set('months')} />
-      <label htmlFor="fp6">Registration fee (₦)</label><input id="fp6" className="field" inputMode="decimal" value={form.registration} onChange={set('registration')} />
+      <label htmlFor="fp6">Registration fee (₦). Leave 0: slots now pay one slot fee, set under Foodie payments</label><input id="fp6" className="field" inputMode="decimal" value={form.registration} onChange={set('registration')} />
       <label htmlFor="fp7">Saving starts (month)</label><input id="fp7" className="field" type="month" disabled={locked} value={form.start} onChange={set('start')} />
       <label htmlFor="fp8">Foodstuff distributed (month)</label><input id="fp8" className="field" type="month" value={form.delivery} onChange={set('delivery')} />
       <label htmlFor="fp9">Debit day of the month (1 to 28)</label><input id="fp9" className="field" inputMode="numeric" maxLength={2} disabled={locked} value={form.debit_day} onChange={set('debit_day')} />

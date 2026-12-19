@@ -1,18 +1,14 @@
 // components/foodie/PackageCard.tsx
+// Shows one live Foodie package. Packages are chosen for a paid slot (see FoodiePage), so there is no "join" button here.
 'use client';
-import { CalendarDays, CheckCircle2, Lock, ShoppingBasket, Truck, Wallet } from 'lucide-react';
+import { CalendarDays, Landmark, Truck, Wallet } from 'lucide-react';
 import { FOOD_ICONS } from './FoodIcons';
-import {
-  type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, enrolmentOpen, enrolmentCloses, joinsLate, dueAt, startsIn, lagosDay, ordinal,
-} from './foodie-utils';
+import { type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, joinsLate, enrolmentOpen, enrolmentCloses, lagosDay } from './foodie-utils';
 
-export default function PackageCard({ pkg, index, joined, onJoin }: {
-  pkg: FoodiePackage; index: number; joined: boolean; onJoin: (p: FoodiePackage) => void;
-}) {
+export default function PackageCard({ pkg, index, slotFeeKobo }: { pkg: FoodiePackage; index: number; slotFeeKobo: number | null }) {
   const Icon = FOOD_ICONS[index % FOOD_ICONS.length];
-  const open = enrolmentOpen(pkg);
   const total = pkg.monthly_amount_kobo * pkg.months;
-  const hint = startsIn(pkg); const late = joinsLate(pkg);
+  const open = enrolmentOpen(pkg); const late = joinsLate(pkg);
   return <article className="card fd-pkg" key={pkg.id}>
     <div className="fd-pkg-head">
       <span className="fd-badge"><Icon size={26} aria-hidden="true" /></span>
@@ -23,15 +19,12 @@ export default function PackageCard({ pkg, index, joined, onJoin }: {
     <dl className="fd-facts">
       <div><dt><CalendarDays size={18} aria-hidden="true" /> Saving period</dt><dd>{monthYearShort(pkg.start_month)} to {monthYearShort(lastSavingMonth(pkg))}</dd></div>
       <div><dt><Truck size={18} aria-hidden="true" /> Foodstuff distributed</dt><dd>{monthLong(pkg.delivery_month)}</dd></div>
-      <div><dt><Wallet size={18} aria-hidden="true" /> Registration fee</dt><dd>{pkg.registration_fee_kobo > 0 ? `${naira(pkg.registration_fee_kobo)} once` : 'None'}</dd></div>
-      <div><dt><ShoppingBasket size={18} aria-hidden="true" /> Monthly debit</dt><dd>{ordinal(pkg.debit_day)} of each month, from your wallet</dd></div>
+      <div><dt><Wallet size={18} aria-hidden="true" /> Slot registration</dt><dd>{slotFeeKobo === null ? '' : slotFeeKobo > 0 ? `${naira(slotFeeKobo)} once per slot` : 'None'}</dd></div>
+      <div><dt><Landmark size={18} aria-hidden="true" /> How you pay</dt><dd>Bank transfer, then upload your receipt</dd></div>
     </dl>
     {pkg.foodstuff_details && <p className="fd-items">{pkg.foodstuff_details}</p>}
-    {joined
-      ? <div className="fd-state ok"><CheckCircle2 size={20} aria-hidden="true" /> You are in this package</div>
-      : open
-        ? <>{late ? <small className="fd-hint">Saving started in {monthLong(pkg.start_month)}. You can still join.</small> : hint && <small className="fd-hint">{hint}. Join before {lagosDay(enrolmentCloses(pkg))}.</small>}
-            <button className="btn ok wide" onClick={() => onJoin(pkg)}>Join this package</button></>
-        : <div className="fd-state"><Lock size={18} aria-hidden="true" /> Enrolment closed. Saving began on {lagosDay(dueAt(pkg.start_month, pkg.debit_day, 0))}</div>}
+    {open
+      ? late && <small className="fd-hint">Saving started in {monthLong(pkg.start_month)}. You can still join until {lagosDay(enrolmentCloses(pkg))} and pay the earlier months.</small>
+      : <small className="fd-hint">Enrolment for this package has closed.</small>}
   </article>;
 }

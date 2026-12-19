@@ -13,13 +13,24 @@ export type FoodieEnrollment = {
   start_month: string; debit_day: number; months_paid: number; cycles_due: number;
   status: 'active' | 'completed' | 'delivered' | 'cancelled';
   next_due_at: string | null; completed_at: string | null; delivered_at: string | null; delivery_note: string | null; created_at: string;
+  slot_id?: string | null; payment_mode?: 'wallet' | 'transfer';
 };
+
+/** A paid Foodie slot. open = fee confirmed, no package chosen yet; active = package chosen; closed = foodstuff delivered. */
+export type FoodieSlot = { id: string; status: 'open' | 'active' | 'closed'; registration_fee_kobo: number; created_at: string; closed_at: string | null };
+/** A bank-transfer payment the member says they made, waiting for (or past) admin review. */
+export type FoodieClaim = {
+  id: string; kind: 'slot_registration' | 'savings'; quantity: number; amount_kobo: number; enrollment_id: string | null;
+  status: 'pending' | 'approved' | 'rejected'; review_note: string | null; created_at: string; reviewed_at: string | null;
+};
+export type PayAccount = { bank_name: string; account_name: string; account_number: string; note?: string; configured: boolean };
+export type PaymentInfo = { slot_fee_kobo: number; referral_bonus_kobo: number; registration: PayAccount; savings: PayAccount };
 
 export type FoodieLedger = { id: string; kind: string; direction: 'credit' | 'debit'; amount_kobo: number; description: string; created_at: string };
 export type Say = (message: string, isError?: boolean) => void;
 
-export const FOODIE_KINDS = ['foodie_registration_fee', 'foodie_contribution'] as const;
-export const FOODIE_KIND_LABEL: Record<string, string> = { foodie_registration_fee: 'Foodie registration fee', foodie_contribution: 'Foodie monthly contribution' };
+export const FOODIE_KINDS = ['foodie_registration_fee', 'foodie_contribution', 'foodie_referral_bonus'] as const;
+export const FOODIE_KIND_LABEL: Record<string, string> = { foodie_registration_fee: 'Foodie registration fee', foodie_contribution: 'Foodie monthly contribution', foodie_referral_bonus: 'Foodie referral bonus' };
 
 export const naira = (kobo: number) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(kobo / 100);
@@ -72,3 +83,11 @@ export function startsIn(p: Pick<FoodiePackage, 'start_month' | 'debit_day'>, no
 export const lastSavingMonth = (p: Pick<FoodiePackage, 'start_month' | 'months'>) => addMonths(p.start_month, p.months - 1);
 
 export const owingMonths = (e: Pick<FoodieEnrollment, 'cycles_due' | 'months_paid'>) => Math.max(0, e.cycles_due - e.months_paid);
+
+/** Logo for a bank name typed by an admin (matched loosely, so "Providus Bank" and "providus" both work). Unknown banks have none. */
+export const bankLogo = (name: string | undefined | null): string | null => {
+  const n = (name ?? '').toLowerCase();
+  if (n.includes('moniepoint')) return '/banks/moniepoint.png';
+  if (n.includes('providus')) return '/banks/providus.png';
+  return null;
+};
