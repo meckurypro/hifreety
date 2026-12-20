@@ -314,6 +314,10 @@ Members save monthly and receive a foodstuff package in a set month. It is a sel
 - **Assumptions to confirm with the business**: no refund rule for the registration fee is stated anywhere; "ongoing" excludes packages that are fully paid but not yet delivered; a member cannot join the same package twice; no member-side cancellation exists. **Terms & Conditions (`lib/legal.ts`) say nothing about Foodie yet**; that wording should come from your lawyer.
 
 
+### PIN is 4 digits (19 December 2026)
+
+The transaction / app-lock PIN is 4 digits (migration `41_pin_four_digits`). Weak PINs (all the same, simple runs, a few common patterns) are refused in both the database (`pin_is_weak`) and the browser (`isWeakPin`). Lockout is unchanged (5 wrong tries -> 15 min, doubling, max 24 h), which is what protects a short PIN. Existing 6-digit PINs were cleared once and members asked to create a new one. `lib/legal.ts` section on the PIN now says 4-digit; `TERMS_VERSION` was not bumped (a bump forces everyone to re-accept).
+
 ### Foodie v2: slots and bank-transfer payments (19 December 2026)
 
 Supersedes the wallet-based money rules above for new joins. Migrations `40a` and `40b`, applied live as `40a_foodie_referral_enum_value` and `40b_foodie_slots_and_transfer_payments`.

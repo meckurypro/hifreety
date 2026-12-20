@@ -2,7 +2,7 @@
 // App lock and PIN helpers (browser). The server is the real gate for money: the transaction PIN is checked in the
 // database (hashed, attempt-limited). This file only holds the lock timings and a device-side check that lets the
 // lock screen open when the phone has no connection, so a weak network never locks anyone out.
-export const PIN_LENGTH = 6;
+export const PIN_LENGTH = 4;
 export const BACKGROUND_LOCK_MS = 2 * 60_000;   // away from the app (other app, locked screen) for this long -> lock
 export const IDLE_LOCK_MS = 5 * 60_000;         // no touch or key while the app is open -> lock
 export const FULL_LOGIN_MAX_MS = 30 * 86_400_000; // a full password sign-in is needed at least this often
@@ -29,11 +29,11 @@ export function clearSecurityState(userId?: string) {
   if (userId) [K.locked(userId), K.verifier(userId), K.tries(userId)].forEach(ls.del);
 }
 
-/** Same rules as the database: 6 digits, not all the same, not a simple run. */
+/** Same rules as the database (pin_is_weak): 4 digits, not all the same, not a simple run or common pattern. */
 export function isWeakPin(p: string) {
-  if (!/^[0-9]{6}$/.test(p)) return true;
-  if (/^(\d)\1{5}$/.test(p)) return true;
-  return ['012345', '123456', '234567', '345678', '456789', '987654', '876543', '765432', '654321', '543210', '123123', '121212', '112233', '101010', '696969', '123321'].includes(p);
+  if (!/^[0-9]{4}$/.test(p)) return true;
+  if (/^(\d)\1{3}$/.test(p)) return true;
+  return ['0123', '1234', '2345', '3456', '4567', '5678', '6789', '9876', '8765', '7654', '6543', '5432', '4321', '3210', '1212', '2121', '1122', '1010', '2580', '6969'].includes(p);
 }
 
 // ---- device-side verifier (PBKDF2). Only used when the server cannot be reached. ----

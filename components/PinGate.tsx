@@ -12,7 +12,7 @@ type Mode = 'enter' | 'create' | 'change' | 'forgot';
 type Step = 'cur' | 'pw' | 'new' | 'confirm';
 const STEPS: Record<Mode, Step[]> = { enter: ['cur'], create: ['new', 'confirm'], change: ['cur', 'new', 'confirm'], forgot: ['pw', 'new', 'confirm'] };
 const TITLE: Record<Mode, string> = { enter: 'Enter your PIN', create: 'Create your PIN', change: 'Change your PIN', forgot: 'Reset your PIN' };
-const WHAT: Record<Step, string> = { cur: 'Enter your current PIN', pw: 'Enter your account password', new: 'Choose a new 6-digit PIN', confirm: 'Enter the new PIN again' };
+const WHAT: Record<Step, string> = { cur: 'Enter your current PIN', pw: 'Enter your account password', new: 'Choose a new 4-digit PIN', confirm: 'Enter the new PIN again' };
 
 function explain(v: { reason?: string; remaining?: number; locked_until?: string }) {
   if (v.reason === 'locked') return `Too many wrong tries. Try again after ${v.locked_until ? new Date(v.locked_until).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : 'a while'}.`;
@@ -53,7 +53,7 @@ function Dialog({ supabase, userId, mode, onDone, onClose }: { supabase: Supabas
 
   function next(val: string) {
     set(step, val); setErr('');
-    if (step === 'new' && isWeakPin(val)) { setV(p => ({ ...p, new: '' })); return setErr('Choose 6 digits that are not all the same or in a simple run like 123456.'); }
+    if (step === 'new' && isWeakPin(val)) { setV(p => ({ ...p, new: '' })); return setErr('Choose 4 digits that are not all the same or in a simple run like 1234.'); }
     if (step === 'confirm' && val !== v.new) return restart('The two PINs do not match. Please start again.', steps.indexOf('new'));
     if (i < steps.length - 1) return setI(i + 1);
     submit({ ...v, [step]: val });

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const password = String(body?.password ?? ''); const pin = String(body?.pin ?? '');
-  if (!password || !/^[0-9]{6}$/.test(pin)) return Response.json({ error: 'Enter your password and a 6-digit PIN.' }, { status: 400 });
+  if (!password || !/^[0-9]{4}$/.test(pin)) return Response.json({ error: 'Enter your password and a 4-digit PIN.' }, { status: 400 });
 
   const probe = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: pwErr } = await probe.auth.signInWithPassword({ email: user.email, password });
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   const res = await serviceClient().rpc('svc_set_pin', { p_member: user.id, p_pin: pin });
   if (res.error) {
-    if (/not all the same/.test(res.error.message)) return Response.json({ error: 'Choose 6 digits that are not all the same or in a simple run like 123456.' }, { status: 400 });
+    if (/not all the same/.test(res.error.message)) return Response.json({ error: 'Choose 4 digits that are not all the same or in a simple run like 1234.' }, { status: 400 });
     return Response.json({ error: 'We could not reset your PIN. Please try again.' }, { status: 500 });
   }
   return Response.json({ ok: true });

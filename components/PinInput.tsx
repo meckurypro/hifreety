@@ -1,5 +1,5 @@
 // components/PinInput.tsx
-// Six boxes, one real numeric input behind them. Opens the number keypad on phones, never shows the digits.
+// Four boxes, one real numeric input behind them. Opens the number keypad on phones, never shows the digits.
 'use client';
 import { useEffect, useRef } from 'react';
 import { PIN_LENGTH } from '@/lib/security';
