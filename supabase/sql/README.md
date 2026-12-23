@@ -68,3 +68,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 31. `41_pin_four_digits.sql` — the transaction PIN / app-lock PIN is now 4 digits (was 6): new `pin_is_weak`, `set_pin`, `svc_set_pin`, `verify_pin`; PINs set before the cut-off are cleared once and those members are notified to create a new one. Attempt limits are unchanged (5 wrong tries lock for 15 min, doubling, max 24 h). Applied live 19 December 2026 as `41_pin_four_digits`. App side: `PIN_LENGTH` and `isWeakPin` in `lib/security.ts`.
 
 32. `42_google_sign_in.sql` — `claim_referral_code()`: lets a brand-new Google sign-up keep the invite code it arrived with (first hour, once, before any contribution or Foodie slot). Additive only. Applied live as `42_google_sign_in`. Apply after 41.
+
+33. `43_any_day_funding_wording.sql` — wording only: the low-balance reminder and plan terms say money can be added on any day and the week's thrift is collected at system maintenance. Applied live as `43_any_day_funding_wording`. Apply after 42.

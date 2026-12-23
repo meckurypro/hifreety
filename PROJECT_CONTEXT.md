@@ -382,3 +382,7 @@ Audience: people who are not technical, mostly on Android phones. Rules to keep 
 - The eye on the balance card hides the balance on that device only.
 
 **Colour.** The green and honey were softened on purpose. Use the tokens in `globals.css`; do not bring the old bright values back. White text needs at least 4.5:1 on any background. The logo keeps its own colours.
+
+### Wording: add money any day, collected at system maintenance (24 December 2026)
+
+Owner decision. Never tell members to "pay every Saturday". They can add money on any day of the week; the week's thrift is collected from the wallet at **system maintenance (Saturday, 12:00 am Lagos time)**. If the wallet is short at that moment, it is a default. Use `MAINTENANCE` and `FUND_ANYTIME` in `lib/terms.ts`. The job and its rules did not change; Terms are version 2026-12-24-1. The landing page Foodie section has a "Start saving" button that opens sign-up.

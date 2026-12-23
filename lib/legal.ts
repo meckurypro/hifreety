@@ -14,8 +14,8 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-12-1';
-export const TERMS_EFFECTIVE = '12 December 2026';
+export const TERMS_VERSION = '2026-12-24-1';
+export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
 // (stored by SQL 20, read through get_legal_info()). Empty values are simply left out of the page.
@@ -45,7 +45,7 @@ export function buildSummary(r: PublicRules = DEFAULT_RULES): string[] {
   return [
     `Anyone with a bank account in their own name can join. You fund your wallet by bank transfer. Your wallet is a record kept by Hifreety. It is not a bank account and it earns no interest.`,
     `To activate your account, complete your profile, add a payout bank account and your next of kin, then open your first contribution by paying the ${TERMS.activation} and your first ${TERMS.thrift}. Within ${r.activation_window_hours} hours, pay the next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together. If you do not, your activation is reversed and nothing is refunded.`,
-    `After that, your ${TERMS.thrift} is taken from your wallet every Saturday at 12:00 am (Lagos time). Every other payment (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, yourself, in the app.`,
+    `After that, your ${TERMS.thrift} is due each week. You can add money to your wallet on any day. It is collected from your wallet at system maintenance, Saturday at 12:00 am (Lagos time). If your wallet is short at that time, the contribution goes into default. Every other payment (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, yourself, in the app.`,
     `If your wallet cannot cover a ${TERMS.thrift}, that contribution goes into default. You clear a default by paying double the missed ${TERMS.thrift}. If you stay in default for ${r.suspension_weeks} weeks in a row, your account is suspended.`,
     `When all weeks are paid, your contribution reaches ${TERMS.maturity}. You pay the ${TERMS.clearance} to unlock your payout.`,
     `The ${TERMS.bonus} is only added if at least one contribution chained under yours is in good standing on the day you clear. If not, you receive the total ${TERMS.thrift} you paid, without the bonus.`,
@@ -77,13 +77,14 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: 'Contribution', t: `One plan you have opened. You may hold several, and each is handled on its own.` },
       { h: 'Activation', t: `Setting up your account so it can start saving: your profile, payout bank account and next of kin, your first contribution, and the advance ${TERMS.thrift} that follows. Each later contribution is also activated before you save in it.` },
       { h: TERMS.activation, t: `A one-time fee paid when you open a contribution.` },
-      { h: TERMS.thrift, t: `The fixed amount of your plan, taken from your wallet every Saturday.` },
+      { h: TERMS.thrift, t: `The fixed amount of your plan for each week, collected from your wallet at system maintenance.` },
+      { h: 'System maintenance', t: `The weekly run, every Saturday at 12:00 am Lagos time, that collects the ${TERMS.thrift} due for that week.` },
       { h: TERMS.bonus, t: `A fixed cash amount added to your payout when the conditions in the ${TERMS.maturity} section are met.` },
       { h: TERMS.maturity, t: `The point when every week of your plan has been paid.` },
       { h: TERMS.clearance, t: `The fee you pay, once your contribution has reached ${TERMS.maturity}, to unlock your payout.` },
       { h: TERMS.incentives, t: `Non-cash appreciation from Hifreety (such as foodstuff or farm produce) that some plans offer.` },
       { h: TERMS.total, t: `${TERMS.thrift} × number of weeks, plus the ${TERMS.bonus}.` },
-      { h: 'Default', t: `When your wallet cannot cover the ${TERMS.thrift} on a Saturday.` },
+      { h: 'Default', t: `When your wallet cannot cover the ${TERMS.thrift} at system maintenance.` },
       { h: 'Next of kin', t: `The person you name to receive the money in your account if you die.` },
     ],
   },
@@ -108,7 +109,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: 'Next of kin.', t: `We collect your next of kin’s name, relationship to you, phone number and address during activation. Keep them up to date. See the section on death of a member for how they are used.` },
       { h: `Advance ${TERMS.thrift}.`, t: `After you pay for your first contribution, you must pay the next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours. It is taken from your wallet when you choose to pay it in the app. Make sure your wallet holds enough.` },
       { h: 'If you do not pay in time.', t: `Your activation is reversed and your first contribution is cancelled. Nothing you paid is refunded. You can activate again by opening a new contribution.` },
-      { h: 'While you are activating.', t: `Your ${TERMS.thrift} is not collected on Saturdays during the ${r.activation_window_hours}-hour window, and you cannot open another contribution until the advance payment is made.` },
+      { h: 'While you are activating.', t: `Your ${TERMS.thrift} is not collected at system maintenance during the ${r.activation_window_hours}-hour window, and you cannot open another contribution until the advance payment is made.` },
       { h: 'More contributions.', t: `After activation you may open more contributions. You activate each one by paying its ${TERMS.activation} and first ${TERMS.thrift} before you save in it.` },
     ],
   },
@@ -139,20 +140,21 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     id: 'thrift',
     title: `Weekly ${TERMS.thrift}`,
     clauses: [
-      { h: 'Every Saturday.', t: `Your ${TERMS.thrift} is taken from your wallet every Saturday at 12:00 am Lagos time. Make sure your wallet holds enough before then. That means by midnight on Friday.` },
-      { h: `Only the ${TERMS.thrift} is automatic.`, t: `The weekly ${TERMS.thrift} (and only that) is taken automatically every Saturday. Every other payment is made by you, in the app, when you choose to: the ${TERMS.activation} when you open a contribution, the advance ${TERMS.thrift}, the payment that clears a default, the ${TERMS.clearance} and any T-shirt or cap. We never take those automatically.` },
+      { h: 'Add money on any day.', t: `You do not have to pay on a particular day. You can add money to your wallet at any time during the week, all at once or bit by bit.` },
+      { h: 'When it is collected.', t: `Your ${TERMS.thrift} for the week is collected from your wallet at system maintenance, which runs every Saturday at 12:00 am Lagos time. Make sure your wallet holds enough before then. That means by midnight on Friday night.` },
+      { h: `Only the ${TERMS.thrift} is automatic.`, t: `The weekly ${TERMS.thrift} (and only that) is collected automatically, at system maintenance. Every other payment is made by you, in the app, when you choose to: the ${TERMS.activation} when you open a contribution, the advance ${TERMS.thrift}, the payment that clears a default, the ${TERMS.clearance} and any T-shirt or cap. We never take those automatically.` },
       { h: 'Oldest contribution first.', t: `If you hold several contributions, each is a separate ${TERMS.thrift}. When your wallet cannot cover all of them, we take them in the order you opened them: the oldest contribution is collected first, then the next, and so on.` },
-      { h: 'No part payments.', t: `We take the full ${TERMS.thrift} of a contribution or nothing at all. We never take part of it. As soon as your wallet cannot cover the full ${TERMS.thrift} of a contribution, we stop: that contribution and every newer contribution due that Saturday are left uncollected and go into default. Money left in your wallet stays there.` },
-      { h: 'Warnings.', t: `The app may warn you when your wallet looks too low for the next Saturday. These warnings are a help, not a promise. You remain responsible for keeping your wallet funded.` },
+      { h: 'No part payments.', t: `We take the full ${TERMS.thrift} of a contribution or nothing at all. We never take part of it. As soon as your wallet cannot cover the full ${TERMS.thrift} of a contribution, we stop: that contribution and every newer contribution due at that system maintenance are left uncollected and go into default. Money left in your wallet stays there.` },
+      { h: 'Warnings.', t: `The app may warn you when your wallet looks too low for the next system maintenance. These warnings are a help, not a promise. You remain responsible for keeping your wallet funded.` },
     ],
   },
   {
     id: 'default',
     title: 'Defaults and suspension',
     clauses: [
-      { h: 'What a default is.', t: `If your wallet cannot cover the full ${TERMS.thrift} of a contribution on a Saturday, that contribution is marked Default (shown in red). Every newer contribution of yours that was due the same Saturday is also marked Default. Contributions that were collected in full are not affected.` },
+      { h: 'What a default is.', t: `If your wallet cannot cover the full ${TERMS.thrift} of a contribution at system maintenance, that contribution is marked Default (shown in red). Every newer contribution of yours that was due at the same time is also marked Default. Contributions that were collected in full are not affected.` },
       { h: 'While in default.', t: `Nothing more is taken from that contribution while it stays in default, and no other penalty builds up. A defaulted contribution cannot be cleared when it reaches ${TERMS.maturity}, and it is not in good standing.` },
-      { h: 'How to clear a default.', t: `You clear a default yourself, in the app, by paying double the missed ${TERMS.thrift}. It is never taken automatically. This double amount is the whole payment: it also counts as that week paid. You will not be charged the missed ${TERMS.thrift} on top of it. Your plan then carries on from the next Saturday.` },
+      { h: 'How to clear a default.', t: `You clear a default yourself, in the app, by paying double the missed ${TERMS.thrift}. It is never taken automatically. This double amount is the whole payment: it also counts as that week paid. You will not be charged the missed ${TERMS.thrift} on top of it. Your plan then carries on from the next system maintenance.` },
       { h: 'Clear one or clear all.', t: `You can clear defaults one at a time, or all at once. “Clear all” is all or nothing: your wallet must hold the full total for every defaulted contribution, or none will be cleared.` },
       { h: 'Paid weeks, not calendar weeks.', t: `Your plan is counted in paid weeks. A plan of 50 weeks means 50 paid ${TERMS.thrift} payments. It does not end after 50 calendar weeks. A week you missed and cleared is paid late, so your contribution reaches ${TERMS.maturity} later than it would have.` },
       { h: 'No other default charge.', t: `The double payment is the only charge for a default.` }, // CONFIRM
@@ -257,7 +259,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     clauses: [
       { h: 'Read this carefully.', t: `The figures on a plan are fixed terms published by Hifreety. They are not a bank deposit and are not insured by the Nigeria Deposit Insurance Corporation. Your ${TERMS.thrift} is money you commit for the whole plan. It is only returned early if your account is ended as described in these Terms. Only commit what you can leave in the plan until it reaches ${TERMS.maturity}.` },
       { h: `The ${TERMS.bonus} is not guaranteed.`, t: `It is paid only if the condition in the ${TERMS.maturity} section is met.` },
-      { h: 'Your responsibility.', t: `Keep your wallet funded on Saturdays. Missing a Saturday costs you double the missed ${TERMS.thrift}, and ${r.suspension_weeks} weeks in a row in default suspends your account.` },
+      { h: 'Your responsibility.', t: `Keep enough in your wallet before each system maintenance. Being short at that time costs you double the missed ${TERMS.thrift}, and ${r.suspension_weeks} weeks in a row in default suspends your account.` },
       ...(info.regulatoryStatus ? [{ h: 'Our status.', t: info.regulatoryStatus }] : []),
     ],
   },

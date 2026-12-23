@@ -2,7 +2,7 @@ import type { PublicRules } from './rules';
 // Hifreety vocabulary. One place, so every screen uses the same words.
 //
 //   Activation Fee  one-time registration fee that opens a contribution
-//   Weekly Thrift   the weekly contribution, debited every Saturday
+//   Weekly Thrift   the weekly contribution, paid from the wallet; members add money any day, collected at system maintenance
 //   Cash Bonus      fixed cash bonus added to the payout
 //   Maturity        the plan has run its full term
 //   Clearance Fee   paid once the contribution has reached maturity, to unlock the payout
@@ -20,6 +20,11 @@ export const TERMS = {
   total: 'Total Payout',
 } as const;
 
+// How collection is described everywhere. Members are never told to "pay every Saturday": they add money on any day, and
+// the week's thrift is collected at system maintenance (run_weekly_savings_deductions, Saturday 12:00 am Lagos time).
+export const MAINTENANCE = 'system maintenance (Saturday, 12:00 am)';
+export const FUND_ANYTIME = `Add money to your wallet on any day of the week. At ${MAINTENANCE}, your ${TERMS.thrift} for that week is collected from your wallet.`;
+
 // The condition on the Cash Bonus in everyday words. Shown wherever a plan's bonus or Total Payout is shown before a
 // member commits. Same rule as slot_standing() / clear_savings_maturity(); update both together.
 export const BONUS_RULE = 'It is paid only if, when you clear, another contribution linked to yours (your own next one, or a friend’s you invited) has paid more than half of its weeks and has no missed week outstanding.';
@@ -33,7 +38,7 @@ export const PAYOUT_NOTICE = `After you clear your contribution, your money is e
 export function buildSteps(r: PublicRules): [string, string][] {
   return [
     ['Activate', `Complete your profile, bank and next of kin, then open your first contribution. Pay your next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours.`],
-    ['Thrift', 'Your Weekly Thrift is debited from your wallet every Saturday.'],
+    ['Thrift', FUND_ANYTIME],
     ['Maturity', 'After the last week, your contribution reaches maturity.'],
     ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
     ['Withdraw', `Request your Total Payout to your bank account. It is expected within ${PAYOUT_DAYS} working days.`],

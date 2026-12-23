@@ -13,7 +13,7 @@
 .lp-hero .lp-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,88px);align-items:center}
 .lp-hero h1{font-size:clamp(3rem,7vw,5.4rem);line-height:1;color:#fff}
 .lp-hero p{margin-top:22px;max-width:30em;font-size:clamp(1.1rem,1.7vw,1.25rem);line-height:1.6;color:#f1f6ef}
-.lp-hero .btn.ok{background:var(--honey);color:#2f2510}.lp-hero .btn.ok:hover{background:#e5c88d}.lp-hero .link{color:#fff}
+.lp-hero .btn.ok,.lp-food .btn.ok{background:var(--honey);color:#2f2510}.lp-hero .btn.ok:hover,.lp-food .btn.ok:hover:not(:disabled){background:#e5c88d}.lp-hero .link{color:#fff}
 .lp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;margin-top:30px}.lp-cta .btn{min-height:58px;padding:0 28px;font-size:1.1rem}
 .lp-closed{font-weight:600}
 

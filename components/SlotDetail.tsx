@@ -17,7 +17,7 @@ type Full = {
 };
 type L = { id: string; kind: string; amount_kobo: number; created_at: string };
 type Week = { week: number; state: 'paid' | 'cleared' | 'missed' | 'due' | 'upcoming'; date?: string; amount?: number };
-const STATE_TEXT = { paid: 'Paid', cleared: 'Paid late (double)', missed: 'Missed', due: 'Next deduction', upcoming: 'Upcoming' } as const;
+const STATE_TEXT = { paid: 'Paid', cleared: 'Paid late (double)', missed: 'Missed', due: 'To be collected', upcoming: 'Upcoming' } as const;
 
 function timeline(s: Full, ledger: L[]): Week[] {
   // Each week paid is either a Weekly Thrift contribution or a default clearance, in order. Fees are not weeks.
@@ -79,7 +79,7 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
       {chainInv && <div className="meta"><span>Standing</span><StandingBadge s={chainInv.standing} /></div>}
       {chainInv && <BonusLine inv={chainInv} bonus={slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks} />}
       {slot.status === 'cleared' && slot.bonus_awarded === false && slot.fixed_maturity_amount_kobo > slot.weekly_amount_kobo * slot.duration_weeks && <p className="bonus no"><span><b>Cleared without the {TERMS.bonus.toLowerCase()}.</b> No linked contribution was in good standing at clearance, so only your total thrift is paid.</span></p>}
-      {slot.status === 'active' && slot.next_due_at && <p className="hint inline-hint"><CalendarDays size={16} aria-hidden="true" /> Next deduction {d(slot.next_due_at, { weekday: 'long', day: 'numeric', month: 'long' })}, 12:00 am</p>}
+      {slot.status === 'active' && slot.next_due_at && <p className="hint inline-hint"><CalendarDays size={16} aria-hidden="true" /> <span>Add money any day before system maintenance: {d(slot.next_due_at, { weekday: 'long', day: 'numeric', month: 'long' })}, 12:00 am</span></p>}
       {hint && slot.status !== 'active' && <p className="hint">{hint}</p>}
       {cta?.text && <button className={`btn ${cta.tone} wide`} onClick={cta.run}>{cta.text}</button>}
       </div>
@@ -93,7 +93,7 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
         <small className="fine">These terms were saved when you started and don’t change if the plan is edited later.</small></div></section>
 
     {(slot.missed_cycles > 0 || defaults.length > 0) && <section><h2>Missed weeks</h2><div className="card">
-      <div className="info"><b>{slot.missed_cycles} missed {slot.missed_cycles === 1 ? 'deduction' : 'deductions'}</b><p>{defaults.length} paid for{slot.status === 'defaulted' ? ', 1 still to pay' : ''}.</p></div>
+      <div className="info"><b>{slot.missed_cycles} missed {slot.missed_cycles === 1 ? 'week' : 'weeks'}</b><p>{defaults.length} paid for{slot.status === 'defaulted' ? ', 1 still to pay' : ''}.</p></div>
       {defaults.map(x => <div className="info" key={x.id}><b>Paid on {d(x.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</b><p>{naira(x.amount_kobo)} paid</p></div>)}</div></section>}
 
     <section><h2>Week by week</h2>

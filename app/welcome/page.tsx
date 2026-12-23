@@ -7,12 +7,12 @@ import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
 import { normalizeRules } from '@/lib/rules';
-import { BONUS_RULE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
+import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import '../landing.css';
 
 export const metadata: Metadata = {
-  title: 'Hifreety Empowerment: weekly thrift, every Saturday',
-  description: 'Choose a plan, add money by bank transfer, and your weekly thrift is taken every Saturday. Hifreety Empowerment Foundation is an NGO, not a bank.',
+  title: 'Hifreety Empowerment: weekly thrift, on your own days',
+  description: 'Choose a plan, add money by bank transfer on any day, and save a fixed amount each week. Hifreety Empowerment Foundation is an NGO, not a bank.',
 };
 export const dynamic = 'force-dynamic';
 
@@ -29,14 +29,14 @@ export default async function Welcome() {
 
   const steps: [string, string, LucideIcon][] = [
     ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.', UserRoundPlus],
-    ['Add money', 'We give you your own account number. Transfer to it from any bank app.', Landmark],
-    ['Pay every Saturday', 'Your weekly amount is taken from your wallet. Each paid week is marked on your card.', Stamp],
+    ['Add money', 'We give you your own account number. Transfer to it from any bank app, on any day you like.', Landmark],
+    ['Fill your card', `At ${MAINTENANCE}, your weekly amount is collected from your wallet and the week is marked on your card.`, Stamp],
     ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. It is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
   ];
   const facts: [string, string][] = [
     ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
     ['Starting is a commitment', `After you start your first plan, you pay the next ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, it is reversed and nothing is refunded.`],
-    ['A missed week costs double', 'If your wallet is short on Saturday, that week is missed. You pay twice the weekly amount to continue.'],
+    ['A missed week costs double', `You have all week to add money. If your wallet is still short at ${MAINTENANCE}, that week goes into default. You pay twice the weekly amount to continue.`],
     [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} Otherwise you receive only the weekly amounts you paid in.`],
   ];
   const cta = open ? <a className="btn ok" href="/login?mode=signup">Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>;
@@ -50,8 +50,8 @@ export default async function Welcome() {
     <main>
       <section className="lp-hero"><div className="lp-wrap">
         <div>
-          <h1>Your weekly thrift, every Saturday</h1>
-          <p>Choose a plan and add money from your bank app. We take a fixed amount each Saturday and mark your card, week by week.</p>
+          <h1>Save every week, on the days that suit you</h1>
+          <p>Choose a plan and add money from your bank app on any day. Each week, your fixed amount is collected and your card is marked.</p>
           <div className="lp-cta">{cta}<a className="link" href="#how">See how it works</a></div>
         </div>
         <figure className="lp-card" aria-label="Example of a thrift card with 14 of 25 weeks paid">
@@ -67,7 +67,8 @@ export default async function Welcome() {
       </div></section>
 
       {flags.foodie && <section className="lp-food"><div className="lp-wrap">
-        <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month. See the packages after you sign in.</p></div>
+        <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month. See the packages after you sign in.</p>
+          <div className="lp-cta"><a className="btn ok" href={open ? '/login?mode=signup' : '/login'}>Start saving</a></div></div>
       </div></section>}
 
       <section className="lp-know"><div className="lp-wrap">

@@ -5,7 +5,7 @@ export default function TransferWatch({ waiting, timedOut, onStart, onStop, sugg
   waiting: boolean; timedOut: boolean; onStart: () => void; onStop: () => void; suggested?: string;
 }) {
   return <div className="watch">
-    {suggested && <p className="suggest">Send at least <b>{suggested}</b> to cover your next deduction.</p>}
+    {suggested && <p className="suggest">Send at least <b>{suggested}</b> to cover this week’s thrift.</p>}
     {waiting
       ? <div className="waiting" role="status"><Loader2 size={22} className="spin" aria-hidden="true" />
           <div className="grow"><b>Waiting for your transfer…</b><small>This usually takes a few minutes. You can leave this page; your wallet updates once the bank confirms.</small></div>
