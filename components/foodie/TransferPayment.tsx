@@ -5,7 +5,9 @@
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AlertCircle, Copy } from 'lucide-react';
-import { type PayAccount, naira, bankLogo } from './foodie-utils';
+import { type PayAccount, naira } from './foodie-utils';
+import BankMark from '@/components/money/BankMark';
+import { amountInWords, fmtAcct } from '@/lib/money';
 import { toReceiptJpeg } from '@/lib/image';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -50,13 +52,9 @@ export default function TransferPayment({ account, amountKobo, busy, label, onSu
   }
   return <>
     <div className="fd-acct" aria-label="Account to pay into">
-      <small>Transfer exactly</small>
-      <b className="fd-acct-amt">{naira(amountKobo)}</b>
-      <dl className="fd-sum">
-        <div><dt>Bank</dt><dd className="fd-bank">{bankLogo(account.bank_name) && <img src={bankLogo(account.bank_name) as string} alt="" width={28} height={28} />}{account.bank_name}</dd></div>
-        <div><dt>Account name</dt><dd>{account.account_name}</dd></div>
-        <div><dt>Account number</dt><dd><span className="fd-acct-num">{account.account_number}</span> <button type="button" className="link" onClick={copy}><Copy size={15} aria-hidden="true" /> Copy</button></dd></div>
-      </dl>
+      <div className="pay-amt"><small>Transfer exactly</small><b>{naira(amountKobo)}</b><span>{amountInWords(amountKobo)}</span></div>
+      <div className="pay-to"><BankMark name={account.bank_name} /><span><b>{account.account_name}</b><small>{account.bank_name}</small></span></div>
+      <button type="button" className="acct-copy" onClick={copy} aria-label={`Copy account number ${account.account_number}`}><span className="num">{fmtAcct(account.account_number)}</span><span className="tag"><Copy size={16} aria-hidden="true" /> Copy</span></button>
       {account.note && <p className="fine">{account.note}</p>}
     </div>
     <label htmlFor="fd-r1">Payment receipt (photo or PDF)</label>

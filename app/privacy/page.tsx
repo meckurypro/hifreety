@@ -8,7 +8,7 @@ import { normalizeLegal, BRAND } from '@/lib/legal';
 export const metadata: Metadata = { title: 'Privacy Policy · Hifreety Empowerment' };
 export const dynamic = 'force-dynamic';
 
-const EFFECTIVE = '5 December 2026';
+const EFFECTIVE = '23 December 2026';
 type Sec = { id: string; title: string; p: string[] };
 const SECTIONS: Sec[] = [
   { id: 'who', title: 'Who we are', p: [
@@ -17,6 +17,7 @@ const SECTIONS: Sec[] = [
   { id: 'collect', title: 'What we collect', p: [
     'Details you give us: your full name, phone number, email address and password when you sign up; your profile photo if you add one; your home address; your gender and date of birth if you choose to add them; your Bank Verification Number (BVN); the bank accounts you save for payouts; and your next of kin’s name, relationship, phone number and address. Please make sure your next of kin agrees to you giving us their details.',
     'Details created by using the platform: your wallet records, contributions, Foodie enrolments, payments, withdrawals, notifications, referral code and who referred you, and the version of the Terms you accepted and when.',
+    'If you sign in with Google: your name, email address and the link to your Google profile picture, which Google shares with us. We never see your Google password, and we do not read your Gmail, contacts or files.',
     'Technical details: basic information your browser sends when you use the platform, such as your IP address, kept in security and payment logs.',
     'We do not collect your card details. Payments and transfers are handled by Paystack.'] },
   { id: 'use', title: 'Why we use it', p: [
@@ -30,6 +31,7 @@ const SECTIONS: Sec[] = [
     'Paystack: to give you a funding account number, verify your BVN and bank accounts, process payments and send payouts.',
     'Supabase: our database and sign-in provider, where your information is stored.',
     'Vercel: our hosting provider.',
+    'Google: only if you choose to sign in with Google, to confirm who you are.',
     'An email provider, when we send you an email.',
     'These providers act for us and may handle your information outside Nigeria. We share only what each one needs. We may also disclose information when the law, a court or a regulator requires it. We do not sell your information.'] },
   { id: 'keep', title: 'How long we keep it', p: [

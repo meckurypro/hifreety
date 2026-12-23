@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AlertCircle, ArrowLeft, CalendarDays, Check, CircleDot, Clock3, Lock } from 'lucide-react';
+import { AlertCircle, CalendarDays, Check, CircleDot, Clock3, Lock } from 'lucide-react';
 import { TERMS, planRows } from '@/lib/terms';
 import Ring from '@/components/Ring';
 import ThriftCard from '@/components/ThriftCard';
@@ -35,10 +35,10 @@ function timeline(s: Full, ledger: L[]): Week[] {
 
 const d = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', ...o });
 
-export default function SlotDetail({ supabase, slotId, memberId, status, cta, hint, naira, version, onBack, chainInv }: {
+export default function SlotDetail({ supabase, slotId, memberId, status, cta, hint, naira, version, chainInv }: {
   supabase: SupabaseClient; slotId: string; memberId: string; status: string;
   cta: { text: string; tone: string; run: () => void } | null; hint: string; naira: (kobo: number) => string;
-  version: string; onBack: () => void; chainInv?: ChainInv | null;
+  version: string; chainInv?: ChainInv | null;
 }) {
   const [slot, setSlot] = useState<Full | null>(null); const [ledger, setLedger] = useState<L[]>([]); const [err, setErr] = useState(''); const [ready, setReady] = useState(false);
 
@@ -56,10 +56,9 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
     return () => { live = false; };
   }, [supabase, slotId, memberId, version]);
 
-  const back = <button className="link back" onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /> My contributions</button>;
-  if (err) return <>{back}<div className="banner" role="alert"><AlertCircle size={20} />{err}</div></>;
-  if (!ready) return <>{back}<div className="skel" style={{ height: 150 }} aria-hidden="true" /><div className="skel" style={{ height: 220 }} aria-hidden="true" /><span className="sr" role="status">Loading…</span></>;
-  if (!slot) return <>{back}<p className="empty">We couldn’t find that contribution.</p></>;
+  if (err) return <><div className="banner" role="alert"><AlertCircle size={20} />{err}</div></>;
+  if (!ready) return <><div className="skel" style={{ height: 150 }} aria-hidden="true" /><div className="skel" style={{ height: 220 }} aria-hidden="true" /><span className="sr" role="status">Loading…</span></>;
+  if (!slot) return <><p className="empty">We couldn’t find that contribution.</p></>;
 
   const weeks = timeline(slot, ledger);
   // The whole plan ahead is the same line repeated; show the next couple of weeks and say how many follow.
@@ -70,7 +69,6 @@ export default function SlotDetail({ supabase, slotId, memberId, status, cta, hi
   const shown = status === 'Matured' ? TERMS.maturity : status === 'Defaulted' ? 'Missed week' : status;
 
   return <>
-    {back}
     <div className="slot detail" style={chainInv ? toneOf(chainInv.chain_index) : undefined}>
       <div className="slot-top"><Ring paid={slot.weeks_paid} of={slot.duration_weeks} /><div className="grow"><div className="slot-name"><b>{slot.name}</b><span className={`status ${status.toLowerCase()}`}>{shown}</span></div><small>{slot.weeks_paid} of {slot.duration_weeks} weeks paid</small><small>Started {d(slot.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div></div>
       <div className="slot-body">

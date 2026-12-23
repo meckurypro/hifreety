@@ -2,13 +2,13 @@
 // Locks the app after time away (other app, locked screen) or with no activity, and unlocks with the PIN.
 // Not a full sign-in: the session stays, so a weak connection never costs anyone their login. The PIN is checked on
 // the server; with no connection it is checked against a device-side copy. Five wrong PINs, or 30 days since the
-// last password sign-in, sends the member to the full sign-in.
+// last full sign-in, sends the member to the full sign-in.
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Lock } from 'lucide-react';
 import PinInput from './PinInput';
-import { BACKGROUND_LOCK_MS, IDLE_LOCK_MS, FULL_LOGIN_MAX_MS, OFFLINE_TRIES, markSeen, lastSeen, lastFullLogin, markFullLogin, isFlaggedLocked, setFlaggedLocked, offlineTries, setOfflineTries, hasVerifier, checkVerifier, saveVerifier } from '@/lib/security';
+import { BACKGROUND_LOCK_MS, IDLE_LOCK_MS, FULL_LOGIN_MAX_MS, OFFLINE_TRIES, markSeen, lastSeen, lastFullLogin, markFullLogin, consumeFreshLogin, isFlaggedLocked, setFlaggedLocked, offlineTries, setOfflineTries, hasVerifier, checkVerifier, saveVerifier } from '@/lib/security';
 
 export default function AppLock({ supabase, userId, hasPin, onSignOut }: { supabase: SupabaseClient; userId: string; hasPin: boolean; onSignOut: () => void }) {
   const [locked, setLocked] = useState(false); const [pin, setPin] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
@@ -20,6 +20,7 @@ export default function AppLock({ supabase, userId, hasPin, onSignOut }: { supab
 
   useEffect(() => {
     if (!hasPin) { lockedRef.current = false; setLocked(false); setFlaggedLocked(userId, false); return; }
+    if (consumeFreshLogin()) setFlaggedLocked(userId, false); // just came back from Google: already proved who they are
     if (!lastFullLogin()) markFullLogin();
     if (Date.now() - lastFullLogin() > FULL_LOGIN_MAX_MS) { signOutRef.current(); return; }
     const gap = () => Date.now() - lastSeen();
@@ -63,7 +64,7 @@ export default function AppLock({ supabase, userId, hasPin, onSignOut }: { supab
       <h2>Enter your PIN</h2>
       <p className="fine">The app locked to keep your account safe.</p>
       <PinInput key={round} value={pin} onChange={setPin} onComplete={tryUnlock} disabled={busy} label="PIN" />
-      {err && <p className="pin-err" role="alert">{err}</p>}
+      <p className="pin-err" role="alert">{err}</p>
       <button className="link" type="button" onClick={onSignOut}>Forgot PIN? Sign in again</button>
     </div>
   </div>;

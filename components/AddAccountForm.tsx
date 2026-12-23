@@ -1,7 +1,9 @@
 // components/AddAccountForm.tsx
 'use client';
-import { useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ChevronRight, Landmark, Search, X } from 'lucide-react';
+import BankMark from '@/components/money/BankMark';
+import { fmtAcct, suggestBanks } from '@/lib/money';
 
 export type PayoutAcct = {
   id: string; bank_code: string; bank_name: string; account_number: string; account_name: string;
@@ -14,41 +16,46 @@ const post = (url: string, body: unknown) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /**
- * Add a payout account: pick a bank, type the 10-digit number, Paystack tells us the account name,
- * and the member confirms it is theirs before anything is saved.
+ * Add a payout account the way bank apps do it: type the 10-digit number, tap one of the suggested banks (or search),
+ * then confirm the name the bank gives back. Nothing is saved before that.
  */
 export default function AddAccountForm({ banks, onSaved, onCancel, say, beforeSave }: {
   banks: [string, string][]; onSaved: (a: PayoutAcct) => void; onCancel?: () => void; say: Say; beforeSave?: () => Promise<boolean>;
 }) {
-  const [bank, setBank] = useState('');
   const [num, setNum] = useState('');
-  const [state, setState] = useState<'idle' | 'checking' | 'found' | 'error'>('idle');
+  const [bank, setBank] = useState<[string, string] | null>(null); // chosen bank: opens the confirm sheet
+  const [searching, setSearching] = useState(false); const [q, setQ] = useState('');
   const [found, setFound] = useState<{ name: string; matches: boolean } | null>(null);
-  const [err, setErr] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState(''); const [saving, setSaving] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const ready = num.length === 10;
+  const suggested = useMemo(() => suggestBanks(num, banks), [num, banks]);
+  const results = useMemo(() => { const s = q.trim().toLowerCase(); return s ? banks.filter(([, n]) => n.toLowerCase().includes(s)) : banks; }, [q, banks]);
 
   useEffect(() => {
     setFound(null); setErr('');
-    if (!bank || num.length !== 10) { setState('idle'); return; }
+    if (!bank || num.length !== 10) return;
     let live = true;
-    setState('checking');
-    post('/api/payout/resolve', { bank_code: bank, account_number: num })
+    post('/api/payout/resolve', { bank_code: bank[0], account_number: num })
       .then(async r => {
         const j = await r.json().catch(() => ({}));
         if (!live) return;
-        if (!r.ok) { setState('error'); setErr(j.error || 'We could not verify this account.'); return; }
-        setFound({ name: j.account_name, matches: !!j.matches_profile }); setState('found');
+        if (!r.ok) { setErr(j.error || 'We could not verify this account.'); return; }
+        setFound({ name: j.account_name, matches: !!j.matches_profile });
       })
-      .catch(() => { if (live) { setState('error'); setErr('Network problem. Please try again.'); } });
+      .catch(() => { if (live) setErr('Network problem. Please try again.'); });
     return () => { live = false; };
   }, [bank, num]);
 
+  const choose = (b: [string, string]) => { input.current?.blur(); setSearching(false); setQ(''); setBank(b); };
+  const change = () => { if (!saving) setBank(null); };
+
   async function save() {
-    if (saving || state !== 'found') return;
+    if (saving || !found || !bank) return;
     setSaving(true);
     try {
       if (beforeSave && !(await beforeSave())) return;
-      const r = await post('/api/payout/accounts', { bank_code: bank, account_number: num });
+      const r = await post('/api/payout/accounts', { bank_code: bank[0], account_number: num });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { say(j.error || 'We could not save this account.', true); return; }
       onSaved(j.account as PayoutAcct);
@@ -56,22 +63,33 @@ export default function AddAccountForm({ banks, onSaved, onCancel, say, beforeSa
     finally { setSaving(false); }
   }
 
+  const Bank = (b: [string, string]) => <button type="button" className="pick" key={b[0]} onClick={() => choose(b)}><BankMark name={b[1]} /><span className="grow"><b>{b[1]}</b></span><ChevronRight size={18} aria-hidden="true" /></button>;
+
   return <div className="addacct">
-    <label htmlFor="pa-bank">Bank</label>
-    <select id="pa-bank" className="field" value={bank} onChange={e => setBank(e.target.value)}>
-      <option value="">{banks.length ? 'Select bank' : 'Loading banks…'}</option>
-      {banks.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-    </select>
-    <label htmlFor="pa-num">Account number (10 digits)</label>
-    <input id="pa-num" className="field" inputMode="numeric" autoComplete="off" maxLength={10} value={num} onChange={e => setNum(e.target.value.replace(/\D/g, ''))} />
-    {state === 'checking' && <p className="fine resolving"><span className="spin" aria-hidden="true" /> Checking account…</p>}
-    {state === 'error' && <p className="neg resolved-msg"><AlertCircle size={18} /> {err}</p>}
-    {state === 'found' && found && <div className="resolved">
-      <div className="resolved-name"><CheckCircle2 size={22} /><div><small>Account name</small><b>{found.name}</b></div></div>
-      {!found.matches && <p className="neg">This name does not match the name on your profile. Payouts should go to an account in your own name, so an admin will review it before paying.</p>}
-      <p className="fine">When you save, we also check that this account is linked to the BVN on your profile.</p>
-      <button className="btn ok wide" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Yes, this is my account'}</button>
-    </div>}
-    {onCancel && <button className="link addacct-cancel" onClick={onCancel}>Cancel</button>}
+    <label className="lbl first" htmlFor="pa-num">Enter your account number</label>
+    <div className="card acct-in"><div className="acct-box">
+      <input id="pa-num" ref={input} inputMode="numeric" autoComplete="off" placeholder="000 000 0000" value={fmtAcct(num)} onChange={e => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+      {num && <button type="button" aria-label="Clear account number" onClick={() => { setNum(''); input.current?.focus(); }}><X size={16} strokeWidth={3} /></button>}
+    </div>{num.length > 0 && !ready && <small className="fine">{10 - num.length} more {num.length === 9 ? 'digit' : 'digits'}</small>}</div>
+
+    {ready && <><h3 className="lbl">{suggested.length ? 'Bank suggestion, please confirm' : 'Choose your bank'}</h3>
+      <div className="card list">{suggested.map(Bank)}
+        <button type="button" className="pick" onClick={() => setSearching(true)}><span className="mark"><Landmark size={20} aria-hidden="true" /></span><span className="grow"><b>{suggested.length ? 'Search other banks' : 'Search banks'}</b></span><ChevronRight size={18} aria-hidden="true" /></button></div></>}
+    {!ready && <p className="fine">Use an account in your own name. We check it against the BVN on your profile.</p>}
+    {onCancel && <button type="button" className="link addacct-cancel" onClick={onCancel}>Cancel</button>}
+
+    {searching && <div className="backdrop" onClick={() => setSearching(false)}><div className="modal tall" role="dialog" aria-modal="true" aria-label="Choose a bank" onClick={e => e.stopPropagation()}>
+      <button type="button" className="x show" aria-label="Close" onClick={() => setSearching(false)}><X size={22} /></button><h2>Choose a bank</h2>
+      <div className="search"><Search size={18} aria-hidden="true" /><input className="field" aria-label="Search banks" placeholder="Search banks" autoFocus value={q} onChange={e => setQ(e.target.value)} /></div>
+      <div className="list bank-list">{results.length ? results.map(Bank) : <p className="empty">{banks.length ? 'No bank matches that name.' : 'Loading banks…'}</p>}</div></div></div>}
+
+    {bank && <div className="backdrop" onClick={change}><div className="modal" role="dialog" aria-modal="true" aria-label="Confirm this is your account" onClick={e => e.stopPropagation()}>
+      <h2 className="mid">Confirm it’s your account</h2>
+      <div className="who"><BankMark name={bank[1]} size={48} />
+        {found ? <b className="who-name">{found.name}</b> : err ? <p className="neg" role="alert"><AlertCircle size={18} aria-hidden="true" /> {err}</p> : <p className="resolving" role="status"><span className="spin" aria-hidden="true" /> Checking the name…</p>}
+        <span>{bank[1]}</span><span className="num">{fmtAcct(num)}</span></div>
+      {found && !found.matches && <p className="bonus no"><AlertCircle size={18} aria-hidden="true" /><span>This name does not match the name on your profile. Payouts should go to an account in your own name.</span></p>}
+      <div className="two"><button type="button" className="btn soft" disabled={saving} onClick={change}>Change</button><button type="button" className="btn ok" disabled={saving || !found} onClick={save}>{saving ? 'Saving…' : 'Confirm'}</button></div>
+    </div></div>}
   </div>;
 }

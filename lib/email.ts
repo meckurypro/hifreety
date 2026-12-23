@@ -27,11 +27,11 @@ export function renderEmail(opts: { subject: string; body: string; name: string;
   const first = (opts.name || '').trim().split(/\s+/)[0] || 'there';
   const text = opts.body.replace(/\{\{\s*name\s*\}\}/gi, first);
   const html = text.split(/\n{2,}/).map(p => esc(p.trim()).replace(/\n/g, '<br>')
-    .replace(/(https:\/\/[^\s<]+)/g, (u) => `<a href="${u}" style="color:#1a6b30">${u}</a>`)).filter(Boolean)
+    .replace(/(https:\/\/[^\s<]+)/g, (u) => `<a href="${u}" style="color:#3a6f56">${u}</a>`)).filter(Boolean)
     .map(p => `<p style="margin:0 0 16px;line-height:1.6">${p}</p>`).join('');
   const brand = esc(opts.brand || 'Hifreety');
   return {
     text: `${text}\n\n— ${opts.brand || 'Hifreety'}\nYou are receiving this because you have a ${opts.brand || 'Hifreety'} account.`,
-    html: `<div style="background:#f4f7f1;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#16281c"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e4eadc;border-radius:14px;overflow:hidden"><div style="background:#0c3a22;padding:16px 24px;border-bottom:3px solid #f3b32e;color:#fff;font-size:18px;font-weight:700">${brand}</div><div style="padding:24px;font-size:16px">${html}</div><div style="padding:14px 24px;background:#f3f6ec;color:#5a6b5f;font-size:12px">You are receiving this because you have a ${brand} account.</div></div></div>`,
+    html: `<div style="background:#f6f7f6;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1c2320"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e4eadc;border-radius:14px;overflow:hidden"><div style="background:#234536;padding:16px 24px;border-bottom:3px solid #dcb975;color:#fff;font-size:18px;font-weight:700">${brand}</div><div style="padding:24px;font-size:16px">${html}</div><div style="padding:14px 24px;background:#f3f6ec;color:#5a6b5f;font-size:12px">You are receiving this because you have a ${brand} account.</div></div></div>`,
   };
 }

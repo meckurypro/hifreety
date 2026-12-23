@@ -21,11 +21,21 @@ function toCsv(rows: Row[], kindLabel: (k: string) => string, when: (iso: string
   return '\uFEFF' + [head.map(cell).join(','), ...body].join('\r\n');
 }
 
-export default function ActivityList({ rows, Item, kindLabel, when, limit }: {
-  rows: Row[]; Item: React.ComponentType<{ t: Row }>; kindLabel: (k: string) => string; when: (iso: string) => string; limit: number;
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+function dayTitle(key: string) {
+  if (key === dayKey(new Date().toISOString())) return 'Today';
+  if (key === dayKey(new Date(Date.now() - 86_400_000).toISOString())) return 'Yesterday';
+  return new Date(`${key}T12:00:00Z`).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Transactions grouped by day, like a bank statement. */
+export default function ActivityList({ rows, row, kindLabel, when, limit }: {
+  rows: Row[]; row: (t: Row) => React.ReactNode; kindLabel: (k: string) => string; when: (iso: string) => string; limit: number;
 }) {
   const [f, setF] = useState<F>('all');
   const shown = apply(rows, f);
+  const days: [string, Row[]][] = [];
+  shown.forEach(r => { const k = dayKey(r.created_at); const last = days[days.length - 1]; if (last?.[0] === k) last[1].push(r); else days.push([k, [r]]); });
   function download() {
     const blob = new Blob([toCsv(shown, kindLabel, when)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -37,7 +47,8 @@ export default function ActivityList({ rows, Item, kindLabel, when, limit }: {
       {FILTERS.map(([k, l]) => <button key={k} className={f === k ? 'on' : ''} aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>
     <div className="sec tools"><small>{shown.length} {shown.length === 1 ? 'transaction' : 'transactions'}</small>
       <button className="link" disabled={!shown.length} onClick={download}><Download size={16} aria-hidden="true" /> Export CSV</button></div>
-    <div className="card">{shown.length ? shown.map(t => <Item key={t.id} t={t} />) : <p className="empty">{rows.length ? 'No transactions match this filter.' : 'No transactions yet.'}</p>}</div>
+    {days.length ? days.map(([k, list]) => <div key={k}><h3 className="lbl">{dayTitle(k)}</h3><div className="card">{list.map(row)}</div></div>)
+      : <div className="card"><p className="empty">{rows.length ? 'No transactions match this filter.' : 'No transactions yet.'}</p></div>}
     {rows.length >= limit && <p className="fine">Showing your latest {limit} transactions.</p>}
   </>;
 }

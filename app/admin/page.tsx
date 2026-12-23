@@ -26,7 +26,7 @@ type Kyc = { member_id: string; bvn_last4: string; status: 'submitted' | 'verifi
 type KAct = { m: Member; to: 'verified' | 'rejected' };
 type Act = { wd: Wd; to: 'approved' | 'processing' | 'paid' | 'rejected' };
 
-const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(kobo / 100);
+const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(kobo / 100);
 const toKobo = (v: string) => { const n = Number(v.replace(/,/g, '')); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const empty: Form = { name: '', description: '', weekly: '', weeks: '', bonus: '0', reg: '0', fee: '0', mult: '2', incentive: '', incentiveDetails: '', terms: '' };

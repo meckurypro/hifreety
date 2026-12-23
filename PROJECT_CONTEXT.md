@@ -342,7 +342,7 @@ Supersedes the wallet-based money rules above for new joins. Migrations `40a` an
 
 Rule: an action gets an explicit confirm step when it (a) moves or commits money, (b) deletes or replaces data, (c) changes what money or identity is tied to (payout account, phone, name, BVN), or (d) affects other people (publishing a plan, mass messages). Reversible, low-impact actions do not (marking notifications read, choosing a default payout account, signing out, picking a photo file).
 
-How: the member app uses its confirm modal (`setConfirm` + `modal === 'confirm'` in `app/page.tsx`; money actions also show wallet before/after through `ConfirmSummary`). Admin screens use the shared `components/ConfirmDialog.tsx`. Confirm text must say exactly what will happen, name the amount and the account, and offer a Cancel button.
+How: the member app uses its confirm modal (`setConfirm` + `modal === 'confirm'` in `app/page.tsx`; money actions also show wallet before/after on the full-screen `PayScreen`). Admin screens use the shared `components/ConfirmDialog.tsx`. Confirm text must say exactly what will happen, name the amount and the account, and offer a Cancel button.
 
 Confirmed today (member): start investment, clear default(s), clear investment, request withdrawal, cancel withdrawal, remove payout account, remove profile photo, change saved name/phone, submit BVN, join Foodie, pay missed Foodie months. Add-payout-account has its own check step (the member confirms the account name Paystack returns).
 Confirmed today (admin): send/retry Paystack payout, approve/reject/mark paid/processing, verify and credit a payment, scan and credit last 3 days, publish/unpublish a plan, save changes to a live plan, view a full BVN, verify/reject BVN, send announcement/email, mark Foodie delivered, turn a feature off.
@@ -360,8 +360,25 @@ Audience: people who are not technical, mostly on Android phones. Rules to keep 
 - **Profile** is a list of topics that open one at a time (`sec` state, `openProfile('bvn')` opens a given one).
 - **Words on screen**: "missed week" (the Terms and the database say "default"), "bank account" (payout account), "add money" (fund wallet), "invite friends" and "linked contribution" (referral, chain, child contribution). `TERMS` labels are unchanged.
 - **The Cash Bonus condition is always shown** next to a bonus figure before someone commits. Wording: `BONUS_RULE` in `lib/terms.ts`. The landing page also states the fees, the activation deadline and the double payment before sign-up. Keep these.
-- **Style**: tokens at the top of `app/globals.css` (green = Hifreety/paid, honey = needs you soon, red = missed). Typeface is Lexend, self-hosted. Any new typeface must contain the naira sign.
+- **Style**: tokens at the top of `app/globals.css` (green = Hifreety/paid, honey = needs you soon, red = missed). Typeface is Inter, self-hosted (was Lexend until 23 December 2026). Any new typeface must contain the naira sign.
 - Sign-up no longer asks for gender (optional, in Profile). The invite code field opens on request or from an invite link.
 - SQL 36 adds indexes only.
 - Admin -> Website (`AdminWebsite.tsx`, `ProductEditor.tsx`, SQL 37 and 38) adds, edits, hides and deletes marketing-site products and sets service prices (`site_products`, `site_services`). Photos go to the public `site-media` bucket under `products/`; photos starting with `/products/` are files in the hifreetie repo. Service photos (`ServicePhotos.tsx`, SQL 39) go to `site-media/services/` with their addresses in `site_settings.service_photos`.
-- Look (17 December 2026): headings use Cormorant Garamond (`app/fonts`), everything else Lexend. Artwork is in `public/art` (must stay in the `middleware.ts` matcher exclusions so signed-out pages can load it). Each contribution has its own colour from `lib/tones.ts`, by chain position; red and honey are reserved for missed and needs-attention.
+- Look (23 December 2026): Inter everywhere in the app; Cormorant Garamond (`app/fonts`) is for headings on the public pages only. Artwork is in `public/art` (must stay in the `middleware.ts` matcher exclusions so signed-out pages can load it). Each contribution has its own colour from `lib/tones.ts`, by chain position; red and honey are reserved for missed and needs-attention.
+
+### Google sign-in and bank-style money screens (23 December 2026)
+
+**Sign-in.** Google is the main way in; email or phone with a password is the second option on the same screen.
+- `/login` asks Supabase whether the Google provider is on (`lib/googleEnabled.ts`, cached 60 s). While it is off, only the email form shows, so there is never a dead button. Turning it on in Supabase needs no deploy.
+- Flow: `lib/google.ts` -> Supabase -> `/auth/callback`. The callback also records which Terms version was accepted, and links a referral code with `claim_referral_code` (migration `42_google_sign_in`: first hour of the account only, once only, never after a contribution exists).
+- A Google member has no password, so they reset a forgotten PIN by confirming with Google again. `/api/pin/reset` accepts that only when the session's own `amr` claim shows a Google sign-in in the last 10 minutes.
+- Setup in the dashboards: a Google OAuth web client with redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`; client ID and secret in Supabase -> Authentication -> Providers -> Google; the app's `/auth/callback` address in the redirect allow list.
+
+**Money screens.** Modelled on Nigerian bank apps:
+- `components/money/PayScreen.tsx` is the confirm step for anything with an amount: figures, words, payee, breakdown, where it is paid from, and a fixed button that repeats the amount. Success ends on the "done" screen.
+- `components/money/WithdrawPage.tsx`: choose the contribution, choose the bank account, continue.
+- Adding a bank account starts from the number. `suggestBanks` (`lib/money.ts`) offers likely banks from the NUBAN check digit and phone-number wallets. It is only a hint: Paystack still returns the account name and the member confirms it.
+- The PIN has its own keypad (`components/PinInput.tsx`); a physical keyboard also works.
+- The eye on the balance card hides the balance on that device only.
+
+**Colour.** The green and honey were softened on purpose. Use the tokens in `globals.css`; do not bring the old bright values back. White text needs at least 4.5:1 on any background. The logo keeps its own colours.

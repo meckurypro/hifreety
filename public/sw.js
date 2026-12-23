@@ -2,7 +2,7 @@
    It caches NO account data, API responses or app pages: money screens must always be live.
    Navigation: wait for the network (slow is not offline), try twice, and only then show the offline page.
    The offline page and its logo are served from the cache, and the offline page reconnects by itself. */
-const CACHE = 'hifreety-shell-v3';
+const CACHE = 'hifreety-shell-v4';
 const SHELL = ['/offline.html', '/logo-mark.png', '/icons/icon-192.png'];
 const WAIT_MS = 12000;
 

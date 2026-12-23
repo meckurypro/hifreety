@@ -5,7 +5,7 @@
 export const PIN_LENGTH = 4;
 export const BACKGROUND_LOCK_MS = 2 * 60_000;   // away from the app (other app, locked screen) for this long -> lock
 export const IDLE_LOCK_MS = 5 * 60_000;         // no touch or key while the app is open -> lock
-export const FULL_LOGIN_MAX_MS = 30 * 86_400_000; // a full password sign-in is needed at least this often
+export const FULL_LOGIN_MAX_MS = 30 * 86_400_000; // a full sign-in (Google or password) is needed at least this often
 export const OFFLINE_TRIES = 5;
 
 const K = { seen: 'hif.seen', login: 'hif.login', locked: (u: string) => `hif.locked.${u}`, verifier: (u: string) => `hif.v.${u}`, tries: (u: string) => `hif.tries.${u}` };
@@ -19,6 +19,11 @@ export const markSeen = () => ls.set(K.seen, String(Date.now()));
 export const lastSeen = () => Number(ls.get(K.seen) ?? 0);
 export const markFullLogin = () => { ls.set(K.login, String(Date.now())); markSeen(); };
 export const lastFullLogin = () => Number(ls.get(K.login) ?? 0);
+/** After Google sign-in the server leaves a short-lived marker; count it as the full sign-in it was. True if there was one. */
+export function consumeFreshLogin() {
+  if (typeof document === 'undefined' || !document.cookie.split('; ').includes('hif_fresh=1')) return false;
+  document.cookie = 'hif_fresh=; Path=/; Max-Age=0; SameSite=Lax'; markFullLogin(); return true;
+}
 export const isFlaggedLocked = (u: string) => ls.get(K.locked(u)) === '1';
 export const setFlaggedLocked = (u: string, on: boolean) => (on ? ls.set(K.locked(u), '1') : ls.del(K.locked(u)));
 export const offlineTries = (u: string) => Number(ls.get(K.tries(u)) ?? 0);

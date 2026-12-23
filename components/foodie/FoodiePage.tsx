@@ -179,13 +179,13 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
 
     <section className="card fd-rules">
       <h3><Info size={20} aria-hidden="true" /> How it works</h3>
-      <ul>
+      <ol className="steps">
         <li>Pay the slot fee by bank transfer and upload your receipt. An admin confirms it, and your slot opens.</li>
         <li>Choose a package for your slot: the ₦50,000 package or the ₦100,000 package. The ₦100,000 package is double.</li>
         <li>Each saving month, pay the monthly amount by bank transfer and upload your receipt. Each month can be paid once it falls due, oldest first.</li>
         <li>Your payment shows as paid once an admin confirms it. Foodstuff is released only when every month is paid.</li>
         <li>When your foodstuff is delivered the slot closes. It stays in your history.</li>
-      </ul>
+      </ol>
     </section>
 
     <section>

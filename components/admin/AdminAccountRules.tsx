@@ -12,7 +12,7 @@ type Hit = { id: string; full_name: string; phone: string | null; email: string 
 type Detail = { suspended_at: string | null; suspension_note: string | null; activation_status: string; consecutive_default_weeks: number; kin: { full_name: string; relationship: string; phone: string; address: string } | null; merch: string | null };
 type Bought = { member_id: string; full_name: string; phone: string | null; item_name: string; size: string | null; price_kobo: number; created_at: string };
 
-const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(kobo / 100);
+const naira = (kobo: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(kobo / 100);
 
 export default function AdminAccountRules({ supabase, say }: { supabase: SupabaseClient; say: (m: string) => void }) {
   const [rules, setRules] = useState<PublicRules>(DEFAULT_RULES);
