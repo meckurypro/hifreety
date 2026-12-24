@@ -60,6 +60,7 @@ export function planRows(p: PlanFigures, naira: (kobo: number) => string): [stri
   const rows: [string, string][] = [
     [TERMS.activation, naira(p.registration_fee_kobo)],
     [TERMS.thrift, `${naira(p.weekly_amount_kobo)} × ${p.duration_weeks} weeks`],
+    ['You save in total', naira(p.weekly_amount_kobo * p.duration_weeks)],
   ];
   if (p.bonus_kobo > 0) rows.push([TERMS.bonus, naira(p.bonus_kobo)]);
   rows.push([TERMS.clearance, naira(p.maturity_fee_kobo)]);

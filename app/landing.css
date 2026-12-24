@@ -85,3 +85,4 @@
 @media(max-width:480px){.lp-brand small{display:none}.lp-nav .btn{padding:0 14px;font-size:.95rem}.lp-brand{gap:8px}.lp-brand img{height:34px}.lp-price{padding:22px 18px 18px}.lp-ledger{padding:4px 18px}.lp-foot nav{flex-wrap:wrap;gap:4px 24px}}
 @media(max-width:374px){.lp-brand b{display:none}}
 @media(max-width:860px){.lp-more .btn{width:100%}}
+@media(max-width:360px){.lp-rows dd{white-space:normal}}

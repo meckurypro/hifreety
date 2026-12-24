@@ -37,6 +37,7 @@ export default async function HowItWorks() {
   ];
   const faqs: [string, string][] = [
     ['Must I pay on Saturday?', `No. Add money on any day of the week. Just have your weekly amount in your wallet before ${MAINTENANCE}.`],
+    ['Can I pay everything at once?', `Yes, you can put the full amount in your wallet at once.${ex ? ` On the ${ex.name}, you save ${naira(c!.saved)} in total. With the ${TERMS.activation} and ${TERMS.clearance}, the full amount is ${naira(c!.saved + ex.registration_fee_kobo + ex.maturity_fee_kobo)}.` : ''} After your first ${r.activation_advance_weeks} weeks, your weekly amount is still collected one week at a time, so your payout date does not change. Money in your wallet is not sent back to your bank.`],
     ['What if I miss a week?', `If your wallet is short at system maintenance, that week goes into default. You pay ${missed ? `${naira(missed)} instead of ${naira(ex.weekly_amount_kobo)} on the ${ex.name}, which is double,` : 'double that week’s amount'} to continue, and it counts as that week paid. After ${r.suspension_weeks} weeks in a row in default, your account is suspended.`],
     [`How do I get the ${TERMS.bonus}?`, `${BONUS_RULE} You do not have to refer anyone: you can open another contribution of your own.`],
     ['Can I have more than one contribution?', `Yes, up to 50. Each one has its own ${TERMS.activation}, weekly amount, ${TERMS.clearance} and payout, and uses the same plan as your first. To start another one, you pay its ${TERMS.activation} and first week together.`],

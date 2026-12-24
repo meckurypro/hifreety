@@ -28,14 +28,14 @@ export default function PublicShell({ info, children }: { info: LegalInfo; child
 
 const Rows = ({ rows }: { rows: [string, string][] }) => <dl className="lp-rows">{rows.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>;
 
-/** Landing page: weekly amount, how long, and what you receive. Fees and the full bonus rule are in the guide. */
+/** Landing page: weekly amount, how long, the total saved, and what you receive. Fees and the full bonus rule are in the guide. */
 export function PlanSummary({ plans, href }: { plans: PublicPlan[]; href: string }) {
   const bonus = plans.some(p => p.bonus_kobo > 0 || p.incentive_title);
   return <>
     <div className="lp-prices">{plans.map(p => { const extra = p.bonus_kobo > 0 ? 'bonus' : p.incentive_title ? 'incentive' : ''; const saved = naira(p.weekly_amount_kobo * p.duration_weeks); return <article key={p.id} className="lp-price">
       <h3>{p.name}</h3>
       <p className="lp-amt"><b>{naira(p.weekly_amount_kobo)}</b> a week for {p.duration_weeks} weeks</p>
-      <Rows rows={[[extra ? `Receive with ${extra}*` : 'You receive', extra ? `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}` : saved]]} />
+      <Rows rows={[...(extra ? [['You save in total', saved]] as [string, string][] : []), [extra ? `Receive with ${extra}*` : 'You receive', extra ? `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}` : saved]]} />
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
     <div className="lp-more">
