@@ -10,6 +10,7 @@ import { normalizeRules } from '@/lib/rules';
 import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import { getPublicPlans } from '@/lib/publicPlans';
 import PublicShell, { FoodieCards, PlanSummary, openFoodie } from '@/components/PublicShell';
+import { naira } from '@/components/foodie/foodie-utils';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default async function Welcome() {
   const info = normalizeLegal(data);
   const flags = normalizeFlags(fl.data); const open = flags.new_signups; // admins can close new sign-ups (Admin -> Features)
   const plans = flags.new_investments ? pub?.plans ?? [] : []; const foodie = flags.foodie ? openFoodie(pub?.foodie ?? []) : [];
+  const least = plans.length ? Math.min(...plans.map(p => p.weekly_amount_kobo)) : 0;
   const start = open ? '/login?mode=signup' : '/login';
 
   const steps: [string, string, LucideIcon][] = [
@@ -47,8 +49,8 @@ export default async function Welcome() {
   return <PublicShell info={info}>
       <section className="lp-hero"><div className="lp-wrap">
         <div>
-          <h1>Save every week, on the days that suit you</h1>
-          <p>Choose a plan and add money from your bank app on any day. Each week, your fixed amount is collected and your card is marked.</p>
+          <h1>This time next year, you’ll be glad you started</h1>
+          <p>School fees paid. The shop fully stocked. Rent ready before it is due. Whatever you are dreaming of, start with {least ? `as little as ${naira(least)} a week` : 'a little every week'}.</p>
           <div className="lp-cta">{cta}<a className="btn line" href="/how-it-works">See how it works</a></div>
         </div>
         <figure className="lp-card" aria-label="Example of a thrift card with 14 of 25 weeks paid">

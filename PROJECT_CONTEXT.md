@@ -395,3 +395,5 @@ Owner decision. Never tell members to "pay every Saturday". They can add money o
 - `components/PublicShell.tsx` holds the shared header, footer and price cards. The Cash Bonus is always shown with its condition, and the worked example shows the payout both with and without it.
 
 **Foodie payment (owner decision, 24 December 2026).** The wallet is the main way to pay; Foodie uses bank transfer with a receipt until it moves to the wallet. Public wording: say Foodie is paid by bank transfer and that payment methods are subject to review, with changes announced before they take effect. Never write "for now", "temporary" or "coming soon". When Foodie moves to the wallet: announce it in the app first, update the "Payment methods" clause in `lib/legal.ts` and the Foodie text on `/how-it-works`, and bump `TERMS_VERSION`. The Foodie referral bonus goes to the referrer's wallet when the referred person's first slot is confirmed.
+
+**Landing page hero (owner decision, 24 December 2026).** The top of the page sells the dream: what the member is saving towards, not the process. Explaining belongs in "How it works". Keep it honest: no guaranteed returns, no "invest".
