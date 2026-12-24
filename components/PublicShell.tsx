@@ -35,14 +35,11 @@ export function PlanSummary({ plans, href }: { plans: PublicPlan[]; href: string
     <div className="lp-prices">{plans.map(p => { const extra = p.bonus_kobo > 0 ? 'bonus' : p.incentive_title ? 'incentive' : ''; const saved = naira(p.weekly_amount_kobo * p.duration_weeks); return <article key={p.id} className="lp-price">
       <h3>{p.name}</h3>
       <p className="lp-amt"><b>{naira(p.weekly_amount_kobo)}</b> a week for {p.duration_weeks} weeks</p>
-      <Rows rows={extra ? [
-        [`Receive with ${extra}*`, `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}`],
-        [`Receive without ${extra}`, saved],
-      ] : [['You receive', saved]]} />
+      <Rows rows={[[extra ? `Receive with ${extra}*` : 'You receive', extra ? `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}` : saved]]} />
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
     <div className="lp-more">
-      {bonus && <p className="lp-note">*When another contribution linked to yours, your own or a friend’s, is in good standing.</p>}
+      {bonus && <p className="lp-note">*Includes a bonus, paid when another contribution linked to yours, your own or a friend’s, is in good standing. The guide explains it.</p>}
       <a className="btn ghost" href="/how-it-works">Read the full guide</a>
     </div>
   </>;
