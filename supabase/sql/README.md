@@ -71,4 +71,4 @@ Note: on the live Hifreety project these three were applied as migrations named 
 
 33. `43_any_day_funding_wording.sql` — wording only: the low-balance reminder and plan terms say money can be added on any day and the week's thrift is collected at system maintenance. Applied live as `43_any_day_funding_wording`. Apply after 42.
 
-34. `44_public_plans.sql` — `get_public_plans()`: lets visitors read published plan and Foodie prices (no member data, no bank accounts, no drafts). Additive only. **NOT yet applied live** (24 December 2026): until it is, the public pages leave the prices out. Apply after 43.
+34. `44_public_plans.sql` — `get_public_plans()`: lets visitors read published plan and Foodie prices (no member data, no bank accounts, no drafts). Additive only. Applied live 24 December 2026 as `44_public_plans`. Apply after 43.
