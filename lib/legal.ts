@@ -14,7 +14,7 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-24-1';
+export const TERMS_VERSION = '2026-12-24-2';
 export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -182,12 +182,13 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     title: 'Foodie packages',
     clauses: [
       { h: 'What it is.', t: `Foodie is a separate way to save towards foodstuff for a celebration. Each package shows its monthly amount, number of months, registration fee, start month and delivery month. Read them before you join.` },
-      { h: 'Registration fee.', t: `A one-time registration fee, shown on the package, is paid from your wallet when you join. It is not refunded.` }, // CONFIRM
-      { h: 'Monthly payments.', t: `Your monthly amount is taken from your wallet on the debit day of each saving month. If your wallet is short, that month is not lost and there is no penalty. It shows as unpaid and you pay it in the app.` },
+      { h: 'Registration fee.', t: `A one-time registration fee, shown in the app, is charged for each Foodie slot. It is not refunded. The slot opens after we confirm your payment, and you then choose your package.` }, // CONFIRM
+      { h: 'Monthly payments.', t: `Your monthly amount is due on the debit day of each saving month. If it is not paid by then, that month is not lost and there is no penalty. It shows as unpaid until you pay it.` },
+      { h: 'Payment methods.', t: `Foodie is paid by bank transfer to the Foodie accounts shown in the app. Upload your receipt after each transfer; a payment counts once we confirm it. Payment methods are subject to review, and any change will be announced in the app before it takes effect.` },
       { h: 'Joining late.', t: `Where a package allows it, you can join after saving has started. The months already passed are owed on joining.` },
       { h: 'Payments fill the oldest month first.', t: `Any payment you make towards Foodie covers your oldest unpaid month first, then the next.` },
       { h: 'Foodstuff release.', t: `Foodstuff is released only once every month is paid, and it is delivered or collected as announced for the package.` },
-      { h: 'Foodie referral bonus.', t: `If you are an active Foodie member and someone you referred joins Foodie, you earn ${naira(r.foodie_referral_bonus_kobo)}. It is added to your next savings payout once your Foodie has matured and you clear that contribution.` },
+      { h: 'Foodie referral bonus.', t: `If someone you referred registers for Foodie, you earn ${naira(r.foodie_referral_bonus_kobo)}. It is added to your wallet when we confirm the payment for their first slot. You earn it once for each person you referred, however many slots they register. Like other wallet money, it is spent inside the Service.` },
     ],
   },
   {
