@@ -329,7 +329,7 @@ Supersedes the wallet-based money rules above for new joins. Migrations `40a` an
 - **Referral.** When a referred member's **first** slot registration is confirmed, the referrer's wallet is credited the Foodie referral bonus (₦2,000, `foodie_referral_bonus`, ledger kind `foodie_referral_bonus`), once per referred member (unique on `foodie_referral_bonuses.referee_id`), no cap on how many members a referrer can refer.
 - **Packages.** Only the two Easter packages are published; the older packages (2, 3, 4) are disabled, not deleted. Admin → Foodie has Enable / Disable on each package. Package `registration_fee_kobo` is 0: the slot fee replaces it.
 - **Wallet mode is parked.** `foodie_enroll` (wallet join) is revoked from members. Enrolments created from slots have `payment_mode = 'transfer'`; the daily `run_foodie_collection` only advances their month (it never touches the wallet) and notifies the member the month is due. To move to wallet collection later, create enrolments with `payment_mode = 'wallet'` and re-grant a wallet join.
-- **Open items to confirm.** Easter 2027 falls on 28 March but the package delivery month is April 2027 (editable in Admin → Foodie). The referral bonus is once per referred member, not per slot. Transfer payments are not written to the wallet ledger (the money never touches the wallet); they appear in Foodie activity and the audit log.
+- **Open items to confirm.** Easter delivery month: settled, March 2027 (SQL 45); joining closes on 1 March 2027. The referral bonus is once per referred member, not per slot. Transfer payments are not written to the wallet ledger (the money never touches the wallet); they appear in Foodie activity and the audit log.
 
 ## Landing page and Privacy Policy (5 December 2026)
 

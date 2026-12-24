@@ -72,3 +72,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 33. `43_any_day_funding_wording.sql` — wording only: the low-balance reminder and plan terms say money can be added on any day and the week's thrift is collected at system maintenance. Applied live as `43_any_day_funding_wording`. Apply after 42.
 
 34. `44_public_plans.sql` — `get_public_plans()`: lets visitors read published plan and Foodie prices (no member data, no bank accounts, no drafts). Additive only. Applied live 24 December 2026 as `44_public_plans`. Apply after 43.
+
+35. `45_easter_delivery_march.sql` — both Easter Foodie packages are shared in March 2027 (was April; Easter is 28 March). A package's delivery month may now equal its last saving month, but not come before it. Joining Easter late now closes on 1 March 2027. Applied live 24 December 2026 as `45_easter_delivery_march`. Apply after 44.
