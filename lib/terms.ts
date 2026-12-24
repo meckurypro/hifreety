@@ -37,7 +37,7 @@ export const PAYOUT_NOTICE = `After you clear your contribution, your money is e
 
 export function buildSteps(r: PublicRules): [string, string][] {
   return [
-    ['Activate', `Complete your profile, bank and next of kin, then open your first contribution. Pay your next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours.`],
+    ['Activate', `Complete your profile, bank and next of kin, then open your first contribution by paying the ${TERMS.activation}. Pay your first ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours.`],
     ['Thrift', FUND_ANYTIME],
     ['Maturity', 'After the last week, your contribution reaches maturity.'],
     ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],

@@ -14,7 +14,7 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-24-2';
+export const TERMS_VERSION = '2026-12-24-3';
 export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -44,7 +44,7 @@ export type Section = { id: string; title: string; clauses: Clause[] };
 export function buildSummary(r: PublicRules = DEFAULT_RULES): string[] {
   return [
     `Anyone with a bank account in their own name can join. You fund your wallet by bank transfer. Your wallet is a record kept by Hifreety. It is not a bank account and it earns no interest.`,
-    `To activate your account, complete your profile, add a payout bank account and your next of kin, then open your first contribution by paying the ${TERMS.activation} and your first ${TERMS.thrift}. Within ${r.activation_window_hours} hours, pay the next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together. If you do not, your activation is reversed and nothing is refunded.`,
+    `To activate your account, complete your profile, add a payout bank account and your next of kin, then open your first contribution by paying the ${TERMS.activation}. Within ${r.activation_window_hours} hours, pay your first ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together. If you do not, your activation is reversed and nothing is refunded.`,
     `After that, your ${TERMS.thrift} is due each week. You can add money to your wallet on any day. It is collected from your wallet at system maintenance, Saturday at 12:00 am (Lagos time). If your wallet is short at that time, the contribution goes into default. Every other payment (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, yourself, in the app.`,
     `If your wallet cannot cover a ${TERMS.thrift}, that contribution goes into default. You clear a default by paying double the missed ${TERMS.thrift}. If you stay in default for ${r.suspension_weeks} weeks in a row, your account is suspended.`,
     `When all weeks are paid, your contribution reaches ${TERMS.maturity}. You pay the ${TERMS.clearance} to unlock your payout.`,
@@ -105,9 +105,9 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     id: 'activation',
     title: 'Activating your account',
     clauses: [
-      { h: 'What activation needs.', t: `Your account is activated when you have completed your profile, added at least one payout bank account and your next of kin, paid for your first contribution (the ${TERMS.activation} and your first ${TERMS.thrift}), and paid the advance ${TERMS.thrift} described below.` },
+      { h: 'What activation needs.', t: `Your account is activated when you have completed your profile, added at least one payout bank account and your next of kin, opened your first contribution by paying its ${TERMS.activation}, and paid the advance ${TERMS.thrift} described below.` },
       { h: 'Next of kin.', t: `We collect your next of kin’s name, relationship to you, phone number and address during activation. Keep them up to date. See the section on death of a member for how they are used.` },
-      { h: `Advance ${TERMS.thrift}.`, t: `After you pay for your first contribution, you must pay the next ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours. It is taken from your wallet when you choose to pay it in the app. Make sure your wallet holds enough.` },
+      { h: `Advance ${TERMS.thrift}.`, t: `After you pay the ${TERMS.activation} for your first contribution, you must pay your first ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours. It is taken from your wallet when you choose to pay it in the app. Make sure your wallet holds enough.` },
       { h: 'If you do not pay in time.', t: `Your activation is reversed and your first contribution is cancelled. Nothing you paid is refunded. You can activate again by opening a new contribution.` },
       { h: 'While you are activating.', t: `Your ${TERMS.thrift} is not collected at system maintenance during the ${r.activation_window_hours}-hour window, and you cannot open another contribution until the advance payment is made.` },
       { h: 'More contributions.', t: `After activation you may open more contributions. You activate each one by paying its ${TERMS.activation} and first ${TERMS.thrift} before you save in it.` },
@@ -130,7 +130,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     title: 'Plans, fees and opening a contribution',
     clauses: [
       { h: 'See everything first.', t: `Before you start, the app shows the plan’s ${TERMS.activation}, ${TERMS.thrift}, number of weeks, ${TERMS.bonus}, ${TERMS.clearance}, any ${TERMS.incentives} and the ${TERMS.total}. Read them. Opening a contribution means you accept them.` },
-      { h: 'What is paid on day one.', t: `You open a contribution yourself, in the app. It takes the ${TERMS.activation} and your first ${TERMS.thrift} from your wallet together. Your wallet must hold the full amount or the contribution will not open. The ${TERMS.activation} is never taken automatically.` },
+      { h: 'What is paid on day one.', t: `You open a contribution yourself, in the app. Your first contribution takes only the ${TERMS.activation} on day one; the advance ${TERMS.thrift} follows as described in the activation section. Each later contribution takes its ${TERMS.activation} and first ${TERMS.thrift} from your wallet together. Your wallet must hold the full amount or the contribution will not open. The ${TERMS.activation} is never taken automatically.` },
       { h: `${TERMS.activation} is not refunded.`, t: `Once a contribution has opened, its ${TERMS.activation} is not refunded, except where we made an error or the law requires it.` }, // CONFIRM
       { h: 'More than one contribution.', t: `Once your account is activated you may hold more than one contribution, up to 50 in total. Each is separate: it has its own weeks, its own default status and its own payout.` },
       { h: 'Plans can change.', t: `We may add, change or stop offering a plan. This never changes a contribution you have already started.` },

@@ -14,10 +14,10 @@ export async function getPublicPlans(supa: SupabaseClient): Promise<PublicPlans 
   return data as PublicPlans;
 }
 
-/** What a member pays, in order, on their first plan. The advance is capped the same way as create_savings_slot(). */
+/** What a member pays, in order, on their first plan: the Activation Fee, then the first weeks together. The advance is capped the same way as create_savings_slot(). */
 export function startCost(p: PublicPlan, advanceWeeks: number) {
-  const advance = Math.max(0, Math.min(advanceWeeks, p.duration_weeks - 1));
-  const dayOne = p.registration_fee_kobo + p.weekly_amount_kobo;
+  const advance = Math.max(0, Math.min(advanceWeeks, p.duration_weeks));
+  const dayOne = p.registration_fee_kobo;
   const next = advance * p.weekly_amount_kobo;
-  return { advance, dayOne, next, total: dayOne + next, weeksLeft: p.duration_weeks - 1 - advance, saved: p.weekly_amount_kobo * p.duration_weeks };
+  return { advance, dayOne, next, total: dayOne + next, weeksLeft: p.duration_weeks - advance, saved: p.weekly_amount_kobo * p.duration_weeks };
 }

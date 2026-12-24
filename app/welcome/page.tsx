@@ -40,7 +40,7 @@ export default async function Welcome() {
   ];
   const facts: [string, string][] = [
     ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
-    ['Starting is a commitment', `After you start your first plan, you pay the next ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, it is reversed and nothing is refunded.`],
+    ['Starting is a commitment', `After you pay the Activation Fee, pay your first ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, your activation is reversed and nothing is refunded.`],
     ['A missed week costs double', `You have all week to add money. If your wallet is still short at ${MAINTENANCE}, that week goes into default. You pay twice the weekly amount to continue.`],
     [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} Otherwise you receive only the weekly amounts you paid in.`],
   ];
