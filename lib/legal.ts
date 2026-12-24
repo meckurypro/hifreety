@@ -14,7 +14,7 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-24-3';
+export const TERMS_VERSION = '2026-12-24-4';
 export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -82,7 +82,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: TERMS.bonus, t: `A fixed cash amount added to your payout when the conditions in the ${TERMS.maturity} section are met.` },
       { h: TERMS.maturity, t: `The point when every week of your plan has been paid.` },
       { h: TERMS.clearance, t: `The fee you pay, once your contribution has reached ${TERMS.maturity}, to unlock your payout.` },
-      { h: TERMS.incentives, t: `Non-cash appreciation from Hifreety (such as foodstuff or farm produce) that some plans offer.` },
+      { h: TERMS.incentives, t: `Non-cash appreciation from Hifreety that some plans offer.` },
       { h: TERMS.total, t: `${TERMS.thrift} × number of weeks, plus the ${TERMS.bonus}.` },
       { h: 'Default', t: `When your wallet cannot cover the ${TERMS.thrift} at system maintenance.` },
       { h: 'Next of kin', t: `The person you name to receive the money in your account if you die.` },
@@ -195,7 +195,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     id: 'incentives',
     title: 'Incentives and the Hifreety T-shirt or cap',
     clauses: [
-      { h: 'What an incentive is.', t: `An Incentive is a non-cash appreciation from Hifreety, given at the end, after your contribution is cleared, on plans that offer one. It is not cash and it is not interest. The plan shows what it is.` },
+      { h: 'What an incentive is.', t: `An Incentive is a non-cash appreciation from Hifreety, given at the end, after your contribution is cleared, on plans that offer one. It is not cash and it is not interest.` },
       { h: 'Same condition as the bonus.', t: `Where your plan offers ${TERMS.incentives}, they follow the same condition as the ${TERMS.bonus}.` }, // CONFIRM: incentives tied to the bonus condition
       { h: 'You need a Hifreety T-shirt or cap first.', t: `Before you can receive an Incentive you must buy a Hifreety branded T-shirt or cap. You buy it in the app, from your wallet, at the price shown there.` },
       { h: 'Collected in person.', t: `Incentives are collected in person at the venue Hifreety announces. You must wear your Hifreety T-shirt or cap to the venue.` },

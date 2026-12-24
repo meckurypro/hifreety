@@ -65,7 +65,7 @@ export default async function HowItWorks() {
         {c.advance > 0 && <li><b>Within {r.activation_window_hours} hours</b><p>Your first {c.advance} {c.advance === 1 ? 'week' : 'weeks'} together. You need {naira(c.total)} in all to get going.</p><strong>{naira(c.next)}</strong></li>}
         <li><b>Each week after that</b><p>For the {c.weeksLeft} weeks left</p><strong>{naira(ex.weekly_amount_kobo)}</strong></li>
         <li><b>At the end</b><p>{TERMS.clearance}, to unlock your payout</p><strong>{naira(ex.maturity_fee_kobo)}</strong></li>
-        {ex.bonus_kobo > 0 && <li className="get"><b>You receive, with the {TERMS.bonus}</b><p>Your {naira(c.saved)} savings + {naira(ex.bonus_kobo)} bonus{ex.incentive_title ? `, plus ${ex.incentive_title}` : ''}. {BONUS_RULE}</p><strong>{naira(ex.fixed_maturity_amount_kobo)}</strong></li>}
+        {ex.bonus_kobo > 0 && <li className="get"><b>You receive, with the {TERMS.bonus}</b><p>Your {naira(c.saved)} savings + {naira(ex.bonus_kobo)} bonus{ex.incentive_title ? `, plus ${TERMS.incentives.toLowerCase()}` : ''}. {BONUS_RULE}</p><strong>{naira(ex.fixed_maturity_amount_kobo)}</strong></li>}
         <li className="get"><b>You receive{ex.bonus_kobo > 0 ? `, without the ${TERMS.bonus}` : ''}</b><p>The weekly amounts you saved</p><strong>{naira(c.saved)}</strong></li>
       </ol>
     </div></section>}

@@ -35,11 +35,11 @@ export function PlanSummary({ plans, href }: { plans: PublicPlan[]; href: string
     <div className="lp-prices">{plans.map(p => { const extra = p.bonus_kobo > 0 ? 'bonus' : p.incentive_title ? 'incentive' : ''; const saved = naira(p.weekly_amount_kobo * p.duration_weeks); return <article key={p.id} className="lp-price">
       <h3>{p.name}</h3>
       <p className="lp-amt"><b>{naira(p.weekly_amount_kobo)}</b> a week for {p.duration_weeks} weeks</p>
-      <Rows rows={[...(extra ? [['You save in total', saved]] as [string, string][] : []), [extra ? `Receive with ${extra}*` : 'You receive', extra ? `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}` : saved]]} />
+      <Rows rows={[...(extra ? [['You save in total', saved]] as [string, string][] : []), [extra ? `Receive with ${extra}` : 'You receive', extra ? `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${TERMS.incentives.toLowerCase()}` : ''}` : saved]]} />
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
     <div className="lp-more">
-      {bonus && <p className="lp-note">*Includes a bonus. To receive it, you need another active contribution linked to yours: either your own, or that of a friend you invited. The guide explains the full condition.</p>}
+      {bonus && <p className="lp-note"><b>About the bonus.</b> To receive it, you need another active contribution linked to yours: either your own, or that of a friend you invited. The guide explains the full condition.</p>}
       <a className="btn ghost" href="/how-it-works">Read the full guide</a>
     </div>
   </>;
@@ -52,15 +52,15 @@ export function PlanCards({ plans, advanceWeeks, href }: { plans: PublicPlan[]; 
       <p className="lp-amt"><b>{naira(p.weekly_amount_kobo)}</b> a week for {p.duration_weeks} weeks</p>
       <Rows rows={[
         ['You save in total', naira(c.saved)],
-        ...(p.bonus_kobo > 0 ? [[`${TERMS.bonus}*`, naira(p.bonus_kobo)]] as [string, string][] : []),
-        ...(p.incentive_title ? [[`${TERMS.incentives}*`, p.incentive_title]] as [string, string][] : []),
-        [p.bonus_kobo > 0 ? `${TERMS.total} with bonus*` : TERMS.total, naira(p.fixed_maturity_amount_kobo)],
+        ...(p.bonus_kobo > 0 ? [[TERMS.bonus, naira(p.bonus_kobo)]] as [string, string][] : []),
+        ...(p.incentive_title ? [[TERMS.incentives, p.incentive_title]] as [string, string][] : []),
+        [p.bonus_kobo > 0 ? `${TERMS.total} with bonus` : TERMS.total, naira(p.fixed_maturity_amount_kobo)],
         [`${TERMS.activation}, once`, naira(p.registration_fee_kobo)],
         [`${TERMS.clearance}, at the end`, naira(p.maturity_fee_kobo)],
       ]} />
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
-    {plans.some(p => p.bonus_kobo > 0 || p.incentive_title) && <p className="lp-note"><b>*The {TERMS.bonus} has a condition.</b> {BONUS_RULE} If not, you receive only the weekly amounts you saved. {TERMS.incentives} follow the same condition.</p>}
+    {plans.some(p => p.bonus_kobo > 0 || p.incentive_title) && <p className="lp-note"><b>The {TERMS.bonus} has a condition.</b> {BONUS_RULE} If not, you receive only the weekly amounts you saved. {TERMS.incentives} follow the same condition.</p>}
   </>;
 }
 

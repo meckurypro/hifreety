@@ -229,7 +229,7 @@ Member-facing words live in `lib/terms.ts`: Activation Fee (registration), Weekl
 
 - Total Payout = weekly thrift x weeks + cash bonus, computed by a database trigger (`derive_package_payout`), so it can never disagree with its parts.
 - 6 Months Plan: 25 weeks, thrift 2,600, activation 3,500, clearance 3,000, cash bonus 35,000, Total Payout 100,000. No incentives.
-- 1 Year Plan: 50 weeks, thrift 1,800, activation 3,500, clearance 5,000, cash bonus 50,000, incentives (foodstuff/farm produce). Stored as a draft: 50 x 1,800 + 50,000 = 140,000, but the brief said 150,000. Confirm which figure is wrong before publishing.
+- 1 Year Plan: 50 weeks, thrift 1,800, activation 3,500, clearance 5,000, cash bonus 50,000, incentives (never name the item publicly: it is not fixed). Stored as a draft: 50 x 1,800 + 50,000 = 140,000, but the brief said 150,000. Confirm which figure is wrong before publishing.
 - Opening an investment debits the activation fee and the first weekly thrift together.
 
 ## Payment trace, default clearing, payout notice (4 December 2026)

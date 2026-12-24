@@ -76,3 +76,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 35. `45_easter_delivery_march.sql` — both Easter Foodie packages are shared in March 2027 (was April; Easter is 28 March). A package's delivery month may now equal its last saving month, but not come before it. Joining Easter late now closes on 1 March 2027. Applied live 24 December 2026 as `45_easter_delivery_march`. Apply after 44.
 
 36. `46_activation_fee_then_two_weeks.sql` — the first contribution takes only the Activation Fee (week 0); weeks 1 and 2 are then paid together within 48 hours. Patches `create_savings_slot` in place; later contributions are unchanged. Applied live 24 December 2026 as `46_activation_fee_then_two_weeks`. Apply after 45.
+
+37. `47_incentives_not_named.sql` — the 1 Year Plan incentive is "Non-cash appreciation", no longer "Foodstuff", because the item is not fixed. Applied live 24 December 2026.

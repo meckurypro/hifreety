@@ -280,7 +280,7 @@ export default function Admin() {
       <label htmlFor="pk6">Activation fee (₦)</label><input id="pk6" className="field" inputMode="decimal" value={form.reg} onChange={set('reg')} />
       <label htmlFor="pk7">Clearance fee (₦)</label><input id="pk7" className="field" inputMode="decimal" value={form.fee} onChange={set('fee')} />
       <label htmlFor="pk8">Default clearance multiplier (× weekly thrift)</label><input id="pk8" className="field" inputMode="decimal" value={form.mult} onChange={set('mult')} />
-      <label htmlFor="pk9">Incentives (optional, e.g. foodstuff and farm produce)</label><input id="pk9" className="field" maxLength={80} value={form.incentive} onChange={set('incentive')} />
+      <label htmlFor="pk9">Incentives (optional, e.g. Non-cash appreciation)</label><input id="pk9" className="field" maxLength={80} value={form.incentive} onChange={set('incentive')} />
       {form.incentive.trim() && <><label htmlFor="pk10">Incentives details (optional)</label><input id="pk10" className="field" maxLength={1000} value={form.incentiveDetails} onChange={set('incentiveDetails')} /></>}
       <label htmlFor="pk11">Terms shown to members</label><textarea id="pk11" className="field ad-area" maxLength={4000} value={form.terms} onChange={set('terms')} />
       <button className="btn ok wide" disabled={busy} onClick={savePkg}>Save package <ArrowRight size={18} /></button>

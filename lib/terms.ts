@@ -6,7 +6,7 @@ import type { PublicRules } from './rules';
 //   Cash Bonus      fixed cash bonus added to the payout
 //   Maturity        the plan has run its full term
 //   Clearance Fee   paid once the contribution has reached maturity, to unlock the payout
-//   Incentives      non-cash extras (foodstuff/produce), only on plans that offer them
+//   Incentives      non-cash extras (never name the item: it is not fixed), only on plans that offer them
 //   Total Payout    Weekly Thrift x weeks + Cash Bonus (always derived by the database)
 //
 // Labels live here. Figures never do: they always come from the database.
