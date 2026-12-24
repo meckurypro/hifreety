@@ -61,6 +61,8 @@
 .lp .lp-price .lp-food-list{margin:-8px 0 22px;font-size:.95rem;line-height:1.6;color:var(--muted);white-space:pre-line}
 .lp-price .btn{margin-top:auto;min-height:54px}
 .lp-note{margin-top:22px!important;max-width:58em;font-size:.98rem;line-height:1.6;color:var(--muted)}.lp-note b{color:var(--ink)}
+.lp-rows dd{white-space:nowrap}
+.lp-more{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px 32px;margin-top:22px}.lp-more .lp-note{margin-top:0!important}
 .lp-food .lp-prices{margin-left:0!important}
 .lp-page-top{background:var(--green-d);color:#fff;padding:clamp(48px,7vw,88px) 0}.lp .lp-page-top h1{color:#fff;font-size:clamp(2.7rem,6vw,4.4rem);line-height:1.02}.lp-page-top p{margin-top:18px;max-width:36em;font-size:1.12rem;line-height:1.6;color:#f1f6ef}
 .lp-jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.lp-jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#ffffff1f;color:#fff;text-decoration:none;font-weight:500;font-size:.98rem}.lp-jump a:hover{background:#ffffff33}
@@ -82,3 +84,4 @@
 @media(min-width:861px) and (max-width:1060px){.lp-how ol{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.lp-brand small{display:none}.lp-nav .btn{padding:0 14px;font-size:.95rem}.lp-brand{gap:8px}.lp-brand img{height:34px}.lp-price{padding:22px 18px 18px}.lp-ledger{padding:4px 18px}.lp-foot nav{flex-wrap:wrap;gap:4px 24px}}
 @media(max-width:374px){.lp-brand b{display:none}}
+@media(max-width:860px){.lp-more .btn{width:100%}}

@@ -9,7 +9,7 @@ import { normalizeFlags } from '@/lib/features';
 import { normalizeRules } from '@/lib/rules';
 import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import { getPublicPlans } from '@/lib/publicPlans';
-import PublicShell, { FoodieCards, PlanCards, openFoodie } from '@/components/PublicShell';
+import PublicShell, { FoodieCards, PlanSummary, openFoodie } from '@/components/PublicShell';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -60,19 +60,19 @@ export default async function Welcome() {
 
       {plans.length > 0 && <section className="lp-sec" id="plans"><div className="lp-wrap">
         <h2>Weekly savings plans</h2>
-        <PlanCards plans={plans} advanceWeeks={rules.activation_advance_weeks} href={start} />
+        <PlanSummary plans={plans} href={start} />
       </div></section>}
 
       <section className="lp-how" id="how"><div className="lp-wrap">
         <h2>How it works</h2>
         <ol>{steps.map(([t, d, Icon], i) => <li key={t}><Icon size={40} strokeWidth={1.5} aria-hidden="true" /><h3>{i + 1}. {t}</h3><p>{d}</p></li>)}</ol>
-        <div className="lp-cta mid"><a className="btn ghost" href="/how-it-works">Read the full guide</a></div>
+        {!plans.length && <div className="lp-cta mid"><a className="btn ghost" href="/how-it-works">Read the full guide</a></div>}
       </div></section>
 
       {flags.foodie && <section className="lp-food"><div className="lp-wrap">
         <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month.{foodie.length ? '' : ' See the packages after you sign in.'}</p>
           {!foodie.length && <div className="lp-cta"><a className="btn ok" href={start}>Start saving</a></div>}</div>
-        {foodie.length > 0 && <FoodieCards list={foodie} slotFee={pub?.foodie_slot_fee_kobo ?? 0} href={start} />}
+        {foodie.length > 0 && <FoodieCards list={foodie} slotFee={pub?.foodie_slot_fee_kobo ?? 0} href={start} brief />}
       </div></section>}
 
       <section className="lp-know"><div className="lp-wrap">

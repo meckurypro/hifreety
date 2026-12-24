@@ -28,6 +28,26 @@ export default function PublicShell({ info, children }: { info: LegalInfo; child
 
 const Rows = ({ rows }: { rows: [string, string][] }) => <dl className="lp-rows">{rows.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>;
 
+/** Landing page: weekly amount, how long, and what you receive. Fees and the full bonus rule are in the guide. */
+export function PlanSummary({ plans, href }: { plans: PublicPlan[]; href: string }) {
+  const bonus = plans.some(p => p.bonus_kobo > 0 || p.incentive_title);
+  return <>
+    <div className="lp-prices">{plans.map(p => { const extra = p.bonus_kobo > 0 ? 'bonus' : p.incentive_title ? 'incentive' : ''; const saved = naira(p.weekly_amount_kobo * p.duration_weeks); return <article key={p.id} className="lp-price">
+      <h3>{p.name}</h3>
+      <p className="lp-amt"><b>{naira(p.weekly_amount_kobo)}</b> a week for {p.duration_weeks} weeks</p>
+      <Rows rows={extra ? [
+        [`Receive with ${extra}*`, `${naira(p.fixed_maturity_amount_kobo)}${p.incentive_title ? ` + ${p.incentive_title.toLowerCase()}` : ''}`],
+        [`Receive without ${extra}`, saved],
+      ] : [['You receive', saved]]} />
+      <a className="btn ok" href={href}>Start saving</a>
+    </article>; })}</div>
+    <div className="lp-more">
+      {bonus && <p className="lp-note">*When another contribution linked to yours, your own or a friend’s, is in good standing.</p>}
+      <a className="btn ghost" href="/how-it-works">Read the full guide</a>
+    </div>
+  </>;
+}
+
 export function PlanCards({ plans, advanceWeeks, href }: { plans: PublicPlan[]; advanceWeeks: number; href: string }) {
   return <>
     <div className="lp-prices">{plans.map(p => { const c = startCost(p, advanceWeeks); return <article key={p.id} className="lp-price">
@@ -49,17 +69,19 @@ export function PlanCards({ plans, advanceWeeks, href }: { plans: PublicPlan[]; 
 
 export const openFoodie = (list: PublicFoodie[]) => list.filter(f => enrolmentOpen(f));
 
-export function FoodieCards({ list, slotFee, href }: { list: PublicFoodie[]; slotFee: number; href: string }) {
+export function FoodieCards({ list, slotFee, href, brief }: { list: PublicFoodie[]; slotFee: number; href: string; brief?: boolean }) {
   return <div className="lp-prices">{list.map(f => <article key={f.id} className="lp-price">
     <h3>{f.name}</h3>
     <p className="lp-amt"><b>{naira(f.monthly_amount_kobo)}</b> a month for {f.months} {f.months === 1 ? 'month' : 'months'}</p>
     <Rows rows={[
-      ['You save in total', naira(f.monthly_amount_kobo * f.months)],
-      ['Saving months', f.months === 1 ? monthLong(f.start_month) : `${monthYearShort(f.start_month)} to ${monthYearShort(lastSavingMonth(f))}`],
+      ...(brief ? [] : [
+        ['You save in total', naira(f.monthly_amount_kobo * f.months)],
+        ['Saving months', f.months === 1 ? monthLong(f.start_month) : `${monthYearShort(f.start_month)} to ${monthYearShort(lastSavingMonth(f))}`],
+      ] as [string, string][]),
       ['Foodstuff shared', monthLong(f.delivery_month)],
       ...(slotFee > 0 ? [['Registration, once per slot', naira(slotFee)]] as [string, string][] : []),
     ]} />
-    {f.foodstuff_details && <p className="lp-food-list">{f.foodstuff_details}</p>}
+    {!brief && f.foodstuff_details && <p className="lp-food-list">{f.foodstuff_details}</p>}
     <a className="btn ok" href={href}>Start saving</a>
   </article>)}</div>;
 }
