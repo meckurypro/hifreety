@@ -27,7 +27,7 @@ export async function middleware(req: NextRequest) {
   if (!user && path === '/') { const to = req.nextUrl.clone(); to.pathname = '/welcome'; return NextResponse.rewrite(to, { request: req }); }
   if (user && path === '/welcome') { const to = req.nextUrl.clone(); to.pathname = '/'; return NextResponse.redirect(to); }
 
-  if (!user && !path.startsWith('/login') && !path.startsWith('/auth/') && path !== '/terms' && path !== '/about' && path !== '/privacy' && path !== '/welcome' && path !== '/api/auth/login') {
+  if (!user && !path.startsWith('/login') && !path.startsWith('/auth/') && path !== '/terms' && path !== '/about' && path !== '/privacy' && path !== '/welcome' && path !== '/how-it-works' && path !== '/api/auth/login') {
     if (path.startsWith('/api/')) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     const to = req.nextUrl.clone(); to.pathname = '/login'; to.search = '';
     return NextResponse.redirect(to);

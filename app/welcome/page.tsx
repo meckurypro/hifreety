@@ -1,6 +1,6 @@
 // Public landing page. Visitors without a session see this at "/" (middleware rewrites "/" here);
-// signed-in members still get the app at "/". No plan amounts are written here: they live in the database and
-// are shown inside the app, after sign-in. The costs and conditions are stated here on purpose, before sign-up.
+// signed-in members still get the app at "/". Plan and Foodie prices are shown before sign-up (owner decision, December
+// 2026) but never written here: they come from the database through get_public_plans(). The costs and conditions are stated here on purpose, before sign-up.
 import type { Metadata } from 'next';
 import { Banknote, Check, Landmark, Phone, Stamp, UserRoundPlus, type LucideIcon } from 'lucide-react';
 import { userClient } from '@/lib/supabase/server';
@@ -8,6 +8,8 @@ import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
 import { normalizeRules } from '@/lib/rules';
 import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
+import { getPublicPlans } from '@/lib/publicPlans';
+import PublicShell, { FoodieCards, PlanCards, openFoodie } from '@/components/PublicShell';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -21,11 +23,12 @@ const PAID = 14; const WEEKS = 25; // an example card, not a member's figures
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
   const supa = await userClient();
-  const [{ data }, fl, rl] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags'), supa.rpc('get_public_rules')]);
+  const [{ data }, fl, rl, pub] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags'), supa.rpc('get_public_rules'), getPublicPlans(supa)]);
   const rules = normalizeRules(rl.data);
   const info = normalizeLegal(data);
   const flags = normalizeFlags(fl.data); const open = flags.new_signups; // admins can close new sign-ups (Admin -> Features)
-  const year = new Date().getFullYear();
+  const plans = flags.new_investments ? pub?.plans ?? [] : []; const foodie = flags.foodie ? openFoodie(pub?.foodie ?? []) : [];
+  const start = open ? '/login?mode=signup' : '/login';
 
   const steps: [string, string, LucideIcon][] = [
     ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.', UserRoundPlus],
@@ -41,18 +44,12 @@ export default async function Welcome() {
   ];
   const cta = open ? <a className="btn ok" href="/login?mode=signup">Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>;
 
-  return <div className="lp">
-    <header className="lp-nav"><div className="lp-wrap">
-      <a href="/" className="lp-brand" aria-label="Hifreety Empowerment"><img src="/logo-mark.png" alt="" /><span><b>Hifreety</b><small>Empowerment</small></span></a>
-      <a className="btn ghost" href="/login">Sign in</a>
-    </div></header>
-
-    <main>
+  return <PublicShell info={info}>
       <section className="lp-hero"><div className="lp-wrap">
         <div>
           <h1>Save every week, on the days that suit you</h1>
           <p>Choose a plan and add money from your bank app on any day. Each week, your fixed amount is collected and your card is marked.</p>
-          <div className="lp-cta">{cta}<a className="link" href="#how">See how it works</a></div>
+          <div className="lp-cta">{cta}<a className="btn line" href="/how-it-works">See how it works</a></div>
         </div>
         <figure className="lp-card" aria-label="Example of a thrift card with 14 of 25 weeks paid">
           <div className="lp-card-top"><b>Thrift card</b><span>Example</span></div>
@@ -61,14 +58,21 @@ export default async function Welcome() {
         </figure>
       </div></section>
 
+      {plans.length > 0 && <section className="lp-sec" id="plans"><div className="lp-wrap">
+        <h2>Weekly savings plans</h2>
+        <PlanCards plans={plans} advanceWeeks={rules.activation_advance_weeks} href={start} />
+      </div></section>}
+
       <section className="lp-how" id="how"><div className="lp-wrap">
         <h2>How it works</h2>
         <ol>{steps.map(([t, d, Icon], i) => <li key={t}><Icon size={40} strokeWidth={1.5} aria-hidden="true" /><h3>{i + 1}. {t}</h3><p>{d}</p></li>)}</ol>
+        <div className="lp-cta mid"><a className="btn ghost" href="/how-it-works">Read the full guide</a></div>
       </div></section>
 
       {flags.foodie && <section className="lp-food"><div className="lp-wrap">
-        <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month. See the packages after you sign in.</p>
-          <div className="lp-cta"><a className="btn ok" href={open ? '/login?mode=signup' : '/login'}>Start saving</a></div></div>
+        <div><h2>Save for foodstuff too</h2><p>With Foodie, you pay a fixed amount each month and receive a foodstuff package in the delivery month.{foodie.length ? '' : ' See the packages after you sign in.'}</p>
+          {!foodie.length && <div className="lp-cta"><a className="btn ok" href={start}>Start saving</a></div>}</div>
+        {foodie.length > 0 && <FoodieCards list={foodie} slotFee={pub?.foodie_slot_fee_kobo ?? 0} href={start} />}
       </div></section>}
 
       <section className="lp-know"><div className="lp-wrap">
@@ -81,17 +85,5 @@ export default async function Welcome() {
         <p>{info.regulatoryStatus || `${info.entity || 'Hifreety Empowerment Foundation'} is a non-governmental organisation. It is not a bank.`} Read our <a href="/about">About page</a> and <a href="/terms">full Terms</a> any time.</p>
         <div className="lp-cta">{info.supportPhone && <a className="btn ghost" href={`tel:${info.supportPhone.replace(/[^+\d]/g, '')}`}><Phone size={20} aria-hidden="true" /> Call {info.supportPhone}</a>}{cta}</div>
       </div></section>
-    </main>
-
-    <footer className="lp-foot"><div className="lp-wrap">
-      <div>
-        <b>{info.entity || 'Hifreety Empowerment Foundation'}{info.rcNumber ? `, RC ${info.rcNumber}` : ''}</b>
-        {info.address && <p>{info.address}</p>}
-        {info.supportEmail && <p><a href={`mailto:${info.supportEmail}`}>{info.supportEmail}</a></p>}
-        {info.supportHours && <p>{info.supportHours}</p>}
-        <p>© {year} Hifreety</p>
-      </div>
-      <nav aria-label="Legal"><a href="/about">About us</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
-    </div></footer>
-  </div>;
+  </PublicShell>;
 }

@@ -334,7 +334,7 @@ Supersedes the wallet-based money rules above for new joins. Migrations `40a` an
 ## Landing page and Privacy Policy (5 December 2026)
 
 - **Landing page** at `/` for visitors without a session. `app/welcome/page.tsx` holds it; `middleware.ts` rewrites `/` to `/welcome` when there is no user (the URL stays `/`), and redirects a signed-in member who opens `/welcome` back to `/`. Styles are scoped under `.lp` in `app/landing.css`; scroll behaviour is `components/landing/LandingFx.tsx`. The display font (Fraunces) loads from Google Fonts via a `<link>` in the page.
-- **No figures on the page.** Plan amounts are only readable by signed-in members (RLS on `savings_packages`), so the page describes the rules and leaves numbers to the app. step wording is short and local to the page. Business name, RC number, address and support contacts in the footer come from `get_legal_info()` and are left out when empty.
+- **Prices are public** (owner decision, 24 December 2026; earlier they were hidden until sign-in). See "Public prices and How it works" below. Business name, RC number, address and support contacts in the footer come from `get_legal_info()` and are left out when empty.
 - **Create account** links to `/login?mode=signup` (the login page now opens in sign-up mode for that parameter; `?ref=CODE` still wins).
 - **Privacy Policy** at `/privacy` (public; allowed in middleware). Text is in `app/privacy/page.tsx`, written from what the app actually collects and shares (name, phone, email, encrypted BVN, payout accounts, ledger and payment records; Paystack, Supabase, Vercel, email provider). It is a draft to be reviewed by a lawyer, like the Terms. If a new provider, analytics or a new kind of data is added, update it. Not yet linked from the sign-up checkbox.
 
@@ -386,3 +386,9 @@ Audience: people who are not technical, mostly on Android phones. Rules to keep 
 ### Wording: add money any day, collected at system maintenance (24 December 2026)
 
 Owner decision. Never tell members to "pay every Saturday". They can add money on any day of the week; the week's thrift is collected from the wallet at **system maintenance (Saturday, 12:00 am Lagos time)**. If the wallet is short at that moment, it is a default. Use `MAINTENANCE` and `FUND_ANYTIME` in `lib/terms.ts`. The job and its rules did not change; Terms are version 2026-12-24-1. The landing page Foodie section has a "Start saving" button that opens sign-up.
+
+### Public prices and How it works (24 December 2026)
+
+- People want to see the amounts before they sign up, so the landing page and `/how-it-works` (public, allowed in `middleware.ts`) show every published plan and every Foodie package still open to join.
+- Figures come from `get_public_plans()` (SQL 44) through `lib/publicPlans.ts`; never type one into a page. If it fails, the price sections are left out and the rest of the page still works. Turning off new contributions or Foodie in Admin hides those prices too.
+- `components/PublicShell.tsx` holds the shared header, footer and price cards. The Cash Bonus is always shown with its condition, and the worked example shows the payout both with and without it.

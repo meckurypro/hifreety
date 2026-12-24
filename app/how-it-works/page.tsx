@@ -1,0 +1,95 @@
+// Public guide: how Hifreety works, start to finish, with the real prices. Readable without an account (middleware).
+// Every figure comes from the database: plans and Foodie from get_public_plans(), rules from get_public_rules().
+import type { Metadata } from 'next';
+import { Phone } from 'lucide-react';
+import { userClient } from '@/lib/supabase/server';
+import { normalizeLegal } from '@/lib/legal';
+import { normalizeFlags } from '@/lib/features';
+import { normalizeRules } from '@/lib/rules';
+import { getPublicPlans, startCost } from '@/lib/publicPlans';
+import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
+import PublicShell, { FoodieCards, PlanCards, openFoodie } from '@/components/PublicShell';
+import { naira } from '@/components/foodie/foodie-utils';
+import '../landing.css';
+
+export const metadata: Metadata = {
+  title: 'How it works · Hifreety Empowerment',
+  description: 'What you pay to start, what you save each week, what you receive at the end, and what happens if you miss a week.',
+};
+export const dynamic = 'force-dynamic';
+
+export default async function HowItWorks() {
+  const supa = await userClient();
+  const [lg, fl, rl, pub] = await Promise.all([supa.rpc('get_legal_info'), supa.rpc('get_feature_flags'), supa.rpc('get_public_rules'), getPublicPlans(supa)]);
+  const info = normalizeLegal(lg.data); const flags = normalizeFlags(fl.data); const r = normalizeRules(rl.data);
+  const plans = flags.new_investments ? pub?.plans ?? [] : []; const foodie = flags.foodie ? openFoodie(pub?.foodie ?? []) : [];
+  const href = flags.new_signups ? '/login?mode=signup' : '/login';
+  const ex = plans[0]; const c = ex && startCost(ex, r.activation_advance_weeks); // the worked example
+  const missed = ex && Math.round(ex.weekly_amount_kobo * ex.default_clearance_multiplier);
+  const minMerch = r.merch.length ? Math.min(...r.merch.map(m => m.price_kobo)) : 0;
+
+  const steps: [string, string][] = [
+    ['Create your account', 'Add your name, phone number, address, BVN, your own bank account and your next of kin.'],
+    ['Add money to your wallet', 'You get your own account number. Transfer to it from any bank app, on any day, all at once or bit by bit.'],
+    ['Start your first contribution', `Pay the ${TERMS.activation} and your first week. Then pay the next ${r.activation_advance_weeks} weeks together within ${r.activation_window_hours} hours. If you do not, it is reversed and nothing is refunded.`],
+    ['Save every week', `Keep your weekly amount in your wallet. It is collected at ${MAINTENANCE}, which is midnight on Friday night, and the week is marked on your card.`],
+    ['Clear and withdraw', `After your last week, pay the ${TERMS.clearance} and ask for your payout. It is expected in your bank account within ${PAYOUT_DAYS} working days.`],
+  ];
+  const faqs: [string, string][] = [
+    ['Must I pay on Saturday?', `No. Add money on any day of the week. Just have your weekly amount in your wallet before ${MAINTENANCE}.`],
+    ['What if I miss a week?', `If your wallet is short at system maintenance, that week goes into default. You pay ${missed ? `${naira(missed)} instead of ${naira(ex.weekly_amount_kobo)} on the ${ex.name}, which is double,` : 'double that week’s amount'} to continue, and it counts as that week paid. After ${r.suspension_weeks} weeks in a row in default, your account is suspended.`],
+    [`How do I get the ${TERMS.bonus}?`, `${BONUS_RULE} You do not have to refer anyone: you can open another contribution of your own.`],
+    ['Can I have more than one contribution?', `Yes, up to 50. Each one has its own ${TERMS.activation}, weekly amount, ${TERMS.clearance} and payout, and uses the same plan as your first.`],
+    ...(plans.some(p => p.incentive_title) ? [['How do I collect my incentive?', `In person, after your contribution is cleared. You need a Hifreety T-shirt or cap, bought once in the app${minMerch ? ` from ${naira(minMerch)}` : ''}. Incentives follow the same condition as the ${TERMS.bonus}.`]] as [string, string][] : []),
+    ['Which money is not refunded?', `The ${TERMS.activation}, the ${TERMS.clearance} and any payment for a missed week are costs. They are not part of what you save. Money in your wallet is for paying inside Hifreety and is not sent back to your bank.`],
+    ['Is Hifreety a bank?', `${info.regulatoryStatus || 'Hifreety Empowerment Foundation is a non-governmental organisation. It is not a bank.'} Your wallet earns no interest.`],
+  ];
+
+  return <PublicShell info={info}>
+    <section className="lp-page-top"><div className="lp-wrap">
+      <h1>How Hifreety works</h1>
+      <p>What you pay to start, what you save, what you receive, and what happens if you miss a week. Read it before you create an account.</p>
+      <nav className="lp-jump" aria-label="On this page">{plans.length > 0 && <a href="#plans">Plans and prices</a>}{ex && <a href="#example">Worked example</a>}<a href="#steps">Step by step</a>{foodie.length > 0 && <a href="#foodie">Foodie</a>}<a href="#questions">Questions</a></nav>
+    </div></section>
+
+    {plans.length > 0 && <section className="lp-sec" id="plans"><div className="lp-wrap">
+      <h2>Weekly savings plans</h2>
+      <PlanCards plans={plans} advanceWeeks={r.activation_advance_weeks} href={href} />
+    </div></section>}
+
+    {ex && c && <section className="lp-sec tint" id="example"><div className="lp-wrap lp-split">
+      <div><h2>Your money, from start to finish</h2><p>An example with one contribution on the {ex.name}.</p></div>
+      <ol className="lp-ledger">
+        <li><b>On the day you start</b><p>{TERMS.activation} {naira(ex.registration_fee_kobo)} + first week {naira(ex.weekly_amount_kobo)}</p><strong>{naira(c.dayOne)}</strong></li>
+        {c.advance > 0 && <li><b>Within {r.activation_window_hours} hours</b><p>The next {c.advance} {c.advance === 1 ? 'week' : 'weeks'} together. You need {naira(c.total)} in all to get going.</p><strong>{naira(c.next)}</strong></li>}
+        <li><b>Each week after that</b><p>For the {c.weeksLeft} weeks left</p><strong>{naira(ex.weekly_amount_kobo)}</strong></li>
+        <li><b>At the end</b><p>{TERMS.clearance}, to unlock your payout</p><strong>{naira(ex.maturity_fee_kobo)}</strong></li>
+        {ex.bonus_kobo > 0 && <li className="get"><b>You receive, with the {TERMS.bonus}</b><p>Your {naira(c.saved)} savings + {naira(ex.bonus_kobo)} bonus{ex.incentive_title ? `, plus ${ex.incentive_title}` : ''}. {BONUS_RULE}</p><strong>{naira(ex.fixed_maturity_amount_kobo)}</strong></li>}
+        <li className="get"><b>You receive{ex.bonus_kobo > 0 ? `, without the ${TERMS.bonus}` : ''}</b><p>The weekly amounts you saved</p><strong>{naira(c.saved)}</strong></li>
+      </ol>
+    </div></section>}
+
+    <section className="lp-sec" id="steps"><div className="lp-wrap lp-split">
+      <div><h2>Step by step</h2></div>
+      <ol className="lp-steps">{steps.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+    </div></section>
+
+    {foodie.length > 0 && <section className="lp-sec earth" id="foodie"><div className="lp-wrap">
+      <h2>Foodie: save for foodstuff</h2>
+      <p className="lp-lead">Register a slot, choose a package and pay each month by bank transfer. When every month is paid, you receive your foodstuff. You can join after saving has started where the package allows it, and pay the earlier months.</p>
+      <FoodieCards list={foodie} slotFee={pub?.foodie_slot_fee_kobo ?? 0} href={href} />
+      <p className="lp-note">Refer a friend to Foodie and earn {naira(r.foodie_referral_bonus_kobo)} in your wallet when their first registration is confirmed.</p>
+    </div></section>}
+
+    <section className="lp-know" id="questions"><div className="lp-wrap">
+      <div><h2>Questions people ask</h2></div>
+      <dl>{faqs.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+    </div></section>
+
+    <section className="lp-end"><div className="lp-wrap">
+      <h2>Ready to start?</h2>
+      <p>Read the <a href="/terms">full Terms</a> any time. If something is not clear, talk to us first.</p>
+      <div className="lp-cta">{info.supportPhone && <a className="btn ghost" href={`tel:${info.supportPhone.replace(/[^+\d]/g, '')}`}><Phone size={20} aria-hidden="true" /> Call {info.supportPhone}</a>}{flags.new_signups ? <a className="btn ok" href={href}>Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>}</div>
+    </div></section>
+  </PublicShell>;
+}
