@@ -27,7 +27,7 @@ export const FUND_ANYTIME = `Add money to your wallet on any day of the week. At
 
 // The condition on the Cash Bonus in everyday words. Shown wherever a plan's bonus or Total Payout is shown before a
 // member commits. Same rule as slot_standing() / clear_savings_maturity(); update both together.
-export const BONUS_RULE = 'It is paid only if, when you clear, another contribution linked to yours (your own next one, or a friend’s you invited) has paid more than half of its weeks and has no missed week outstanding.';
+export const BONUS_RULE = 'The bonus depends on another contribution linked to yours: either your own next contribution, or that of a friend you invited. On the day you clear, that contribution must have paid more than half of its weeks and have no missed week outstanding.';
 
 // Payout timing shown wherever a member clears a contribution or requests a withdrawal.
 // Paystack moves money automatically, but the member's bank can take up to this long to show it.

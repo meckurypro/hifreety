@@ -42,7 +42,7 @@ export default async function Welcome() {
     ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
     ['Starting is a commitment', `After you pay the Activation Fee, pay your first ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, your activation is reversed and nothing is refunded.`],
     ['A missed week costs double', `You have all week to add money. If your wallet is still short at ${MAINTENANCE}, that week goes into default. You pay twice the weekly amount to continue.`],
-    [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} Otherwise you receive only the weekly amounts you paid in.`],
+    [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} If not, you receive only the weekly amounts you paid in.`],
   ];
   const cta = open ? <a className="btn ok" href="/login?mode=signup">Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>;
 

@@ -39,7 +39,7 @@ export function PlanSummary({ plans, href }: { plans: PublicPlan[]; href: string
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
     <div className="lp-more">
-      {bonus && <p className="lp-note">*Includes a bonus, paid when another contribution linked to yours, your own or a friend’s, is in good standing. The guide explains it.</p>}
+      {bonus && <p className="lp-note">*Includes a bonus. To receive it, you need another active contribution linked to yours: either your own, or that of a friend you invited. The guide explains the full condition.</p>}
       <a className="btn ghost" href="/how-it-works">Read the full guide</a>
     </div>
   </>;
@@ -60,7 +60,7 @@ export function PlanCards({ plans, advanceWeeks, href }: { plans: PublicPlan[]; 
       ]} />
       <a className="btn ok" href={href}>Start saving</a>
     </article>; })}</div>
-    {plans.some(p => p.bonus_kobo > 0 || p.incentive_title) && <p className="lp-note"><b>*The {TERMS.bonus} has a condition.</b> {BONUS_RULE} Otherwise you receive only the weekly amounts you saved. {TERMS.incentives} follow the same condition.</p>}
+    {plans.some(p => p.bonus_kobo > 0 || p.incentive_title) && <p className="lp-note"><b>*The {TERMS.bonus} has a condition.</b> {BONUS_RULE} If not, you receive only the weekly amounts you saved. {TERMS.incentives} follow the same condition.</p>}
   </>;
 }
 

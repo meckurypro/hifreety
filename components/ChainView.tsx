@@ -13,7 +13,7 @@ export function BonusLine({ inv, bonus }: { inv: Pick<ChainInv, 'has_good_child'
   if (!bonus || inv.status === 'cleared' || inv.status === 'cancelled') return null;
   return inv.has_good_child
     ? <p className="bonus yes"><CheckCircle2 size={18} aria-hidden="true" /><span><b>{TERMS.bonus} on track.</b> A linked contribution is in good standing. It must still be when you clear.</span></p>
-    : <p className="bonus no"><Clock size={18} aria-hidden="true" /><span><b>{TERMS.bonus} not on track yet.</b> It needs another contribution, yours or a friend’s, with more than half its weeks paid and no missed week outstanding.</span></p>;
+    : <p className="bonus no"><Clock size={18} aria-hidden="true" /><span><b>{TERMS.bonus} not on track yet.</b> It needs another contribution, either your own or that of a friend you invited, with more than half of its weeks paid and no missed week outstanding.</span></p>;
 }
 
 export function StandingBanner({ chain, onOpen }: { chain: Chain | null; onOpen?: () => void }) {
