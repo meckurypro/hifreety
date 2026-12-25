@@ -14,7 +14,7 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-25-1';
+export const TERMS_VERSION = '2026-12-25-2';
 export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -169,7 +169,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
       { h: `When it reaches ${TERMS.maturity}.`, t: `Your contribution reaches ${TERMS.maturity} after the last week is paid. It must have no unresolved default.` },
       { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet yourself, in the app. It is never taken automatically. It is shown on your plan and is not refunded. After clearing, the contribution is Cleared and you can request your withdrawal.` },
       { h: `The ${TERMS.bonus} has a condition.`, t: `Your payout is decided at the moment you clear. If at least one contribution chained under yours is in good standing at that moment, you receive the full ${TERMS.total}. If none is, you receive only the total ${TERMS.thrift} you paid across the plan’s weeks, without the ${TERMS.bonus}.` },
-      { h: 'The chain.', t: `Your contributions are linked in order. Each new contribution you open is placed under your most recent one, up to 50 in total. Your own chained contributions use the same plan, and therefore the same amount, as your first contribution. The first contribution of a person you referred can be on any plan. When a person joins using your referral link or code, their first contribution is placed under your most recent contribution at that time. A contribution under yours, whether your own next one or someone you referred, counts for this condition.` },
+      { h: 'The chain.', t: `Your contributions are linked in order. Each new contribution you open is placed under your most recent one, up to 50 in total. Your own chained contributions use the same plan, and therefore the same amount, as your first contribution. The first contribution of a person you referred can be on any plan. When a person joins using your referral link or code, their first contribution is placed under your most recent contribution at that time. If you have no contribution yet, or yours was cancelled, theirs is placed under your most recent one as soon as you open one. After that, your own next contribution still continues from your most recent one. A contribution under yours, whether your own next one or someone you referred, counts for this condition.` },
       { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity. Hifreety pays no commission for them, except the Foodie referral bonus described in the Foodie section. Apart from that bonus, the only effect of a referral is the chain described above.` },
       { h: 'Good standing.', t: `A contribution is in good standing when it is not in default and more than half of its weeks have been paid. The app works this out and shows it. You can see your chain and each contribution’s standing under Chain & referrals.` },
       { h: 'You can wait.', t: `Before you clear, the app tells you whether the bonus would be awarded. If it would not, you may wait and clear later. Once you clear, the result is final and is not recalculated.` },

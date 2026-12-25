@@ -51,7 +51,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
 
     <div className="card refcard">
       <div className="ref-art"><h2>Invite your friends</h2></div>
-      <div className="info"><b>Your invite code</b><p>Friends who sign up with this code are linked to you. Their first contribution is linked to your latest one.</p></div>
+      <div className="info"><b>Your invite code</b><p>Friends who sign up with this code are linked to you. Their first contribution is linked to your latest one. If you have none yet, it is linked when you start one.</p></div>
       <div className="refcode" aria-label={`Referral code ${code}`}>{code}</div>
       <div className="refbtns">
         <button className="btn ghost" onClick={() => copy(code)}><Copy size={18} /> Copy code</button>
@@ -78,7 +78,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
                 <div className="grow"><b>{c.is_self ? `You: ${idx.get(c.id) ?? ''}. ${c.name}` : (c.owner_name || 'Member')}</b><small>{c.is_self ? 'Your next contribution' : `Friend, ${c.name}`}, {c.weeks_paid} of {c.duration_weeks} weeks</small></div>
                 <StandingBadge s={c.standing} />
               </div>;
-            })}</div> : inv.status !== 'cleared' && <p className="hint">Nothing is linked here yet. Invite a friend, or start another contribution yourself.</p>}
+            })}</div> : inv.status !== 'cleared' && <p className="hint">This is the last one in your chain, so nothing is linked to it yet. Start another contribution, or invite a friend.</p>}
             <button className="link detail-link" onClick={() => onOpenSlot(inv.id)}>See details <ChevronRight size={16} aria-hidden="true" /></button>
           </div>
         </div>;
@@ -101,7 +101,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
     <h2 style={{ marginTop: 32 }}>How this works</h2>
     <div className="card">
       <div className="info"><b>Good standing</b><p>A contribution is in good standing when more than half of its weeks are paid and no missed week is waiting to be paid.</p></div>
-      <div className="info"><b>Linked contributions</b><p>Each contribution you start is linked to the one before it, up to {MAX_CHAIN} in total. Your own all use the same plan as your first one. A friend who joins with your code is linked to your latest contribution, and can choose any plan.</p></div>
+      <div className="info"><b>Linked contributions</b><p>Each contribution you start is linked to the one before it, up to {MAX_CHAIN} in total. Your own all use the same plan as your first one. The last one has nothing linked to it until you start another, or a friend you invited starts theirs. A friend can choose any plan. When you start another later, your chain continues.</p></div>
       <div className="info"><b>The {TERMS.bonus}</b><p>When you clear a finished contribution, the {TERMS.bonus} is paid only if at least one contribution linked to it is in good standing at that moment. Otherwise you receive only the weekly amounts you paid in.</p></div>
     </div>
   </>;
