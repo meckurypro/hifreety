@@ -33,7 +33,7 @@ export default async function HowItWorks() {
     ['Add money to your wallet', 'You get your own account number. Transfer to it from any bank app, on any day, all at once or bit by bit.'],
     ['Start your first contribution', `Pay the ${TERMS.activation}. Then pay your first ${r.activation_advance_weeks} weeks together within ${r.activation_window_hours} hours. If you do not, your activation is reversed and nothing is refunded.`],
     ['Save every week', `Keep your weekly amount in your wallet. It is collected at ${MAINTENANCE}, which is midnight on Friday night, and the week is marked on your card.`],
-    ['Clear and withdraw', `After your last week, pay the ${TERMS.clearance} and ask for your payout.${merch ? ` Before your first clearance, buy a Hifreety T-shirt or cap in the app (${merch}). You pay for it once.` : ''} It is expected in your bank account within ${PAYOUT_DAYS} working days.`],
+    ['Clear and withdraw', `After your last week, pay the ${TERMS.clearance} and ask for your payout.${merch ? ` Before your first clearance, buy a Hifreety T-shirt or cap in the app (${merch}). You pay for it once.` : ''} Your payout is expected in your bank account within ${PAYOUT_DAYS} working days.`],
   ];
   const faqs: [string, string][] = [
     ['Must I pay on Saturday?', `No. Add money on any day of the week. Just have your weekly amount in your wallet before ${MAINTENANCE}.`],

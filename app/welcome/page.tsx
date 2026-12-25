@@ -36,7 +36,7 @@ export default async function Welcome() {
     ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.', UserRoundPlus],
     ['Add money', 'We give you your own account number. Transfer to it from any bank app, on any day you like.', Landmark],
     ['Fill your card', `At ${MAINTENANCE}, your weekly amount is collected from your wallet and the week is marked on your card.`, Stamp],
-    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. The first time, buy your Hifreety T-shirt or cap before you clear. It is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
+    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. The first time, buy your Hifreety T-shirt or cap before you clear. Your payout is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
   ];
   const facts: [string, string][] = [
     ['What you pay besides your savings', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end of each contribution.${merch ? ` Before your first clearance, you also buy a Hifreety T-shirt or cap (${merch}), once.` : ''} You see every amount before you agree to anything.`],
