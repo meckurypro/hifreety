@@ -84,3 +84,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 39. `49_no_orphans_in_the_chain.sql` — an invited friend's first contribution always ends up under a live contribution of the inviter, even if the friend starts first or the inviter's activation was reversed; no invitation loops; cancelled contributions are left out of the chain screen. Applied live 25 December 2026. Apply after 48.
 
 40. `50_friend_stays_last_in_the_chain.sql` — when a member opens another contribution, invited friends move under it, so they are always last in the chain; they stay where a bonus was already awarded. Applied live 25 December 2026. Apply after 49.
+
+41. `51_cleared_slot_is_never_a_parent.sql` — nothing new goes under a cleared contribution; the next one starts a fresh chain with no parent. Applied live 25 December 2026. Apply after 50.

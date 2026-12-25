@@ -51,7 +51,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
 
     <div className="card refcard">
       <div className="ref-art"><h2>Invite your friends</h2></div>
-      <div className="info"><b>Your invite code</b><p>Friends who sign up with this code are linked to you. Their first contribution is linked to your latest one. If you have none yet, it is linked when you start one.</p></div>
+      <div className="info"><b>Your invite code</b><p>Friends who sign up with this code are linked to you. Their first contribution is linked to your latest one. If you have none yet, or your latest is already cleared, it is linked when you start one.</p></div>
       <div className="refcode" aria-label={`Referral code ${code}`}>{code}</div>
       <div className="refbtns">
         <button className="btn ghost" onClick={() => copy(code)}><Copy size={18} /> Copy code</button>
@@ -101,7 +101,7 @@ export default function ChainView({ chain, avatars, info, naira, onPhoto, onOpen
     <h2 style={{ marginTop: 32 }}>How this works</h2>
     <div className="card">
       <div className="info"><b>Good standing</b><p>A contribution is in good standing when more than half of its weeks are paid and no missed week is waiting to be paid.</p></div>
-      <div className="info"><b>Linked contributions</b><p>Each contribution you start is linked to the one before it, up to {MAX_CHAIN} in total. Your own all use the same plan as your first one. The last one has nothing linked to it until you start another, or a friend you invited starts theirs. A friend can choose any plan. When you start another later, it joins the chain and your friend moves to the end, under the new one. A friend counts for one {TERMS.bonus} only: once you clear with it, they stay there, and your next contribution needs another of your own or another friend.</p></div>
+      <div className="info"><b>Linked contributions</b><p>Each contribution you start is linked to the one before it, up to {MAX_CHAIN} in total. Your own all use the same plan as your first one. The last one has nothing linked to it until you start another, or a friend you invited starts theirs. A friend can choose any plan. When you start another later, it joins the chain and your friend moves to the end, under the new one. A friend counts for one {TERMS.bonus} only: once you clear with it, they stay there. If your last contribution is cleared, your next one starts a new chain and needs another of your own, or another friend, under it.</p></div>
       <div className="info"><b>The {TERMS.bonus}</b><p>When you clear a finished contribution, the {TERMS.bonus} is paid only if at least one contribution linked to it is in good standing at that moment. Otherwise you receive only the weekly amounts you paid in.</p></div>
     </div>
   </>;
