@@ -78,3 +78,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 36. `46_activation_fee_then_two_weeks.sql` — the first contribution takes only the Activation Fee (week 0); weeks 1 and 2 are then paid together within 48 hours. Patches `create_savings_slot` in place; later contributions are unchanged. Applied live 24 December 2026 as `46_activation_fee_then_two_weeks`. Apply after 45.
 
 37. `47_incentives_not_named.sql` — the 1 Year Plan incentive is "Non-cash appreciation", no longer "Foodstuff", because the item is not fixed. Applied live 24 December 2026.
+
+38. `48_many_slots_at_once.sql` — `create_savings_slots(package, name, count)` starts up to 50 contributions in one go; the activation advance and reversal cover all of them; cancelled contributions free their chain number; Clearance Fee is 3,000 on both plans; Christmas Foodie is published.

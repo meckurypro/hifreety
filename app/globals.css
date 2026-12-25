@@ -474,3 +474,5 @@ ol.steps{list-style:decimal;margin:0;padding-left:22px}ol.steps li{margin-top:8p
 .fd-choice.on{border-color:var(--green);background:var(--leaf-l)}.fd-choice input{width:20px;height:20px;accent-color:var(--green)}
 .fd-choice b{display:block;font-size:1.15rem}.fd-choice small{display:block;color:var(--muted)}
 .fd-slot{margin:0 0 14px}
+
+.qty{display:grid;grid-template-columns:52px 1fr 52px;gap:10px}.qty button{display:grid;place-items:center;min-height:52px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--leaf-l);color:var(--green)}.qty button:disabled{opacity:.4}.qty .field{margin:0;text-align:center;font-weight:600;font-size:1.15rem}
