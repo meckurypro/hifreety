@@ -6,7 +6,7 @@ import { ArrowRight, Banknote, Landmark, Phone, Stamp, UserRoundPlus, type Lucid
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
-import { normalizeRules } from '@/lib/rules';
+import { merchPrice, normalizeRules } from '@/lib/rules';
 import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import { getPublicPlans } from '@/lib/publicPlans';
 import PublicShell, { FoodieCards, PlanSummary, openFoodie } from '@/components/PublicShell';
@@ -29,16 +29,17 @@ export default async function Welcome() {
   const flags = normalizeFlags(fl.data); const open = flags.new_signups; // admins can close new sign-ups (Admin -> Features)
   const plans = flags.new_investments ? pub?.plans ?? [] : []; const foodie = flags.foodie ? openFoodie(pub?.foodie ?? []) : [];
   const least = plans.length ? Math.min(...plans.map(p => p.weekly_amount_kobo)) : 0;
+  const merch = merchPrice(rules.merch, naira);
   const start = open ? '/login?mode=signup' : '/login';
 
   const steps: [string, string, LucideIcon][] = [
     ['Create your account', 'Add your name, phone number, BVN, bank account and next of kin.', UserRoundPlus],
     ['Add money', 'We give you your own account number. Transfer to it from any bank app, on any day you like.', Landmark],
     ['Fill your card', `At ${MAINTENANCE}, your weekly amount is collected from your wallet and the week is marked on your card.`, Stamp],
-    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. It is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
+    ['Withdraw', `After the last week, pay the ${TERMS.clearance} and request your payout. The first time, buy your Hifreety T-shirt or cap before you clear. It is expected in your bank within ${PAYOUT_DAYS} working days.`, Banknote],
   ];
   const facts: [string, string][] = [
-    ['There are two fees', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end. You see both amounts before you agree to anything.`],
+    ['What you pay besides your savings', `An ${TERMS.activation} when you start and a ${TERMS.clearance} at the end of each contribution.${merch ? ` Before your first clearance, you also buy a Hifreety T-shirt or cap (${merch}), once.` : ''} You see every amount before you agree to anything.`],
     ['Starting is a commitment', `After you pay the Activation Fee, pay your first ${rules.activation_advance_weeks} weeks together within ${rules.activation_window_hours} hours. If you do not, your activation is reversed and nothing is refunded.`],
     ['A missed week costs double', `You have all week to add money. If your wallet is still short at ${MAINTENANCE}, that week goes into default. You pay twice the weekly amount to continue.`],
     [`The ${TERMS.bonus} has a condition`, `${BONUS_RULE} If not, you receive only the weekly amounts you paid in.`],

@@ -40,7 +40,7 @@ export function buildSteps(r: PublicRules): [string, string][] {
     ['Activate', `Complete your profile, bank and next of kin, then open your first contribution by paying the ${TERMS.activation}. Pay your first ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together within ${r.activation_window_hours} hours.`],
     ['Thrift', FUND_ANYTIME],
     ['Maturity', 'After the last week, your contribution reaches maturity.'],
-    ['Clear', 'Pay the Clearance Fee to unlock your Total Payout.'],
+    ['Clear', 'Pay the Clearance Fee to unlock your Total Payout. Before your first clearance, buy a Hifreety T-shirt or cap, once.'],
     ['Withdraw', `Request your Total Payout to your bank account. It is expected within ${PAYOUT_DAYS} working days.`],
   ];
 }

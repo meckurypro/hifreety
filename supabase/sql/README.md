@@ -86,3 +86,5 @@ Note: on the live Hifreety project these three were applied as migrations named 
 40. `50_friend_stays_last_in_the_chain.sql` — when a member opens another contribution, invited friends move under it, so they are always last in the chain; they stay where a bonus was already awarded. Applied live 25 December 2026. Apply after 49.
 
 41. `51_cleared_slot_is_never_a_parent.sql` — nothing new goes under a cleared contribution; the next one starts a fresh chain with no parent. Applied live 25 December 2026. Apply after 50.
+
+42. `52_foodie_dates_and_merch_before_first_clearance.sql` — Easter Foodie saves October to February, Christmas Foodie January to October; T-shirt and cap cost 7,000 and one must be bought before a member's first clearance. Applied live 25 December 2026. Apply after 51.

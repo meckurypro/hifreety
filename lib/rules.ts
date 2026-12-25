@@ -3,6 +3,12 @@
 // read through get_public_rules(). The Terms, About and member screens show these values, never typed-in copies.
 // Defaults below only appear if the lookup fails.
 export type MerchItem = { id: string; name: string; kind: 'tshirt' | 'cap'; price_kobo: number };
+/** What a T-shirt or cap costs: one price, or "from" the lowest when they differ. Empty when nothing is on sale. */
+export function merchPrice(merch: MerchItem[], naira: (kobo: number) => string): string {
+  if (!merch.length) return '';
+  const p = merch.map(m => m.price_kobo); const low = Math.min(...p);
+  return `${p.every(x => x === low) ? '' : 'from '}${naira(low)}`;
+}
 export type PublicRules = {
   termination_min_days: number;
   termination_max_days: number;

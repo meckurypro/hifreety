@@ -71,7 +71,7 @@ export default function AdminAccountRules({ supabase, say }: { supabase: Supabas
       <label htmlFor="fbk">Bonus per referral (₦)</label><input id="fbk" className="field" inputMode="decimal" value={fb} onChange={e => setFb(e.target.value.replace(/[^0-9.]/g, ''))} />
       <button className="btn ok wide" disabled={busy} onClick={saveFb}>Save referral bonus</button></div>
 
-    <div className="card"><div className="info"><b>Hifreety T-shirt and cap</b><p>Members must buy one (once) before they receive incentives. Set the price, then publish. Members see it in the Hifreety shop, and can buy it once the price is above zero.</p></div>
+    <div className="card"><div className="info"><b>Hifreety T-shirt and cap</b><p>Members must buy one (once) before their first clearance, and collect it at the office. If neither is published, clearing is not blocked. Set the price, then publish. Members see it in the Hifreety shop, and can buy it once the price is above zero.</p></div>
       {items.map(i => { const e = edit[i.id]; if (!e) return null; return <div key={i.id}>
         <label htmlFor={`mn-${i.id}`}>{i.kind === 'cap' ? 'Cap' : 'T-shirt'} name</label><input id={`mn-${i.id}`} className="field" value={e.name} maxLength={80} onChange={ev => setEdit({ ...edit, [i.id]: { ...e, name: ev.target.value } })} />
         <label htmlFor={`mp-${i.id}`}>Price (₦)</label><input id={`mp-${i.id}`} className="field" inputMode="decimal" value={e.price} onChange={ev => setEdit({ ...edit, [i.id]: { ...e, price: ev.target.value.replace(/[^0-9.]/g, '') } })} />

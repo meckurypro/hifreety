@@ -14,7 +14,7 @@
 import { TERMS, PAYOUT_DAYS } from './terms';
 import { DEFAULT_RULES, type PublicRules } from './rules';
 
-export const TERMS_VERSION = '2026-12-25-4';
+export const TERMS_VERSION = '2026-12-25-5';
 export const TERMS_EFFECTIVE = '24 December 2026';
 
 // Business details are NOT written here. Admins fill them in under Admin -> Settings
@@ -47,9 +47,9 @@ export function buildSummary(r: PublicRules = DEFAULT_RULES): string[] {
     `To activate your account, complete your profile, add a payout bank account and your next of kin, then open your first contribution by paying the ${TERMS.activation}. Within ${r.activation_window_hours} hours, pay your first ${r.activation_advance_weeks} weeks of ${TERMS.thrift} together. If you do not, your activation is reversed and nothing is refunded.`,
     `After that, your ${TERMS.thrift} is due each week. You can add money to your wallet on any day. It is collected from your wallet at system maintenance, Saturday at 12:00 am (Lagos time). If your wallet is short at that time, the contribution goes into default. Every other payment (${TERMS.activation}, clearing a default, ${TERMS.clearance}) is paid by you, yourself, in the app.`,
     `If your wallet cannot cover a ${TERMS.thrift}, that contribution goes into default. You clear a default by paying double the missed ${TERMS.thrift}. If you stay in default for ${r.suspension_weeks} weeks in a row, your account is suspended.`,
-    `When all weeks are paid, your contribution reaches ${TERMS.maturity}. You pay the ${TERMS.clearance} to unlock your payout.`,
+    `When all weeks are paid, your contribution reaches ${TERMS.maturity}. You pay the ${TERMS.clearance} to unlock your payout. Before your first clearance, you must buy a Hifreety T-shirt or cap in the app. You pay for it once.`,
     `The ${TERMS.bonus} is only added if at least one contribution chained under yours is in good standing on the day you clear. If not, you receive the total ${TERMS.thrift} you paid, without the bonus.`,
-    `Incentives are non-cash appreciation from Hifreety. To receive them you must buy a Hifreety T-shirt or cap in the app (once) and wear it when you collect in person.`,
+    `Incentives are non-cash appreciation from Hifreety. Wear your Hifreety T-shirt or cap when you collect them in person.`,
     `Payouts go straight to your own bank account, never to your wallet. Allow up to ${PAYOUT_DAYS} working days. If you end your account while you have active savings, processing takes ${r.termination_min_days} to ${r.termination_max_days} working days.`,
   ];
 }
@@ -168,6 +168,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     clauses: [
       { h: `When it reaches ${TERMS.maturity}.`, t: `Your contribution reaches ${TERMS.maturity} after the last week is paid. It must have no unresolved default.` },
       { h: `Clearing.`, t: `To unlock your payout, you pay the ${TERMS.clearance} from your wallet yourself, in the app. It is never taken automatically. It is shown on your plan and is not refunded. After clearing, the contribution is Cleared and you can request your withdrawal.` },
+      { h: 'T-shirt or cap before your first clearance.', t: `Before you clear a contribution for the first time, you must buy one Hifreety T-shirt or cap in the app, from your wallet, at the price shown there. You pay for it once, not for each contribution. You collect it at the Hifreety office.` },
       { h: `The ${TERMS.bonus} has a condition.`, t: `Your payout is decided at the moment you clear. If at least one contribution chained under yours is in good standing at that moment, you receive the full ${TERMS.total}. If none is, you receive only the total ${TERMS.thrift} you paid across the plan’s weeks, without the ${TERMS.bonus}.` },
       { h: 'The chain.', t: `Your contributions are linked in order. Each new contribution you open is placed under your most recent one, up to 50 in total. Your own chained contributions use the same plan, and therefore the same amount, as your first contribution. The first contribution of a person you referred can be on any plan. When a person joins using your referral link or code, their first contribution is placed under your most recent contribution at that time. If you have no contribution yet, or your most recent one was cancelled or cleared, theirs is placed under your most recent one as soon as you open one. When you open another contribution of your own, it is placed under your most recent one, and the people you referred move under the new one, so they are always last in your chain. The contribution they were under then depends on your new contribution for the condition above. A referred person does not move from a contribution whose ${TERMS.bonus} has already been awarded. Nothing new is placed under a cleared contribution: if your most recent one is cleared, your next contribution starts a new chain with nothing above it. A referral link or code is for new members only. A contribution under yours, whether your own next one or someone you referred, counts for this condition.` },
       { h: 'Referrals.', t: `Your referral link and code are a way to introduce Hifreety to people you know. They are a marketing feature. They are not a job or a business opportunity. Hifreety pays no commission for them, except the Foodie referral bonus described in the Foodie section. Apart from that bonus, the only effect of a referral is the chain described above.` },
@@ -197,7 +198,7 @@ export function buildSections(info: LegalInfo, r: PublicRules = DEFAULT_RULES): 
     clauses: [
       { h: 'What an incentive is.', t: `An Incentive is a non-cash appreciation from Hifreety, given at the end, after your contribution is cleared, on plans that offer one. It is not cash and it is not interest.` },
       { h: 'Same condition as the bonus.', t: `Where your plan offers ${TERMS.incentives}, they follow the same condition as the ${TERMS.bonus}.` }, // CONFIRM: incentives tied to the bonus condition
-      { h: 'You need a Hifreety T-shirt or cap first.', t: `Before you can receive an Incentive you must buy a Hifreety branded T-shirt or cap. You buy it in the app, from your wallet, at the price shown there.` },
+      { h: 'The T-shirt or cap.', t: `Every member buys one Hifreety T-shirt or cap before their first clearance, on any plan. You buy it in the app, from your wallet, at the price shown there, and collect it at the Hifreety office.` },
       { h: 'Collected in person.', t: `Incentives are collected in person at the venue Hifreety announces. You must wear your Hifreety T-shirt or cap to the venue.` },
       { h: 'Buy once.', t: `You buy the T-shirt or cap only once and may wear it to later meetings. If you want to buy another one, you must visit the Hifreety office to get it.` },
       { h: 'No refund.', t: `A T-shirt or cap you have bought is not refunded.` }, // CONFIRM

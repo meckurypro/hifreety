@@ -134,7 +134,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
 
     <section className="fd-hero" aria-label="Foodie">
       <h2>Foodie</h2>
-      <p>Register a slot, choose your Easter package, and save monthly towards your foodstuff.</p>
+      <p>Register a slot, choose your package, and save monthly towards your foodstuff.</p>
     </section>
 
     <section className="card fd-reg">
@@ -165,7 +165,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
     </section>}
 
     <section>
-      <div className="sec"><h2>Easter packages</h2></div>
+      <div className="sec"><h2>Packages</h2></div>
       {pkgs.length === 0
         ? <p className="empty">No Foodie packages are open right now. Check back soon.</p>
         : pkgs.map((p, i) => <PackageCard key={p.id} pkg={p} index={i} slotFeeKobo={info ? fee : null} />)}

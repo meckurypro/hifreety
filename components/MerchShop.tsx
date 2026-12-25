@@ -14,8 +14,8 @@ export default function MerchShop({ items, bought, naira, busy, onBuy }: {
 }) {
   const [size, setSize] = useState<Record<string, string>>({});
   return <>
-    <div className="card"><div className="info"><b>Hifreety shop</b><p>You need a Hifreety T-shirt or cap to receive incentives. You can buy one in the app, paid from your wallet. Collect it at the Hifreety office.</p></div></div>
-    {bought && <div className="card"><div className="row"><div className="ico"><CheckCircle2 size={20} /></div><div className="grow"><b>You bought the {bought.item_name}</b><small>Wear it when you collect your incentive in person. To buy another one, visit the Hifreety office.</small></div></div></div>}
+    <div className="card"><div className="info"><b>Hifreety shop</b><p>Buy one T-shirt or cap before your first clearance. You pay for it once, from your wallet, and collect it at the Hifreety office.</p></div></div>
+    {bought && <div className="card"><div className="row"><div className="ico"><CheckCircle2 size={20} /></div><div className="grow"><b>You bought the {bought.item_name}</b><small>Collect it at the Hifreety office. You do not need to buy one again for later clearances. To buy another one, visit the Hifreety office.</small></div></div></div>}
     {items.length ? <div className="shop-grid">{items.map(m => {
       const tee = m.kind === 'tshirt'; const chosen = size[m.id] ?? ''; const priced = m.price_kobo > 0;
       const can = !bought && priced && (!tee || !!chosen);
