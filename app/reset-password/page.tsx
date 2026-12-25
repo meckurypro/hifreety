@@ -32,7 +32,7 @@ export default function ResetPassword() {
     <div className="verify-icon"><CheckCircle2 size={44} /></div>
     <h1 className="verify-title">Password changed</h1>
     <p className="verify-lead">Your password has been updated. You are signed in.</p>
-    <button className="btn ok wide" onClick={() => window.location.assign('/')}>Continue to my account</button>
+    <button className="btn ok wide" onClick={() => window.location.replace('/')}>Continue to my account</button>
   </div></div>;
 
   return <div className="auth"><form className="card auth-card" onSubmit={submit} noValidate>

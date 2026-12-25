@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ArrowLeft } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 import GoogleButton from './GoogleButton';
 import { startGoogle } from '@/lib/google';
 import PinInput from './PinInput';
@@ -98,6 +99,7 @@ export function usePinGate(supabase: SupabaseClient, userId: string | undefined,
     if (error) return false;
     return open(data?.has_pin ? 'enter' : 'create');
   }, [supabase, open]);
+  useBackLayer(!!mode, () => close(false));
   const node = mode ? <Dialog supabase={supabase} userId={userId} mode={mode} onDone={() => { onChanged(); close(true); }} onClose={() => close(false)} /> : null;
   return { ensurePin, openCreate: () => open('create'), openChange: () => open('change'), openForgot: () => open('forgot'), openGoogleReset: () => open('google'), node };
 }

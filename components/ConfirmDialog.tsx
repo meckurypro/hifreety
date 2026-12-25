@@ -4,6 +4,7 @@
 'use client';
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 
 export type ConfirmSpec = {
   title: string;
@@ -16,6 +17,7 @@ export type ConfirmSpec = {
 
 export default function ConfirmDialog({ spec, onClose }: { spec: ConfirmSpec | null; onClose: () => void }) {
   const [working, setWorking] = useState(false);
+  useBackLayer(!!spec, () => { if (!working) onClose(); });
   if (!spec) return null;
   const close = () => { if (!working) onClose(); };
   async function go() {

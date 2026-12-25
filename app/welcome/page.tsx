@@ -12,6 +12,7 @@ import { getPublicPlans } from '@/lib/publicPlans';
 import PublicShell, { FoodieCards, PlanSummary, openFoodie } from '@/components/PublicShell';
 import DreamHero from '@/components/DreamHero';
 import { naira } from '@/components/foodie/foodie-utils';
+import SignedInRedirect from '@/components/SignedInRedirect';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function Welcome() {
   const cta = open ? <a className="btn ok" href="/login?mode=signup">Create an account</a> : <p className="lp-closed">New sign-ups are closed right now.</p>;
 
   return <PublicShell info={info}>
+    <SignedInRedirect />
       <section className="lp-hero"><div className="lp-wrap">
         <div>
           <h1>Start small. Finish something big.</h1>

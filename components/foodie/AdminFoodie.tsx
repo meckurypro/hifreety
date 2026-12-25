@@ -2,6 +2,7 @@
 // Admin side of Foodie: edit packages (all dates and amounts are dynamic), watch enrolments, mark foodstuff delivered.
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useBackLayer } from '@/lib/backStack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Download, Plus, X } from 'lucide-react';
 import { type FoodiePackage, naira, monthLong, monthYearShort, lastSavingMonth, lagosDay, owingMonths } from './foodie-utils';
@@ -31,6 +32,7 @@ export default function AdminFoodie({ supabase, say }: { supabase: SupabaseClien
   const [rows, setRows] = useState<Row[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
+  useBackLayer(!!form, () => { if (!busy) setForm(null); });
   const [loaded, setLoaded] = useState(false);
   const [pkgFilter, setPkgFilter] = useState('all');
   const [f, setF] = useState<F>('all');

@@ -11,6 +11,7 @@ import { merchPrice, DEFAULT_RULES, normalizeRules, type PublicRules } from '@/l
 import MerchShop, { type ShopItem } from '@/components/MerchShop';
 import { usePinGate } from '@/components/PinGate';
 import AppLock from '@/components/AppLock';
+import { useBackLayer, useBackScreens } from '@/lib/backStack';
 import { clearSecurityState } from '@/lib/security';
 import AboutDocument from '@/components/AboutDocument';
 import { forecastNextDeduction } from '@/lib/forecast';
@@ -122,6 +123,10 @@ export default function App() {
   const say = (m: string, err = false) => { setToast(m); setToastErr(err); lastSaid.current = m; if (toastTimer.current) clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(''), 4500); };
   const go = (v: View) => { if (v !== view) setTrail(t => isTab(v) ? [] : [...t, view].slice(-12)); setView(v); setDrawer(false); window.scrollTo(0, 0); };
   const back = () => { setView(trail[trail.length - 1] ?? 'home'); setTrail(t => t.slice(0, -1)); window.scrollTo(0, 0); };
+  // The phone's Back button: closes the menu or pop-up first, then goes back one screen, and stops at Home.
+  useBackScreens(loaded, trail.length + ((trail[0] ?? view) === 'home' ? 0 : 1), back, () => say('Press back again to leave Hifreety.'));
+  useBackLayer(drawer, () => setDrawer(false));
+  useBackLayer(!!modal, () => { if (!busy) setModal(''); });
 
   // A weak or dropped connection must never log anyone out or leave them stuck. We read the saved session from the
   // device (no network needed), only go to sign-in when there truly is no session, keep whatever is already on screen
@@ -131,7 +136,7 @@ export default function App() {
     try {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
-    if (!user) { window.location.assign('/login'); return; }
+    if (!user) { window.location.replace('/login'); return; }
     const [p, w, s, k, l, wd, d, kc, po, nt, ch, lg, rl, fd, ff, nk, st, mi, mp, md] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,avatar_path,role,created_at,referral_code').eq('id', user.id).single(),
       supabase.from('wallets').select('balance_kobo').eq('member_id', user.id).single(),
@@ -181,7 +186,7 @@ export default function App() {
   // Back from confirming with Google for a forgotten PIN: go straight to choosing the new one.
   useEffect(() => {
     if (!loaded || new URLSearchParams(window.location.search).get('pin') !== 'reset') return;
-    window.history.replaceState(null, '', '/'); void openPinGoogle();
+    window.history.replaceState(window.history.state, '', '/'); void openPinGoogle();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
   useEffect(() => { // Escape closes the open sheet; the payment and PIN screens handle their own
@@ -199,7 +204,9 @@ export default function App() {
     t = setTimeout(tick, 3000);
     const back = () => load();
     window.addEventListener('online', back);
-    return () => { clearTimeout(t); window.removeEventListener('online', back); };
+    const shown = (e: PageTransitionEvent) => { if (e.persisted) load(); }; // an old copy brought back by Back: check the session again
+    window.addEventListener('pageshow', shown);
+    return () => { clearTimeout(t); window.removeEventListener('online', back); window.removeEventListener('pageshow', shown); };
   }, [loadErr, load]);
 
   useEffect(() => {
@@ -493,7 +500,7 @@ export default function App() {
       return r;
     }, 'Profile photo removed.');
   }
-  async function signOut() { clearSecurityState(profile?.id); await supabase.auth.signOut(); window.location.assign('/login'); }
+  async function signOut() { clearSecurityState(profile?.id); await supabase.auth.signOut(); window.location.replace('/login'); }
   const viewMyPhoto = () => { if (!avatarUrl) return; setPhoto({ url: avatarUrl, name: 'Your profile photo' }); setModal('photo'); };
   const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => say('Copied.'), () => say('Could not copy.'));
 

@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ChevronRight, Landmark, Search, X } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 import BankMark from '@/components/money/BankMark';
 import { fmtAcct, suggestBanks } from '@/lib/money';
 
@@ -49,6 +50,7 @@ export default function AddAccountForm({ banks, onSaved, onCancel, say, beforeSa
 
   const choose = (b: [string, string]) => { input.current?.blur(); setSearching(false); setQ(''); setBank(b); };
   const change = () => { if (!saving) setBank(null); };
+  useBackLayer(searching, () => setSearching(false)); useBackLayer(!!bank, change);
 
   async function save() {
     if (saving || !found || !bank) return;

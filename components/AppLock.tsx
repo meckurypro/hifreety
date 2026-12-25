@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Lock } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 import PinInput from './PinInput';
 import { BACKGROUND_LOCK_MS, IDLE_LOCK_MS, FULL_LOGIN_MAX_MS, OFFLINE_TRIES, markSeen, lastSeen, lastFullLogin, markFullLogin, consumeFreshLogin, isFlaggedLocked, setFlaggedLocked, offlineTries, setOfflineTries, hasVerifier, checkVerifier, saveVerifier } from '@/lib/security';
 
@@ -57,6 +58,7 @@ export default function AppLock({ supabase, userId, hasPin, onSignOut }: { supab
     } finally { setBusy(false); setPin(''); setRound(r => r + 1); }
   }
 
+  useBackLayer(locked, () => { /* Back does not get past the lock */ });
   if (!locked) return null;
   return <div className="applock" role="dialog" aria-modal="true" aria-label="App locked">
     <div className="applock-card">

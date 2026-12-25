@@ -3,6 +3,7 @@
 // the slot fee and the referral bonus. Everything here is dynamic: nothing about the accounts is hard-coded.
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useBackLayer } from '@/lib/backStack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CheckCircle2, FileText, X, XCircle } from 'lucide-react';
 import { type PayAccount, type PaymentInfo, naira, lagosDay, bankLogo } from './foodie-utils';
@@ -35,6 +36,7 @@ export default function AdminFoodiePayments({ supabase, say, onChanged }: { supa
   const [act, setAct] = useState<Act>(null);
   const [note, setNote] = useState('');
   const [view, setView] = useState<{ c: Claim; url: string } | null>(null);
+  useBackLayer(!!act, () => { if (!busy) setAct(null); }); useBackLayer(!!view, () => setView(null));
 
   const load = useCallback(async () => {
     const [c, pi] = await Promise.all([

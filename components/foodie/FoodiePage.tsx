@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Gift, Hourglass, Info, Minus, Plus, X, XCircle } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 import PackageCard from './PackageCard';
 import EnrollmentCard from './EnrollmentCard';
 import TransferPayment, { uploadReceipt, type TransferInput } from './TransferPayment';
@@ -45,6 +46,7 @@ export default function FoodiePage({ supabase, userId, balance, profileComplete,
   const [qty, setQty] = useState(1);
   const [months, setMonths] = useState(1);
   const [pick, setPick] = useState<string>('');
+  useBackLayer(!!dialog, () => { if (!busy) setDialog(null); });
 
   const load = useCallback(async () => {
     const [p, sl, en, cl, h, pi] = await Promise.all([

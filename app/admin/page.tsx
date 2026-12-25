@@ -2,6 +2,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
+import { useBackLayer } from '@/lib/backStack';
 import Announcer from '@/components/admin/Announcer';
 import AdminFoodie, { FoodieLimits } from '@/components/foodie/AdminFoodie';
 import AdminFoodiePayments from '@/components/foodie/AdminFoodiePayments';
@@ -49,6 +50,7 @@ export default function Admin() {
   const [legal, setLegal] = useState<LegalInfo>(EMPTY_LEGAL);
   const [busy, setBusy] = useState(false); const [toast, setToast] = useState('');
   const [ask, setAsk] = useState<ConfirmSpec | null>(null); // the shared "are you sure?" step
+  useBackLayer(!!form, () => { if (!busy) setForm(null); }); useBackLayer(!!kact, () => { if (!busy) setKact(null); }); useBackLayer(!!shown, () => setShown(null)); useBackLayer(!!act, () => { if (!busy) setAct(null); });
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4500); };
 
   const refreshFoodie = useCallback(async () => {
