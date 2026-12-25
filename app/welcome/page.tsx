@@ -2,7 +2,7 @@
 // signed-in members still get the app at "/". Plan and Foodie prices are shown before sign-up (owner decision, December
 // 2026) but never written here: they come from the database through get_public_plans(). The costs and conditions are stated here on purpose, before sign-up.
 import type { Metadata } from 'next';
-import { Banknote, Check, Landmark, Phone, Stamp, UserRoundPlus, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Banknote, Landmark, Phone, Stamp, UserRoundPlus, type LucideIcon } from 'lucide-react';
 import { userClient } from '@/lib/supabase/server';
 import { normalizeLegal } from '@/lib/legal';
 import { normalizeFlags } from '@/lib/features';
@@ -10,6 +10,7 @@ import { normalizeRules } from '@/lib/rules';
 import { BONUS_RULE, MAINTENANCE, PAYOUT_DAYS, TERMS } from '@/lib/terms';
 import { getPublicPlans } from '@/lib/publicPlans';
 import PublicShell, { FoodieCards, PlanSummary, openFoodie } from '@/components/PublicShell';
+import DreamHero from '@/components/DreamHero';
 import { naira } from '@/components/foodie/foodie-utils';
 import '../landing.css';
 
@@ -18,8 +19,6 @@ export const metadata: Metadata = {
   description: 'Choose a plan, add money by bank transfer on any day, and save a fixed amount each week. Hifreety Empowerment Foundation is an NGO, not a bank.',
 };
 export const dynamic = 'force-dynamic';
-
-const PAID = 14; const WEEKS = 25; // an example card, not a member's figures
 
 export default async function Welcome() {
   // Business details are filled in by admins. If they cannot be read, the page simply leaves them out.
@@ -49,15 +48,11 @@ export default async function Welcome() {
   return <PublicShell info={info}>
       <section className="lp-hero"><div className="lp-wrap">
         <div>
-          <h1>This time next year, you’ll be glad you started</h1>
-          <p>School fees paid. The shop fully stocked. Rent ready before it is due. Whatever you are dreaming of, start with {least ? `as little as ${naira(least)} a week` : 'a little every week'}.</p>
-          <div className="lp-cta">{cta}<a className="btn line" href="/how-it-works">See how it works</a></div>
+          <h1>Start small. Finish something big.</h1>
+          <p>School fees, stock for the shop, a December to remember. Put aside {least ? `from ${naira(least)}` : 'a little'} every week and watch your plan come together.</p>
+          <div className="lp-cta">{cta}<a className="lp-more-link" href="/how-it-works">See how it works <ArrowRight size={20} aria-hidden="true" /></a></div>
         </div>
-        <figure className="lp-card" aria-label="Example of a thrift card with 14 of 25 weeks paid">
-          <div className="lp-card-top"><b>Thrift card</b><span>Example</span></div>
-          <div className="lp-boxes" aria-hidden="true">{Array.from({ length: WEEKS }, (_, i) => <i key={i} className={i < PAID ? 'paid' : i === PAID ? 'now' : ''} style={{ ['--i' as string]: i }}><span>{i + 1}</span>{i < PAID && <Check />}</i>)}</div>
-          <figcaption>{PAID} of {WEEKS} weeks paid</figcaption>
-        </figure>
+        <DreamHero plan={plans[0] ? { name: plans[0].name, weekly_amount_kobo: plans[0].weekly_amount_kobo, duration_weeks: plans[0].duration_weeks } : null} />
       </div></section>
 
       {plans.length > 0 && <section className="lp-sec" id="plans"><div className="lp-wrap">
